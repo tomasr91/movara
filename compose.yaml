@@ -1,0 +1,69 @@
+name: movara
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: movara
+      POSTGRES_DB: movara
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Draai eerst sh docker/instellen.sh}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U movara -d movara -h 127.0.0.1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    image: movara
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://movara:${DB_PASSWORD}@db:5432/movara
+      APP_PASSWORD: ${APP_PASSWORD:?Draai eerst sh docker/instellen.sh}
+      SESSION_SECRET: ${SESSION_SECRET:?Draai eerst sh docker/instellen.sh}
+      CRON_SECRET: ${CRON_SECRET:?Draai eerst sh docker/instellen.sh}
+      IMPORT_TOKEN: ${IMPORT_TOKEN:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      COACH_MODEL: ${COACH_MODEL:-}
+      GARMIN_PERSONAL_API_KEY: ${GARMIN_PERSONAL_API_KEY:-}
+    # Alleen bereikbaar op de server zelf. Naar buiten gaat het via https.
+    ports:
+      - "127.0.0.1:${PORT:-3000}:3000"
+
+  # Elke nacht een back-up en daarna Garmin en de coach bijwerken.
+  taken:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    depends_on:
+      app: { condition: service_healthy }
+    entrypoint: ["sh", "/taken.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: movara
+      PGDATABASE: movara
+      PGPASSWORD: ${DB_PASSWORD}
+      CRON_SECRET: ${CRON_SECRET}
+      TZ: ${TZ:-Europe/Amsterdam}
+    volumes:
+      - ./docker/taken.sh:/taken.sh:ro
+      - ./backups:/backups
+
+  # Alleen met een eigen domein: docker compose --profile domein up -d
+  caddy:
+    image: caddy:2-alpine
+    profiles: [domein]
+    restart: unless-stopped
+    depends_on: [app]
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to app:3000
+    ports: ["80:80", "443:443"]
+    volumes:
+      - caddy:/data
+
+volumes:
+  db:
+  caddy:

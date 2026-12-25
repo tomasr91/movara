@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
+  // Alleen voor het Docker-image: een map met precies wat de server nodig heeft.
+  output: process.env.STANDALONE ? "standalone" : undefined,
   poweredByHeader: false,
   agentRules: false,
   devIndicators: false,
