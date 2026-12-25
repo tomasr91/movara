@@ -5,10 +5,21 @@ Stand van december 2026. Bronnen staan onderaan.
 | Bron | Route | Status in Movara |
 | --- | --- | --- |
 | Garmin | Personal API, alleen lezen | Gebouwd. Getest met een nagebootste server, nog niet met een echt account |
+| COMMIT (EGYM) | eigen login, geen officiële koppeling | Alleen in de versie zonder server. Getest met nagebootste antwoorden, nog niet met een echt account |
 | GPX en TCX | bestand kiezen | Werkt |
 | Apple Health | app of Opdracht op de iPhone stuurt naar `/api/import` | Ontvangst werkt; de verzendende app stel je zelf in |
 | Health Connect | app op Android stuurt naar `/api/import` | Zelfde |
 | Strava | niet gebouwd | Garmin en bestanden dekken dit zonder een extra tussenpartij |
+
+## COMMIT
+
+COMMIT draait op het platform van EGYM (Netpulse). `data-repo/commit.mjs` logt elke nacht in met de eigen gegevens van de gebruiker, haalt een jaar aan trainingen op en zet ze in `inbox/commit.json`. Movara leest dat bestand bij het openen.
+
+- De adressen zijn niet officieel beschreven. Ze komen uit https://github.com/shadowempire123/ha-egym en https://github.com/togabrennan/egym-personal-viewer. EGYM kan ze veranderen of sluiten.
+- `src/lib/domain/commit-parse.ts` vertaalt de antwoorden. Wat EGYM zelf uit Garmin of een andere app overnam valt af.
+- EGYM geeft geen begintijd. De duur is daarom een schatting op basis van de tijden per apparaat en het aantal sets.
+- Een onbekend apparaat wordt een eigen oefening zonder spiergroepen.
+- Hield je dezelfde training zelf bij in Movara, dan telt die. Van een horloge neemt de training de hartslag over.
 
 ## Garmin
 

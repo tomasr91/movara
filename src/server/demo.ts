@@ -5,6 +5,7 @@ import { addDays, dayInZone, isoWeekday, zonedToUtc } from "@/lib/domain/dates";
 import { round } from "@/lib/domain/strength";
 import { uuidv7 } from "@/lib/uuid";
 import { rebuildRecords } from "./records";
+import { deleteProfile } from "./wipe";
 
 const TZ = "Europe/Amsterdam", DAYS = 400;
 
@@ -24,7 +25,7 @@ const PLANS: { name: string; weekday: number; exercises: PlanEx[] }[] = [
 export async function fillDemo() {
   const today = dayInZone(new Date(), TZ), rand = rng(20261), between = (a: number, b: number) => a + rand() * (b - a), pick = <T,>(x: T[]) => x[Math.floor(rand() * x.length)];
   await db.transaction(async (tx) => {
-    await tx.delete(s.userProfiles).where(eq(s.userProfiles.isDemo, true));
+    for (const p of await tx.select({ id: s.userProfiles.id }).from(s.userProfiles).where(eq(s.userProfiles.isDemo, true))) await deleteProfile(tx, p.id);
     const [{ id: profileId }] = await tx.insert(s.userProfiles).values({ isDemo: true, name: "Demo", birthYear: 1994, heightCm: 183, primaryGoal: "muscle" }).returning({ id: s.userProfiles.id });
     await tx.insert(s.userSettings).values({ profileId });
     const types = new Map((await tx.select().from(s.activityTypes).where(isNull(s.activityTypes.profileId))).map((t) => [t.slug, t.id]));

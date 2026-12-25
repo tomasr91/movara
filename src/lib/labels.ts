@@ -3,7 +3,7 @@ import { clock, dec, duration, km, paceText } from "./format";
 import { pace } from "./domain/activity-stats";
 import type { ActivityRow } from "./domain/types";
 
-export const SOURCE_LABEL: Record<string, string> = { manual: "Handmatig", workout: "Movara-training", file: "Bestand", garmin: "Garmin", apple_health: "Apple Health", health_connect: "Health Connect", api: "Externe app" };
+export const SOURCE_LABEL: Record<string, string> = { manual: "Handmatig", workout: "Movara-training", file: "Bestand", garmin: "Garmin", commit: "COMMIT", apple_health: "Apple Health", health_connect: "Health Connect", api: "Externe app" };
 
 export function recordLabel(kind: string) {
   if (kind === "weight") return "Zwaarste gewicht";

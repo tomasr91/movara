@@ -1,7 +1,7 @@
 // Haalt je eigen activiteiten en slaap op bij Garmin en zet ze klaar voor Movara. Draait 's nachts via GitHub Actions.
 import { mkdir, writeFile } from "node:fs/promises";
 
-const KEY = process.env.GARMIN_PERSONAL_API_KEY?.trim(), DAYS = Math.min(1825, Math.max(1, Number(process.env.DAGEN) || 10));
+const KEY = process.env.GARMIN_PERSONAL_API_KEY?.trim(), DAYS = Math.min(1825, Math.max(1, Number(process.env.DAGEN) || 30));
 const BASE = process.env.GARMIN_PERSONAL_API_BASE_URL || "https://personal.connectapi.garmin.com";
 if (!KEY) { console.log("Geen GARMIN_PERSONAL_API_KEY ingesteld, niets te doen."); process.exit(0); }
 

@@ -15,6 +15,7 @@ import { fillDemo } from "../demo";
 import { syncGarmin } from "../integrations/garmin";
 import { lifts, sportActivities } from "../queries";
 import { rebuildRecords } from "../records";
+import { deleteProfile } from "../wipe";
 
 const cookieBase = { httpOnly: true, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production" } as const;
 
@@ -88,8 +89,7 @@ export const syncGarminNow = action(z.object({ days: z.number().int().min(1).max
 });
 export const recalculate = action(z.object({}), async (_, ctx) => { await db.transaction((tx) => rebuildRecords(tx, ctx.profileId)); });
 export const wipeData = action(z.object({ confirm: z.literal("WIS ALLES", "Typ WIS ALLES om te bevestigen.") }), async (_, ctx) => db.transaction(async (tx) => {
-  // Het profiel verwijderen neemt via foreign keys alle eigen gegevens mee.
-  await tx.delete(s.userProfiles).where(eq(s.userProfiles.id, ctx.profileId));
+  await deleteProfile(tx, ctx.profileId);
   if (ctx.isDemo) (await cookies()).delete(MODE_COOKIE);
   else { const [p] = await tx.insert(s.userProfiles).values({ id: ctx.profileId, isDemo: false }).returning({ id: s.userProfiles.id }); await tx.insert(s.userSettings).values({ profileId: p.id }); }
 }));

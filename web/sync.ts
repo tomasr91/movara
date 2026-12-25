@@ -1,10 +1,12 @@
 import { useSyncExternalStore } from "react";
 import { canon, merge, type Doc, type Docs } from "@/lib/domain/merge";
 import { toActivity, toSleep, type Obj } from "@/lib/domain/garmin-parse";
+import { parseCommit } from "@/lib/domain/commit-parse";
 import { dayInZone } from "@/lib/domain/dates";
 import { importActivities, type IncomingActivity } from "@/server/activities";
 import { loadContext, sourceId } from "@/server/context";
 import { rebuildRecords } from "@/server/records";
+import { importSessions } from "@/server/strength-import";
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { schema as s } from "@/db";
 import { changes, db, getMeta, setMeta, SCHEMA } from "./db";
@@ -81,24 +83,41 @@ async function syncPhotos(gh: ReturnType<typeof github>, mine: Docs, base: Docs)
   for (const id of had) if (!want.includes(id) && there.has(id)) await gh.remove(`fotos/${id}`, there.get(id)!, "Foto verwijderd");
 }
 
-/** Wat de repo 's nachts bij Garmin ophaalde. */
+type Inbox = { activities?: Obj[]; nights?: Obj[]; workouts?: Obj[]; error?: string; at?: string };
+const rows = (v: unknown) => (Array.isArray(v) ? (v as Obj[]).filter((x) => x && typeof x === "object") : []);
+/** Per bron: wat er in de database komt, en de regel die bij Integraties staat. */
+const SOURCES: Record<"garmin" | "commit", (tx: never, ctx: Awaited<ReturnType<typeof loadContext>>, d: Inbox) => Promise<string>> = {
+  async garmin(tx, ctx, d) {
+    const nights = rows(d.nights).map(toSleep).filter((x) => x !== null), r = await importActivities(tx, ctx, "garmin", rows(d.activities).map(toActivity).filter((x): x is IncomingActivity => x !== null));
+    if (nights.length) await (tx as typeof db).insert(s.sleepRecords).values(nights.map((x) => ({ profileId: ctx.profileId, localDate: x.date, minutes: x.minutes }))).onConflictDoNothing();
+    return `${r.added} nieuw, ${r.updated} bijgewerkt, ${r.duplicates} mogelijk dubbel, ${nights.length} nachten slaap`;
+  },
+  async commit(tx, ctx, d) {
+    const all = rows(d.workouts).map(parseCommit), a = await importSessions(tx, ctx, "commit", all.flatMap((x) => (x.session ? [x.session] : []))), b = await importActivities(tx, ctx, "commit", all.flatMap((x) => x.cardio));
+    return `${a.added + b.added} nieuw, ${a.updated + b.updated} bijgewerkt, ${a.duplicates + b.duplicates} mogelijk dubbel`;
+  },
+};
+/** Wat de repo 's nachts ophaalde bij Garmin en COMMIT. */
 async function readInbox(gh: ReturnType<typeof github>) {
-  const file = (await gh.list("inbox")).find((f) => f.name === "garmin.json");
-  if (!file || file.sha === (await getMeta("sync:garmin"))) return false;
-  const raw = await gh.read("inbox/garmin.json");
-  if (!raw) return false;
-  let d: { activities?: Obj[]; nights?: Obj[]; error?: string; at?: string };
-  try { d = JSON.parse(new TextDecoder().decode(raw.bytes)); } catch { return false; }
-  const ctx = await loadContext(false), source = await sourceId(db as never, ctx.profileId, "garmin");
-  const items = (d.activities ?? []).map(toActivity).filter((x): x is IncomingActivity => x !== null), nights = (d.nights ?? []).map(toSleep).filter((x) => x !== null);
-  await db.transaction(async (tx) => {
-    const r = await importActivities(tx as never, ctx, "garmin", items);
-    if (nights.length) await tx.insert(s.sleepRecords).values(nights.map((x) => ({ profileId: ctx.profileId, localDate: x.date, minutes: x.minutes }))).onConflictDoNothing();
-    await rebuildRecords(tx as never, ctx.profileId);
-    await tx.update(s.activitySources).set(d.error ? { status: "error", lastError: d.error } : { status: "ok", lastError: null, lastSyncAt: new Date(d.at ?? Date.now()), lastResult: `${r.added} nieuw, ${r.updated} bijgewerkt, ${r.duplicates} mogelijk dubbel, ${nights.length} nachten slaap` }).where(eq(s.activitySources.id, source));
-  });
-  await setMeta("sync:garmin", file.sha);
-  return true;
+  const files = await gh.list("inbox");
+  let any = false;
+  for (const kind of ["garmin", "commit"] as const) {
+    const name = `${kind}.json`, file = files.find((f) => f.name === name);
+    if (!file || file.sha === (await getMeta(`sync:${kind}`))) continue;
+    const raw = await gh.read(`inbox/${name}`);
+    if (!raw) continue;
+    let d: Inbox;
+    try { d = JSON.parse(new TextDecoder().decode(raw.bytes)); } catch { continue; }
+    const ctx = await loadContext(false), source = await sourceId(db as never, ctx.profileId, kind);
+    await db.transaction(async (tx) => {
+      const lastResult = await SOURCES[kind](tx as never, ctx, d);
+      await rebuildRecords(tx as never, ctx.profileId);
+      await tx.update(s.activitySources).set(d.error ? { status: "error", lastError: d.error } : { status: "ok", lastError: null, lastSyncAt: new Date(d.at ?? Date.now()), lastResult }).where(eq(s.activitySources.id, source));
+    });
+    await setMeta(`sync:${kind}`, file.sha);
+    any = true;
+  }
+  return any;
 }
 
 /* ------------------------------------------------- Kopie op het toestel zelf */
@@ -139,8 +158,8 @@ export async function hasData() {
   const c = await loadContext(false), [r] = await db.select({ n: sql<number>`(select count(*) from activities where profile_id = ${c.profileId}) + (select count(*) from meal_entries where profile_id = ${c.profileId}) + (select count(*) from body_weights where profile_id = ${c.profileId}) + (select count(*) from workout_plans where profile_id = ${c.profileId})` }).from(s.muscleGroups).limit(1);
   return Number(r?.n) > 0;
 }
-export async function garminState() {
-  const c = await loadContext(false), [g] = await db.select().from(s.activitySources).where(and(eq(s.activitySources.profileId, c.profileId), eq(s.activitySources.kind, "garmin"), isNotNull(s.activitySources.status)));
+export async function sourceState(kind: "garmin" | "commit") {
+  const c = await loadContext(false), [g] = await db.select().from(s.activitySources).where(and(eq(s.activitySources.profileId, c.profileId), eq(s.activitySources.kind, kind), isNotNull(s.activitySources.status)));
   return g ? { ...g, day: g.lastSyncAt && dayInZone(g.lastSyncAt, c.tz) } : null;
 }
 

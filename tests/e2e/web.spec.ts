@@ -99,6 +99,17 @@ test("één venster tegelijk", async () => {
   await page.getByRole("button", { name: "Hier verdergaan" }).click(); await page.goto("/#/activiteiten"); await expect(page.getByTestId("aantal")).toBeVisible({ timeout: 15_000 });
 });
 
+test("COMMIT uit de repo wordt een training met sets, en alleen een vollediger versie vervangt hem", async () => {
+  const at = `${iso(12)}T17:40:00Z`, set = (reps: number, kg: number) => ({ reps: { value: reps }, weight: { value: kg, unit: "kg" } });
+  const put = (sha: string, chest: unknown[]) => repo.set("inbox/commit.json", { sha, content: Buffer.from(JSON.stringify({ at: new Date().toISOString(), workouts: [{ code: "w1", completedAt: at, timezone: "Europe/Amsterdam", exercises: [["EGYM Chest Press", chest], ["EGYM Abdominal Crunch", [set(15, 35)]]].map(([name, sets]) => ({ name, completedAt: at, source: { code: "fitness_machine" }, attributes: { sets_of_reps_and_weight_or_duration_and_weight: sets } })) }] })).toString("base64") });
+  const open = async () => { await page.goto("/#/activiteiten"); await expect(page.getByText("COMMIT-training")).toHaveCount(1); await page.getByText("COMMIT-training").click(); await expect(page.getByText("Bron: COMMIT")).toBeVisible(); };
+  put("c1", [set(10, 42.5)]); await save(page); await open(); await expect(page.getByText("Chest press (machine)").first()).toBeVisible(); await expect(page.getByText("Abdominal crunch (machine)").first()).toBeVisible(); await expect(page.locator("main")).toContainText("42,5");
+  put("c2", [set(10, 42.5), set(9, 47.5)]); await save(page); await open(); await expect(page.locator("main")).toContainText("47,5");
+  put("c3", []); await save(page); await open(); await expect(page.locator("main")).toContainText("47,5");
+  await page.goto("/#/instellingen/integraties"); await expect(page.getByText(/0 nieuw, 0 bijgewerkt, 0 mogelijk dubbel$/)).toBeVisible();
+  expect(count("workouts")).toBe(3);
+});
+
 test("voortgangsfoto en back-upbestand", async ({ browser }) => {
   test.setTimeout(60_000);
   const shot = await page.screenshot({ type: "jpeg" });

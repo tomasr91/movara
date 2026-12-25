@@ -7,7 +7,7 @@ import { dayInZone } from "@/lib/domain/dates";
 import { MUSCLE_IDS } from "@/lib/domain/types";
 import { uuidv7 } from "@/lib/uuid";
 import { action, UserError } from "../action";
-import { findDuplicate } from "../activities";
+import { findDuplicate, preferOver } from "../activities";
 import { sourceId } from "../context";
 import { exerciseLibrary, lifts, ownOrShared } from "../queries";
 import { rebuildRecords } from "../records";
@@ -123,11 +123,7 @@ export const finishWorkout = action(z.object({ id: z.uuid(), durationS: z.number
   await tx.insert(s.activityMetrics).values({ activityId: a.id });
   // Stond dezelfde training al in de lijst via een horloge, dan wint deze met sets.
   const twin = await findDuplicate(tx, ctx.profileId, { id: a.id, category: "strength", startedAt: w.startedAt, durationS: i.durationS, distanceM: null });
-  if (twin) {
-    const [m] = await tx.select().from(s.activityMetrics).where(eq(s.activityMetrics.activityId, twin));
-    if (m) await tx.update(s.activityMetrics).set({ avgHr: m.avgHr, maxHr: m.maxHr, calories: m.calories }).where(eq(s.activityMetrics.activityId, a.id));
-    await tx.update(s.activities).set({ duplicateOf: a.id }).where(eq(s.activities.id, twin));
-  }
+  if (twin) await preferOver(tx, a.id, twin);
   await tx.update(s.workouts).set({ status: "completed", finishedAt: new Date(), pausedAt: null, activityId: a.id }).where(eq(s.workouts.id, w.id));
   await rebuildRecords(tx, ctx.profileId);
   return { activityId: a.id };

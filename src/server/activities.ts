@@ -27,6 +27,13 @@ export async function findDuplicate(tx: Tx, profileId: string, a: { id?: string;
   return near.find((n) => isDuplicate({ id: "nieuw", ...a }, { ...n, category: n.category as Category }))?.id ?? null;
 }
 
+/** Dezelfde sessie van twee bronnen: `id` (met sets) wint en neemt hartslag en calorieën over van de ander. */
+export async function preferOver(tx: Tx, id: string, twin: string) {
+  const [m] = await tx.select().from(s.activityMetrics).where(eq(s.activityMetrics.activityId, twin));
+  if (m) await tx.update(s.activityMetrics).set({ avgHr: m.avgHr, maxHr: m.maxHr, calories: m.calories }).where(eq(s.activityMetrics.activityId, id));
+  await tx.update(s.activities).set({ duplicateOf: id }).where(eq(s.activities.id, twin));
+}
+
 export function countsAsSport(type: { category: string; isDailyMovement: boolean }, a: { durationS: number; distanceM: number | null }, ctx: Ctx) {
   if (type.isDailyMovement) return false;
   return type.category !== "walk" || walkCounts(a, { minutes: ctx.settings.walkMinMinutes, km: ctx.settings.walkMinKm });

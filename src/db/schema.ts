@@ -116,7 +116,7 @@ export const activitySources = pgTable("activity_sources", {
   createdAt: createdAt(),
 }, (t) => [
   uniqueIndex("activity_sources_kind_uq").on(t.profileId, t.kind),
-  check("activity_sources_kind_ck", sql`${t.kind} in ('manual','workout','file','garmin','apple_health','health_connect','api')`),
+  check("activity_sources_kind_ck", sql`${t.kind} in ('manual','workout','file','garmin','commit','apple_health','health_connect','api')`),
   check("activity_sources_status_ck", sql`${t.status} in ('idle','syncing','ok','error')`),
 ]).enableRLS();
 

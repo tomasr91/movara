@@ -1,0 +1,2 @@
+ALTER TABLE "activity_sources" DROP CONSTRAINT "activity_sources_kind_ck";--> statement-breakpoint
+ALTER TABLE "activity_sources" ADD CONSTRAINT "activity_sources_kind_ck" CHECK ("activity_sources"."kind" in ('manual','workout','file','garmin','commit','apple_health','health_connect','api'));
