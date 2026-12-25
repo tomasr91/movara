@@ -6,7 +6,7 @@ import { GET as foto } from "@/app/api/foto/[id]/route";
 
 /** Dezelfde routes als op de server, maar dan rechtstreeks aangeroepen. */
 export async function callApi(path: string, init?: RequestInit): Promise<Response> {
-  const req = new Request(new URL(path, location.origin), init), p = new URL(req.url).pathname;
+  const req = new Request(new URL(path, "http://app"), init), p = new URL(req.url).pathname;
   if (p === "/api/chat") return chat(req);
   if (p === "/api/export") return exporteer(req);
   if (p.startsWith("/api/foto/")) return foto(req, { params: Promise.resolve({ id: p.split("/")[3] }) });

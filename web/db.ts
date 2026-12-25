@@ -2,6 +2,7 @@ import { IdbFs, PGlite } from "@electric-sql/pglite";
 import { drizzle, type PgliteDatabase } from "drizzle-orm/pglite";
 import { syncReference } from "@/db/reference/sync";
 import * as schema from "@/db/schema";
+import { demoBundle } from "./demo/bundle";
 
 /**
  * Dezelfde database als op de server (Postgres), maar dan in de browser. De bestanden staan in IndexedDB.
@@ -31,7 +32,8 @@ const WRITES = /\b(insert|update|delete|create|alter|drop|truncate)\b/i, text = 
 
 async function open() {
   const store = new Store(current());
-  pg = await PGlite.create({ fs: store });
+  // De losse demo bewaart niets: alles staat in het geheugen en begint bij openen opnieuw.
+  pg = await PGlite.create(import.meta.env.VITE_DEMO ? { fsBundle: await demoBundle() } : { fs: store });
   const raw = pg.execProtocolRawSync.bind(pg);
   let wrote = false;
   // P = voorbereide vraag, Q = losse vraag. Een commit telt mee: onderweg kan er al iets half zijn weggeschreven.
@@ -56,6 +58,7 @@ async function open() {
 }
 /** Opent de database. Is hij beschadigd, dan begint een nieuwe en meldt dat, zodat de kopie teruggezet kan worden. */
 export async function openDb(): Promise<{ fresh: boolean }> {
+  if (import.meta.env.VITE_DEMO) { await open(); return { fresh: true }; }
   const names = (await indexedDB.databases?.().catch(() => []) ?? []).map((d) => d.name ?? ""), had = names.includes(idb(current()));
   // Een eerder beschadigde database is nu niet meer in gebruik.
   for (const n of names) if (n.startsWith(idb("movara")) && n !== idb(current())) indexedDB.deleteDatabase(n);

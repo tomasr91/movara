@@ -55,3 +55,7 @@ Zelfde schermen, regels en query's als de serverversie. `vite.config.mts` vervan
 - Om de paar seconden na een wijziging gaat er ook een kopie naar een tweede IndexedDB. Is de database onleesbaar, dan komt die terug.
 - Een lopende training gaat pas mee als hij is afgerond.
 - `@electric-sql/pglite` staat vast op één versie: een nieuwe Postgres-hoofdversie kan de bestaande bestanden niet openen. De kopie vangt dat op, maar test het eerst.
+
+## Losse demo
+
+`npm run build:demo` maakt in `dist-demo` een demo met alleen verzonnen gegevens, bijvoorbeeld om als artefact te delen. Hij bewaart niets, vraagt geen sleutels en maakt nergens verbinding mee. De afwijkende onderdelen staan in `web/demo`; `vite.config.mts` wisselt ze in als `VITE_DEMO=1`.

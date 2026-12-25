@@ -6,8 +6,8 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
 import { clock, inputNum } from "@/lib/format";
 import { startWorkout } from "@/server/actions/training";
-import { setDemoMode } from "@/server/actions/settings";
 import { Sheet, useAction } from "./client";
+import { DemoBar } from "./demo-bar";
 import { RecoveryForm, WeightForm } from "./forms/body-forms";
 import { Logo } from "./icons";
 import { Button } from "./ui";
@@ -54,11 +54,6 @@ export function Shell({ data, children }: { data: NavData; children: React.React
 function SideLink({ href, label, icon: I, active }: { href: string; label: string; icon: typeof House; active: boolean }) {
   return <Link href={href} aria-current={active ? "page" : undefined} className={cn("flex h-10 items-center gap-3 rounded-[10px] px-3 font-medium text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg", active && "bg-raised text-fg")}><I className={cn("size-[18px]", active && "text-accent")} strokeWidth={1.75} />{label}</Link>;
 }
-function DemoBar() {
-  const a = useAction(setDemoMode);
-  return <div className="flex items-center justify-between gap-3 bg-fg px-4 py-2 text-sm text-bg sm:px-6"><span><strong className="font-semibold">Demo-gegevens.</strong> <span className="opacity-80 max-sm:hidden">Niets hiervan is van jou.</span></span><button type="button" disabled={a.pending} onClick={() => a.run({ on: false })} className="-my-1 h-9 shrink-0 font-medium underline underline-offset-4">Naar mijn gegevens</button></div>;
-}
-
 function useNow(on: boolean) {
   const [now, set] = useState<number | null>(null);
   useEffect(() => { if (!on) return; const tick = () => set(Date.now()); const first = setTimeout(tick, 0), t = setInterval(tick, 1000); return () => { clearTimeout(first); clearInterval(t); }; }, [on]);
