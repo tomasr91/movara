@@ -1,18 +1,19 @@
 import { sql } from "drizzle-orm";
-import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { stableId } from "../../lib/uuid";
 import * as s from "../schema";
 import { ACTIVITY_TYPES } from "./activity-types";
 import { EXERCISES, MUSCLES } from "./exercises";
 import { FOODS } from "./foods";
 
 /** Zet of ververst de standaardbibliotheken. Veilig om vaker te draaien. */
-export async function syncReference(db: NodePgDatabase<typeof s>) {
+export async function syncReference(db: PgDatabase<PgQueryResultHKT, typeof s>) {
   await db.transaction(async (tx) => {
     await tx.insert(s.muscleGroups).values(MUSCLES.map((m, i) => ({ ...m, sortOrder: i })))
       .onConflictDoUpdate({ target: s.muscleGroups.id, set: { name: sql`excluded.name`, sortOrder: sql`excluded.sort_order` } });
 
     await tx.insert(s.activityTypes).values(ACTIVITY_TYPES.map((t, i) => ({
-      slug: t.slug, name: t.name, category: t.category, icon: t.icon, hasDistance: !!t.distance, hasElevation: !!t.elevation,
+      id: stableId(`sport:${t.slug}`),      slug: t.slug, name: t.name, category: t.category, icon: t.icon, hasDistance: !!t.distance, hasElevation: !!t.elevation,
       paceUnit: t.pace ?? null, isDailyMovement: !!t.daily, sortOrder: i,
     }))).onConflictDoUpdate({
       target: [s.activityTypes.profileId, s.activityTypes.slug],
@@ -23,7 +24,7 @@ export async function syncReference(db: NodePgDatabase<typeof s>) {
     });
 
     const rows = await tx.insert(s.exercises).values(EXERCISES.map((e) => ({
-      slug: e.slug, name: e.name, equipment: e.equipment, isCompound: e.compound, loadType: e.bodyweight ? "bodyweight" : "weight",
+      id: stableId(`oefening:${e.slug}`),      slug: e.slug, name: e.name, equipment: e.equipment, isCompound: e.compound, loadType: e.bodyweight ? "bodyweight" : "weight",
       incrementKg: e.increment, instructions: e.steps, alternatives: e.alternatives,
     }))).onConflictDoUpdate({
       target: [s.exercises.profileId, s.exercises.slug],
@@ -38,7 +39,7 @@ export async function syncReference(db: NodePgDatabase<typeof s>) {
       ...e.secondary.map((m) => ({ exerciseId: ids.get(e.slug)!, muscleId: m, role: "secondary" })),
     ])).onConflictDoUpdate({ target: [s.exerciseMuscleGroups.exerciseId, s.exerciseMuscleGroups.muscleId], set: { role: sql`excluded.role` } });
 
-    await tx.insert(s.foods).values(FOODS).onConflictDoUpdate({
+    await tx.insert(s.foods).values(FOODS.map((f) => ({ ...f, id: stableId(`product:${f.slug}`) }))).onConflictDoUpdate({
       target: s.foods.slug,
       set: {
         name: sql`excluded.name`, protein: sql`excluded.protein`, kcal: sql`excluded.kcal`, carbs: sql`excluded.carbs`, fat: sql`excluded.fat`,
@@ -47,7 +48,7 @@ export async function syncReference(db: NodePgDatabase<typeof s>) {
     });
 
     // Het echte profiel. Het demoprofiel ontstaat pas als je de demo vult.
-    const [p] = await tx.insert(s.userProfiles).values({ isDemo: false }).onConflictDoNothing().returning({ id: s.userProfiles.id });
+    const [p] = await tx.insert(s.userProfiles).values({ id: stableId("profiel"), isDemo: false }).onConflictDoNothing().returning({ id: s.userProfiles.id });
     if (p) await tx.insert(s.userSettings).values({ profileId: p.id });
   });
 }

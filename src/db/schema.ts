@@ -21,7 +21,7 @@ const ts = (name: string) => timestamp(name, { withTimezone: true });
 const day = (name: string) => date(name, { mode: "string" });
 const createdAt = () => ts("created_at").notNull().defaultNow();
 const updatedAt = () => ts("updated_at").notNull().defaultNow().$onUpdate(() => new Date());
-const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
+const bytea = customType<{ data: Uint8Array }>({ dataType: () => "bytea" });
 
 /* ------------------------------------------------------------- Gebruiker */
 

@@ -9,12 +9,12 @@ import { analyse, liftsByExercise, type CoachData } from "@/lib/domain/insights"
 import { performance, progress, round, stagnation, weeklyMuscleSets } from "@/lib/domain/strength";
 import { CATEGORIES, CATEGORY_LABEL, GOAL_LABEL, MUSCLE_IDS, MUSCLE_LABEL } from "@/lib/domain/types";
 import type { Ctx } from "./context";
+import { anthropicKey, anthropicOptions, KEY_INVALID } from "./keys";
 
 export const MODEL = process.env.COACH_MODEL || "claude-opus-5-6";
-export const aiAvailable = (ctx: Ctx) => !!process.env.ANTHROPIC_API_KEY && ctx.settings.aiEnabled;
+export const aiAvailable = (ctx: Ctx) => !!anthropicKey() && ctx.settings.aiEnabled;
 
-let client: Anthropic | null = null;
-const api = () => (client ??= new Anthropic());
+const api = () => new Anthropic(anthropicOptions());
 /** Wijst een veiligheidsfilter het verzoek af, dan mag een ander model het proberen. */
 const fallback = () => (/fable|opus-5|sonnet-5-[56]/.test(MODEL) ? { betas: ["server-side-fallback-2026-07-01" as const], fallbacks: "default" as const } : { betas: [] });
 
@@ -69,7 +69,7 @@ export async function recognizePlate(base64: string, mediaType: "image/jpeg" | "
 
 /** Vertaalt API-fouten naar iets waar de gebruiker iets mee kan. */
 export function aiError(e: unknown): string {
-  if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return "De API-sleutel van Anthropic werkt niet. Controleer ANTHROPIC_API_KEY.";
+  if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return KEY_INVALID;
   if (e instanceof Anthropic.RateLimitError) return "De limiet van je Anthropic-account is bereikt. Probeer het later opnieuw.";
   if (e instanceof Anthropic.APIConnectionError) return "De AI-dienst is niet bereikbaar. Probeer het zo opnieuw.";
   if (e instanceof Anthropic.APIError && (e.status ?? 0) >= 500) return "De AI-dienst is even overbelast. Probeer het zo opnieuw.";

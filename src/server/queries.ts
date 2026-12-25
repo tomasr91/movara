@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, desc, eq, isNull, or, sql } from "drizzle-orm";
+import { QueryBuilder } from "drizzle-orm/pg-core";
 import { cache } from "react";
 import { db, schema as s } from "@/db";
 import type { CoachData } from "@/lib/domain/insights";
@@ -8,7 +9,7 @@ import type { Ctx } from "./context";
 
 type Exec = Pick<typeof db, "select">;
 
-const setTotals = db.select({
+const setTotals = new QueryBuilder().select({
   activityId: s.workouts.activityId,
   volume: sql<number>`sum(${s.workoutSets.weightKg} * ${s.workoutSets.reps}) filter (where not ${s.workoutSets.isWarmup})::float8`.as("volume"),
   sets: sql<number>`count(*) filter (where not ${s.workoutSets.isWarmup} and ${s.workoutSets.reps} > 0)::int`.as("sets"),

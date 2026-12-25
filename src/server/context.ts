@@ -6,6 +6,7 @@ import { db, schema as s } from "@/db";
 import { proteinGoal } from "@/lib/domain/body";
 import { dayInZone } from "@/lib/domain/dates";
 import type { Goal } from "@/lib/domain/types";
+import { stableId } from "@/lib/uuid";
 import { requireSession } from "./session";
 
 export const MODE_COOKIE = "movara_mode";
@@ -33,7 +34,7 @@ export const getContext = cache(async (): Promise<Ctx> => {
 
 /** Id van een bron (handmatig, bestand, Garmin...), aangemaakt bij eerste gebruik. */
 export async function sourceId(tx: Pick<typeof db, "insert" | "select">, profileId: string, kind: string) {
-  await tx.insert(s.activitySources).values({ profileId, kind }).onConflictDoNothing();
+  await tx.insert(s.activitySources).values({ id: stableId(`bron:${profileId}:${kind}`), profileId, kind }).onConflictDoNothing();
   const [r] = await tx.select({ id: s.activitySources.id }).from(s.activitySources).where(and(eq(s.activitySources.profileId, profileId), eq(s.activitySources.kind, kind)));
   return r.id;
 }

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' %CONNECT%; object-src 'none'; base-uri 'none'; form-action 'none'" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content="Persoonlijk sport- en prestatieplatform" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f7f6" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121213" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon-192.png" type="image/png" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <title>Movara</title>
+    <script src="./theme.js"></script>
+  </head>
+  <body>
+    <div id="root"><p class="opstart" role="status">Movara wordt geopend</p></div>
+    <noscript>Movara heeft JavaScript nodig.</noscript>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

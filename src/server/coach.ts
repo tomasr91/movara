@@ -3,6 +3,7 @@ import { and, eq, lte, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { addDays } from "@/lib/domain/dates";
 import { analyse, judge, metric } from "@/lib/domain/insights";
+import { stableId } from "@/lib/uuid";
 import type { Ctx } from "./context";
 import { coachData } from "./queries";
 
@@ -26,7 +27,7 @@ export async function ensureInsights(ctx: Ctx): Promise<number> {
     const keep = new Set(found.map((f) => f.key));
     for (const old of await tx.select({ id: s.coachInsights.id, key: s.coachInsights.key }).from(s.coachInsights).where(mine)) if (!keep.has(old.key)) await tx.delete(s.coachInsights).where(eq(s.coachInsights.id, old.id));
     for (const i of found) {
-      await tx.insert(s.coachInsights).values({ ...i, profileId: ctx.profileId, generatedOn: ctx.today, dismissedAt: hidden.has(i.key) ? new Date() : null })
+      await tx.insert(s.coachInsights).values({ ...i, id: stableId(`inzicht:${ctx.profileId}:${i.key}:${ctx.today}`), profileId: ctx.profileId, generatedOn: ctx.today, dismissedAt: hidden.has(i.key) ? new Date() : null })
         .onConflictDoUpdate({ target: [s.coachInsights.profileId, s.coachInsights.key, s.coachInsights.generatedOn], set: { ...i } });
     }
     for (const r of due) {

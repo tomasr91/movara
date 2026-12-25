@@ -7,7 +7,7 @@ import { Choice, Field, Input, NumberInput, Select, Switch, useAction } from "./
 import { Button, Card, Section } from "./ui";
 
 type S = { name: string; birthYear: number | null; heightCm: number | null; primaryGoal: Goal; timezone: string; proteinMode: "auto" | "manual"; proteinPerKg: number | null; proteinManualG: number | null; trackCalories: boolean; calorieGoal: number | null; walkMinMinutes: number; walkMinKm: number; longWalkKm: number; defaultRestSeconds: number; aiEnabled: boolean };
-export function SettingsForm({ initial, weight, perKgDefault, aiKey }: { initial: S; weight: number | null; perKgDefault: Record<Goal, number>; aiKey: boolean }) {
+export function SettingsForm({ initial, weight, perKgDefault, aiMissing }: { initial: S; weight: number | null; perKgDefault: Record<Goal, number>; aiMissing: string | null }) {
   const [v, set] = useState(initial), [n, setN] = useState({ birthYear: inputNum(initial.birthYear), heightCm: inputNum(initial.heightCm), proteinPerKg: inputNum(initial.proteinPerKg), proteinManualG: inputNum(initial.proteinManualG), calorieGoal: inputNum(initial.calorieGoal), walkMinMinutes: inputNum(initial.walkMinMinutes), walkMinKm: inputNum(initial.walkMinKm), longWalkKm: inputNum(initial.longWalkKm), defaultRestSeconds: inputNum(initial.defaultRestSeconds) });
   const a = useAction(saveSettings, { success: "Instellingen opgeslagen" }), perKg = parseNum(n.proteinPerKg) ?? perKgDefault[v.primaryGoal];
   const num = (k: keyof typeof n, label: string, unit: string, hint?: string, placeholder?: string) => <Field label={label} hint={hint}>{(id) => <NumberInput id={id} unit={unit} placeholder={placeholder} value={n[k]} onChange={(e) => setN({ ...n, [k]: e.target.value })} />}</Field>;
@@ -33,7 +33,7 @@ export function SettingsForm({ initial, weight, perKgDefault, aiKey }: { initial
         <p className="text-sm text-fg-2">Kortere wandelingen worden bewaard als dagelijkse beweging en tellen niet als sportmoment. Bestaande wandelingen worden bij een wijziging opnieuw beoordeeld.</p>
       </Card></Section>
       <Section title="AI"><Card className="space-y-3">
-        <Switch label="AI gebruiken" hint={aiKey ? "Voor vrije vragen aan de coach en fotoherkenning" : "Nog geen ANTHROPIC_API_KEY ingesteld op de server"} checked={v.aiEnabled} onChange={(aiEnabled) => set({ ...v, aiEnabled })} />
+        <Switch label="AI gebruiken" hint={aiMissing ?? "Voor vrije vragen aan de coach en fotoherkenning"} checked={v.aiEnabled} onChange={(aiEnabled) => set({ ...v, aiEnabled })} />
         <p className="text-sm text-fg-2">Bij een vrije vraag gaat een berekende samenvatting van je training, voeding, gewicht en herstel naar Anthropic. Bij het standaardmodel bewaart Anthropic die tot 30 dagen. Notities, namen van activiteiten, routes en voortgangsfoto&apos;s gaan niet mee.</p>
       </Card></Section>
       <Button type="submit" variant="primary" size="lg" className="mt-6 w-full" disabled={a.pending}>{a.pending ? "Opslaan" : "Instellingen opslaan"}</Button>

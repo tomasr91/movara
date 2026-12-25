@@ -3,6 +3,7 @@ import { Camera, HeartPulse, Ruler, Scale as ScaleIcon, Trash2 } from "lucide-re
 import { useRef, useState } from "react";
 import { dateFull } from "@/lib/format";
 import { deletePhoto, deleteWeight, savePhoto } from "@/server/actions/body";
+import { ApiImage } from "./api";
 import { Choice, ConfirmButton, Field, Input, Select, Sheet, shrinkImage, useAction } from "./client";
 import { MeasurementForm, RecoveryForm, WeightForm } from "./forms/body-forms";
 import { Button, Card } from "./ui";
@@ -46,8 +47,7 @@ export function PhotoCompare({ photos }: { photos: P[] }) {
   const del = useAction(deletePhoto, { success: "Foto verwijderd" }), at = (k: "a" | "b", def?: P) => list.find((p) => p.id === pick[k]) ?? def, a = at("a", list.at(-1)), b = at("b", list[0]);
   const side = (k: "a" | "b", p: P | undefined, label: string) => p && (
     <div className="min-w-0">
-      {/* eslint-disable-next-line @next/next/no-img-element -- privéfoto achter de login, niet via de beeldoptimalisatie */}
-      <img src={`/api/foto/${p.id}`} alt={`${POSE[pose]}, ${dateFull(p.date)}`} className="aspect-[3/4] w-full rounded-xl bg-raised object-cover" loading="lazy" />
+      <ApiImage src={`/api/foto/${p.id}`} alt={`${POSE[pose]}, ${dateFull(p.date)}`} className="aspect-[3/4] w-full rounded-xl bg-raised object-cover" />
       <div className="mt-2 flex gap-1"><Select aria-label={label} value={p.id} onChange={(e) => setPick({ ...pick, [k]: e.target.value })} className="h-10 text-sm">{list.map((x) => <option key={x.id} value={x.id}>{dateFull(x.date)}</option>)}</Select><ConfirmButton variant="ghost" size="icon-sm" className="h-10" aria-label="Foto verwijderen" title="Foto verwijderen?" text="Dit kan niet ongedaan worden gemaakt." confirm="Verwijderen" onConfirm={() => del.run({ id: p.id })}><Trash2 /></ConfirmButton></div>
     </div>);
   return <Card>{poses.length > 1 && <Choice className="mb-4" label="Houding" value={pose} onChange={setPose} options={poses.map((v) => ({ value: v, label: POSE[v] }))} />}<div className="mx-auto grid max-w-xl grid-cols-2 gap-3">{list.length > 1 && side("a", a, "Eerste foto")}{side("b", b, "Tweede foto")}</div></Card>;

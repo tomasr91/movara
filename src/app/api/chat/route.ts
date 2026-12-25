@@ -2,6 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema as s } from "@/db";
 import { aiAvailable, aiError, chatStream } from "@/server/ai";
+import { KEY_HOW } from "@/server/keys";
 import { getContext } from "@/server/context";
 import { coachData } from "@/server/queries";
 
@@ -12,7 +13,7 @@ export async function POST(req: Request) {
   // Alleen verzoeken vanaf de eigen pagina.
   const origin = req.headers.get("origin");
   if (origin && new URL(origin).host !== (req.headers.get("x-forwarded-host") ?? req.headers.get("host"))) return Response.json({ error: "Niet toegestaan" }, { status: 403 });
-  if (!aiAvailable(ctx)) return Response.json({ error: "AI staat uit. Stel een ANTHROPIC_API_KEY in en zet AI aan bij Instellingen." }, { status: 503 });
+  if (!aiAvailable(ctx)) return Response.json({ error: `AI staat uit. ${KEY_HOW} en zet AI aan bij Instellingen.` }, { status: 503 });
   const body = z.object({ message: z.string().trim().min(1).max(2000) }).safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: "Stel een vraag van maximaal 2000 tekens." }, { status: 422 });
   const [data, old] = await Promise.all([coachData(ctx), db.select({ role: s.coachMessages.role, content: s.coachMessages.content }).from(s.coachMessages).where(eq(s.coachMessages.profileId, ctx.profileId)).orderBy(asc(s.coachMessages.createdAt), asc(s.coachMessages.id))]);

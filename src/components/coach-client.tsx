@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { dateFull } from "@/lib/format";
 import { acceptAdvice, clearChat, dismissInsight, extendAdvice, stopAdvice } from "@/server/actions/coach";
+import { callApi } from "./api";
 import { ConfirmButton, Textarea, useAction } from "./client";
 import { Button } from "./ui";
 
@@ -28,7 +29,7 @@ export function Chat({ initial, suggestion }: { initial: Msg[]; suggestion?: str
     let out = "";
     const fail = (m: string | null) => { setError(m); setMsgs((x) => x.slice(0, -1)); setText(q); };
     try {
-      const r = await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: q }), signal: ac.signal });
+      const r = await callApi("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: q }), signal: ac.signal });
       if (!r.ok || !r.body) { fail(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? "De coach is niet bereikbaar."); return; }
       const rd = r.body.pipeThrough(new TextDecoderStream()).getReader(); let buf = "", err: string | null = null;
       for (;;) {

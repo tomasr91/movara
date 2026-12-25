@@ -1,0 +1,32 @@
+name: Garmin ophalen
+on:
+  schedule:
+    - cron: "20 4 * * *"
+  workflow_dispatch:
+    inputs:
+      dagen:
+        description: Aantal dagen terug
+        default: "30"
+permissions:
+  contents: write
+concurrency: garmin
+jobs:
+  ophalen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node garmin.mjs
+        env:
+          GARMIN_PERSONAL_API_KEY: ${{ secrets.GARMIN_PERSONAL_API_KEY }}
+          DAGEN: ${{ inputs.dagen }}
+      - run: |
+          test -f inbox/garmin.json || exit 0
+          git config user.name "Movara"
+          git config user.email "actions@users.noreply.github.com"
+          git add inbox
+          git commit -m "Garmin opgehaald" || exit 0
+          git pull --rebase
+          git push

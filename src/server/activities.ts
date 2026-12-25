@@ -5,6 +5,7 @@ import { isDuplicate, walkCounts } from "@/lib/domain/activity-stats";
 import { dayInZone } from "@/lib/domain/dates";
 import type { Category } from "@/lib/domain/types";
 import type { Split } from "@/db/schema";
+import { stableId } from "@/lib/uuid";
 import { sourceId, type Ctx } from "./context";
 
 export type IncomingActivity = {
@@ -60,7 +61,7 @@ export async function importActivities(tx: Tx, ctx: Ctx, kind: string, items: In
       continue;
     }
     const duplicateOf = await findDuplicate(tx, ctx.profileId, { category: type.category as Category, startedAt: i.startedAt, durationS: i.durationS, distanceM: i.distanceM });
-    const [a] = await tx.insert(s.activities).values({ ...base, profileId: ctx.profileId, sourceId: source, externalId: i.externalId, duplicateOf }).returning({ id: s.activities.id });
+    const [a] = await tx.insert(s.activities).values({ ...base, id: stableId(`activiteit:${source}:${i.externalId}`), profileId: ctx.profileId, sourceId: source, externalId: i.externalId, duplicateOf }).returning({ id: s.activities.id });
     await tx.insert(s.activityMetrics).values({ activityId: a.id, ...metrics });
     if (duplicateOf) out.duplicates++; else out.added++;
   }

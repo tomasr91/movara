@@ -34,3 +34,24 @@ Schermen zijn servercomponenten die direct uit de database lezen. Wijzigingen lo
 ## AI
 
 Standaardmodel is `claude-opus-5-6`, aan te passen met `COACH_MODEL`. Anthropic bewaart verzoeken bij dit model tot 30 dagen. Namen, notities, routes en voortgangsfoto's gaan niet mee; een maaltijdfoto alleen als je fotoherkenning gebruikt. AI is uit te zetten bij Instellingen.
+
+## De versie zonder server (`web/`)
+
+Zelfde schermen, regels en query's als de serverversie. `vite.config.mts` vervangt alleen de naden:
+
+| Serverbestand | In de browser |
+|---|---|
+| `src/db/index.ts` (Postgres) | `web/db.ts`: PGlite, Postgres in WebAssembly, opgeslagen in IndexedDB |
+| `src/server/session.ts`, `keys.ts`, `integrations/garmin.ts`, `src/components/api.tsx` | `web/session.ts`, `keys.ts`, `garmin.ts`, `api.tsx` |
+| `next/link`, `next/navigation`, `next/headers`, `next/cache` | `web/shims/` en `web/router.ts` (adressen achter `#`) |
+| Pagina's Integraties en Gegevens | `web/pages/` |
+
+- Pagina's zijn async functies. `web/app.tsx` roept ze aan en toont het resultaat. Geef serverpagina's dus geen async deelcomponenten.
+- Gebruik `db` niet op het hoogste niveau van een module: in de browser bestaat hij pas na het openen.
+- Binnen `db.transaction` alleen `tx` gebruiken. PGlite heeft één verbinding, dus `db` wacht dan eeuwig.
+- Eén venster tegelijk opent de database (Web Lock). Een nieuw venster neemt hem over.
+- `web/store.ts` maakt één JSON van alle eigen gegevens en voert wijzigingen door. Een nieuwe tabel met `profile_id` moet in `ROOTS`.
+- `web/sync.ts` bewaart in de privé-repo en voegt samen per onderdeel, met de vorige stand als vergelijking (`src/lib/domain/merge.ts`). Daarom hebben dagmetingen, bronnen en standaardbibliotheken een vaste id (`stableId`).
+- Om de paar seconden na een wijziging gaat er ook een kopie naar een tweede IndexedDB. Is de database onleesbaar, dan komt die terug.
+- Een lopende training gaat pas mee als hij is afgerond.
+- `@electric-sql/pglite` staat vast op één versie: een nieuwe Postgres-hoofdversie kan de bestaande bestanden niet openen. De kopie vangt dat op, maar test het eerst.

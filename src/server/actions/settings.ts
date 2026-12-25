@@ -91,5 +91,5 @@ export const wipeData = action(z.object({ confirm: z.literal("WIS ALLES", "Typ W
   // Het profiel verwijderen neemt via foreign keys alle eigen gegevens mee.
   await tx.delete(s.userProfiles).where(eq(s.userProfiles.id, ctx.profileId));
   if (ctx.isDemo) (await cookies()).delete(MODE_COOKIE);
-  else { const [p] = await tx.insert(s.userProfiles).values({ isDemo: false }).returning({ id: s.userProfiles.id }); await tx.insert(s.userSettings).values({ profileId: p.id }); }
+  else { const [p] = await tx.insert(s.userProfiles).values({ id: ctx.profileId, isDemo: false }).returning({ id: s.userProfiles.id }); await tx.insert(s.userSettings).values({ profileId: p.id }); }
 }));

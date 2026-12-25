@@ -1,0 +1,7 @@
+@import "../src/app/globals.css";
+@source "../src";
+@source "./";
+
+@font-face { font-family: "Archivo Movara"; src: url("../src/app/archivo.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+:root { --font-archivo: "Archivo Movara"; }
+.opstart { padding: 40vh 1rem 0; text-align: center; color: var(--fg-2); }

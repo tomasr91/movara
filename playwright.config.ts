@@ -7,10 +7,10 @@ const env = { DATABASE_URL: url, MIGRATION_DATABASE_URL: url, APP_PASSWORD: PASS
 
 /** Draait tegen een productiebuild. Eerst `npm run build`. */
 export default defineConfig({
-  testDir: "tests/e2e", workers: 1, timeout: 45_000, expect: { timeout: 6_000 }, reporter: "list",
+  testDir: "tests/e2e", testMatch: "movara.spec.ts", workers: 1, timeout: 45_000, expect: { timeout: 6_000 }, reporter: "list",
   use: { ...devices["Pixel 7"], baseURL: "http://localhost:3200", locale: "nl-NL", timezoneId: "Europe/Amsterdam", actionTimeout: 8_000, trace: "retain-on-failure", launchOptions: process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {} },
   webServer: [
-    { command: "node tests/stubs/server.mjs", url: "http://localhost:3299" },
+    { command: "node tests/stubs/server.mjs", url: "http://localhost:3299", reuseExistingServer: true },
     { command: "npx tsx scripts/reset-test.ts && npm run db:migrate && npx next start -p 3200", url: "http://localhost:3200/login", env, timeout: 60_000 },
   ],
 });
