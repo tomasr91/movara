@@ -1,4 +1,4 @@
-import { addDays, addMonths, daysInMonth, diffDays, findBucket, monthStart, weekStart, yearStart, type Bucket } from "./dates";
+import { addDays, addMonths, daysInMonth, diffDays, findBucket, monthStart, weekStart, type Bucket } from "./dates";
 import { CATEGORIES, type ActivityRow, type Category, type PaceUnit } from "./types";
 
 const between = (rows: ActivityRow[], a: string, b: string) => rows.filter((r) => r.date >= a && r.date <= b);

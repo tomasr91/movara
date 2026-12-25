@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { Table2, X } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -117,10 +118,11 @@ export function SimpleBars({ data, unit, color = "var(--accent)", target, height
 export type TrendPoint = { date: string; value: number; raw?: number | null; id?: string };
 /** Trendlijn. `raw` toont losse metingen als punten achter het gemiddelde. */
 export function Trend({ data, unit, color = "var(--accent)", target, reversed, height = 220, valueLabel = "Waarde", rawLabel = "Meting", href }: { data: TrendPoint[]; unit: Unit; color?: string; target?: { value: number; label: string }; reversed?: boolean; height?: number; valueLabel?: string; rawLabel?: string; href?: string }) {
+  const router = useRouter();
   if (data.length < 2) return <NoData>{data.length ? "Nog één meting erbij en je ziet hier een trend." : undefined}</NoData>;
   const pts = data.map((d) => ({ ...d, t: Date.parse(d.date) })), all = [...pts.flatMap((p) => [p.value, ...(p.raw != null ? [p.raw] : [])]), ...(target ? [target.value] : [])];
   const lo = Math.min(...all), hi = Math.max(...all), yt = ticks(lo, hi, unit), dots = pts.length <= 40 && !pts.some((p) => p.raw != null);
-  const go = (i: number | string | null | undefined) => { const p = pts[Number(i)]; if (href && p?.id && i != null) window.location.assign(`${href}${p.id}`); };
+  const go = (i: number | string | null | undefined) => { const p = pts[Number(i)]; if (href && p?.id && i != null) router.push(`${href}${p.id}`); };
   return (
     <div style={{ height }} role="img" aria-label={`Lijngrafiek met ${pts.length} metingen. Gebruik de tabelweergave voor alle waarden.`}>
       <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 340, height }}>

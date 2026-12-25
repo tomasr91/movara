@@ -33,8 +33,7 @@ function useSession(initial: State) {
   const flush = useCallback(async (): Promise<boolean> => {
     clearTimeout(timer.current);
     while (busy.current) await busy.current;
-    if (!dirty.current) return true;
-    const run = (async () => {
+    const push = async () => {
       dirty.current = false; setStatus("saving");
       try {
         const r = await syncWorkout(payload(ref.current, client.current));
@@ -45,9 +44,11 @@ function useSession(initial: State) {
         if (dirty.current) store.set(key, ref.current); else { store.del(key); setStatus("saved"); }
         return true;
       } catch { dirty.current = true; setStatus("offline"); return false; }
-    })();
-    busy.current = run; const ok = await run; busy.current = null;
-    return ok && dirty.current ? flush() : ok;
+    };
+    let ok = true;
+    // Wat tijdens het versturen verandert, gaat in een volgende ronde mee.
+    while (ok && dirty.current) { const run = push(); busy.current = run; ok = await run; busy.current = null; }
+    return ok;
   }, [key]);
   const update = useCallback((fn: (s: State) => State) => {
     const n = { ...fn(ref.current), revision: ref.current.revision };

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gte, inArray, isNull, lte, ne } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lte, ne, notExists } from "drizzle-orm";
 import { schema as s, type Tx } from "@/db";
 import { isDuplicate, walkCounts } from "@/lib/domain/activity-stats";
 import { dayInZone } from "@/lib/domain/dates";
@@ -19,6 +19,8 @@ export async function findDuplicate(tx: Tx, profileId: string, a: { id?: string;
     .from(s.activities).innerJoin(s.activityTypes, eq(s.activityTypes.id, s.activities.typeId))
     .where(and(
       eq(s.activities.profileId, profileId), isNull(s.activities.deletedAt), isNull(s.activities.duplicateOf), a.id ? ne(s.activities.id, a.id) : undefined,
+      // Twee trainingen die je zelf in Movara deed, zijn nooit elkaars dubbele.
+      a.id ? notExists(tx.select({ id: s.workouts.id }).from(s.workouts).where(eq(s.workouts.activityId, s.activities.id))) : undefined,
       gte(s.activities.startedAt, new Date(a.startedAt.getTime() - 86_400_000)), lte(s.activities.startedAt, new Date(a.startedAt.getTime() + a.durationS * 1000)),
     ));
   return near.find((n) => isDuplicate({ id: "nieuw", ...a }, { ...n, category: n.category as Category }))?.id ?? null;
