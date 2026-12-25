@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --bg: #f7f7f6; --card: #ffffff; --raised: #efefed; --line: rgb(23 23 22 / 0.1); --line-strong: rgb(23 23 22 / 0.2);
+  --fg: #171716; --fg-2: #52524f; --fg-3: #6b6b67;
+  --accent: #c5401f; --accent-fg: #ffffff; --accent-text: #b43819; --accent-soft: #f9e9e3;
+  --good: #1a7f43; --bad: #c22f2f; --warn: #8f5a00;
+  --grid: #e8e8e5; --track: #e6e6e3;
+  /* Sportkleuren: vaste volgorde, gecontroleerd op kleurenblindheid. */
+  --c-strength: #d9482b; --c-run: #2f7fd6; --c-walk: #2f9e63; --c-ride: #d99a00; --c-swim: #0a9fb0; --c-other: #8a6bd8;
+}
+.dark {
+  color-scheme: dark;
+  --bg: #121213; --card: #19191b; --raised: #242427; --line: rgb(237 237 235 / 0.09); --line-strong: rgb(237 237 235 / 0.2);
+  --fg: #ededeb; --fg-2: #a9a9a6; --fg-3: #8d8d8a;
+  --accent: #ee6f4c; --accent-fg: #1b0d08; --accent-text: #f28566; --accent-soft: #33201a;
+  --good: #56c481; --bad: #f07272; --warn: #dba844;
+  --grid: #2a2a2d; --track: #2c2c30;
+  --c-strength: #e8623f; --c-run: #3f8fe0; --c-walk: #2fa367; --c-ride: #c48a12; --c-swim: #1499ac; --c-other: #9a80e0;
+}
+
+@theme inline {
+  --color-bg: var(--bg); --color-card: var(--card); --color-raised: var(--raised); --color-line: var(--line); --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg); --color-fg-2: var(--fg-2); --color-fg-3: var(--fg-3);
+  --color-accent: var(--accent); --color-accent-fg: var(--accent-fg); --color-accent-text: var(--accent-text); --color-accent-soft: var(--accent-soft);
+  --color-good: var(--good); --color-bad: var(--bad); --color-warn: var(--warn); --color-track: var(--track);
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --text-2xs: 0.75rem;
+}
+
+@layer base {
+  * { border-color: var(--line); }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
+  body { background: var(--bg); color: var(--fg); font-family: var(--font-sans); font-size: 0.9375rem; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-weight: 600; text-wrap: balance; }
+  button, a, select, input, textarea, summary { -webkit-tap-highlight-color: transparent; }
+  button:not(:disabled), summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* 16px voorkomt inzoomen op iOS. */
+  input, select, textarea { font-size: 1rem; }
+  input[type="date"], input[type="time"] { min-width: 0; -webkit-appearance: none; appearance: none; }
+}
+
+/* Cijfers iets breder gezet, zoals op een rondebord. */
+@utility figure { font-stretch: 112%; font-weight: 550; letter-spacing: -0.01em; font-feature-settings: "tnum"; }
+@utility display { font-stretch: 112%; font-weight: 600; letter-spacing: -0.015em; }
+@utility scrollbar-none { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+@utility select-arrow { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); background-position: right 0.75rem center; background-repeat: no-repeat; }
+@utility pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+
+.recharts-surface:focus, .recharts-wrapper *:focus:not(:focus-visible) { outline: none; }
+
+@keyframes sheet-in { from { transform: translateY(12px); opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }

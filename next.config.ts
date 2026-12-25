@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   poweredByHeader: false,
+  agentRules: false,
+  devIndicators: false,
   serverExternalPackages: ["pg"],
   // Voortgangsfoto's en GPX-bestanden gaan via server actions.
   experimental: { serverActions: { bodySizeLimit: "8mb" } },
