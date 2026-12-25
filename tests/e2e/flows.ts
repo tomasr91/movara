@@ -84,6 +84,22 @@ export function flows(o: { page: () => Page; prefix: string; inDemo?: () => Prom
       await expect(page.locator("main").getByText(/^65/).first()).toBeVisible();
     });
 
+    test("snelknoppen op Home voegen in één tik toe en onthouden je eigen portie", async () => {
+      await go("/"); const kwark = page.getByRole("button", { name: /^Kwark toevoegen/ });
+      for (const n of ["Yoghurt", "Kwark", "Scoop whey", "Ei"]) await expect(page.getByRole("button", { name: new RegExp(`^${n} toevoegen`) })).toBeVisible();
+      await expect(page.getByText("Beste tip van de coach")).toBeVisible();
+      await kwark.click(); await expect(kwark).toContainText("1×"); await expect(page.locator("main").getByText("90", { exact: true })).toBeVisible();
+      await page.getByRole("button", { name: "Ongedaan maken" }).last().click(); await expect(kwark).not.toContainText("1×"); await expect(page.locator("main").getByText("65", { exact: true })).toBeVisible();
+      await page.getByRole("button", { name: "Producten en porties" }).click(); await sheet().getByRole("button", { name: /^Kwark/ }).click();
+      await sheet().getByRole("button", { name: /Wijzigen/ }).click(); await sheet().getByLabel("Product zoeken").fill("volle kwark"); await sheet().getByRole("button", { name: /^Volle kwark/ }).click();
+      await sheet().getByLabel("Standaardportie").fill("200"); await sheet().getByRole("button", { name: "Opslaan" }).click(); await expect(sheet().getByText("Volle kwark, 200 g")).toBeVisible();
+      await sheet().getByRole("button", { name: "Snelknop toevoegen" }).click(); await sheet().getByRole("button", { name: /van het etiket/ }).click();
+      await sheet().getByLabel("Naam").fill("Eigen skyr"); await sheet().getByLabel("Eiwit").fill("11"); await sheet().getByLabel("Portie").fill("180"); await sheet().getByRole("button", { name: "Opslaan" }).click();
+      await expect(sheet().getByText("Eigen skyr").first()).toBeVisible(); await sheet().getByLabel("Naam op de knop").fill("Skyr"); await sheet().getByLabel("Standaardportie").fill("180"); await sheet().getByRole("button", { name: "Opslaan" }).click();
+      await expect(sheet().getByText(/Eigen skyr, /)).toBeVisible(); await page.keyboard.press("Escape");
+      await page.reload(); await expect(kwark).toContainText("200 g"); await expect(kwark).toContainText("+15 g"); await expect(page.getByRole("button", { name: /^Skyr toevoegen/ })).toContainText("+20 g");
+    });
+
     test("gewicht en eiwitdoel", async () => {
       await go("/analyse/lichaam"); await page.getByRole("button", { name: /Gewicht/ }).first().click();
       await sheet().getByLabel("Gewicht").fill("80,5"); await sheet().getByRole("button", { name: "Opslaan" }).click(); await expect(sheet()).toHaveCount(0);

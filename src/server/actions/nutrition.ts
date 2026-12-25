@@ -3,6 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema as s, type Tx } from "@/db";
 import { isDay } from "@/lib/domain/dates";
+import { MAX_QUICK_FOODS } from "@/lib/domain/quick-foods";
 import { round } from "@/lib/domain/strength";
 import { action, UserError } from "../action";
 import type { Ctx } from "../context";
@@ -89,3 +90,9 @@ export const addMeal = action(z.object({ mealId: z.uuid(), date: day }), async (
   await stampGoal(tx, ctx, i.date);
 }));
 export const deleteMeal = action(z.object({ id: z.uuid() }), async (i, ctx) => { await db.delete(s.meals).where(and(eq(s.meals.id, i.id), eq(s.meals.profileId, ctx.profileId))); });
+
+/** De vaste producten met portie die op Home met één tik toe te voegen zijn. */
+export const saveQuickFoods = action(z.object({ items: z.array(z.object({ foodId: z.uuid(), label: z.string().trim().min(1, "Geef de knop een naam.").max(24), grams })).max(MAX_QUICK_FOODS) }), async (i, ctx) => db.transaction(async (tx) => {
+  for (const x of i.items) await food(tx, ctx, x.foodId);
+  await tx.update(s.userSettings).set({ quickFoods: i.items }).where(eq(s.userSettings.profileId, ctx.profileId));
+}));

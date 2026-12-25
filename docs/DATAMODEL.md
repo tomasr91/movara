@@ -63,3 +63,5 @@ erDiagram
 ## Beveiliging
 
 Alle tabellen hebben row level security aan, zonder policies. De Data API van Supabase kan er dus niet bij. De app verbindt server-side als eigenaar van de tabellen.
+
+`user_settings.quick_foods` bewaart de snelknoppen op Home als lijst van product, naam en gram. Leeg betekent de beginstand uit `src/lib/domain/quick-foods.ts`.

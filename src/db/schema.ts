@@ -13,6 +13,7 @@ import {
   boolean, check, customType, date, index, integer, jsonb, numeric, pgTable,
   primaryKey, smallint, text, timestamp, unique, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
+import type { QuickFood } from "@/lib/domain/quick-foods";
 import { uuidv7 } from "@/lib/uuid";
 
 const id = () => uuid("id").primaryKey().$defaultFn(uuidv7);
@@ -53,6 +54,8 @@ export const userSettings = pgTable("user_settings", {
   calorieGoal: smallint("calorie_goal"),
   defaultRestSeconds: smallint("default_rest_seconds").notNull().default(120),
   aiEnabled: boolean("ai_enabled").notNull().default(true),
+  /** Snelknoppen op Home. Leeg betekent: de beginstand uit `quick-foods.ts`. */
+  quickFoods: jsonb("quick_foods").$type<QuickFood[]>(),
   updatedAt: updatedAt(),
 }, (t) => [
   check("user_settings_protein_ck", sql`${t.proteinMode} in ('auto','manual')`),
