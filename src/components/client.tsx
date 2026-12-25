@@ -30,7 +30,7 @@ export function Sheet({ open, onOpenChange, title, description, children, trigge
       {trigger && <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>}
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/45 data-[state=open]:animate-[fade-in_180ms_var(--ease-out)]" />
-        <Dialog.Content {...(description ? {} : { "aria-describedby": undefined })} className={cn(
+        <Dialog.Content onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); }} {...(description ? {} : { "aria-describedby": undefined })} className={cn(
           "fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col rounded-t-[20px] border bg-card shadow-[0_8px_40px_rgb(0_0_0/0.18)] outline-none data-[state=open]:animate-[sheet-in_300ms_var(--ease-out)]",
           "sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:max-h-[85dvh] sm:w-full sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[20px]", wide ? "sm:max-w-2xl" : "sm:max-w-md")}>
           <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-5">

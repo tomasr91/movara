@@ -6,7 +6,7 @@ const config: NextConfig = {
   devIndicators: false,
   serverExternalPackages: ["pg"],
   // Voortgangsfoto's en GPX-bestanden gaan via server actions.
-  experimental: { serverActions: { bodySizeLimit: "8mb" } },
+  experimental: { agentUpgrade: false, serverActions: { bodySizeLimit: "8mb" } },
   async headers() {
     return [
       {

@@ -19,7 +19,15 @@ export function fmt(v: number, u: Unit): string {
     case "cm": return `${dec(v)} cm`; case "min": return `${dec(v, 0)} min`; case "ms": return `${dec(v, 0)} ms`; case "score": return dec(v); case "sleep": return duration(v * 60);
   }
 }
-const tick = (v: number, u: Unit) => (u === "pace" ? clock(v) : u === "sleep" ? `${dec(v / 60)}` : v >= 10_000 ? `${dec(v / 1000, 0)}k` : dec(v));
+const tick = (v: number, u: Unit) => (u === "pace" ? clock(v) : u === "sleep" ? `${dec(v / 60)}` : v >= 10_000 ? `${dec(v / 1000, 0)}k` : dec(v, 2));
+/** Ronde aswaarden rond het bereik. Tempo krijgt stappen van hele kwartieren in seconden. */
+function ticks(lo: number, hi: number, u: Unit, n = 4): number[] {
+  const raw = (hi - lo || Math.abs(hi) * 0.05 || 1) / n, p = 10 ** Math.floor(Math.log10(raw));
+  const step = u === "pace" ? ([5, 10, 15, 30, 60, 120, 300].find((s) => s >= raw) ?? 600) : u === "sleep" ? ([30, 60, 120, 180].find((s) => s >= raw) ?? 240) : ([1, 2, 2.5, 5, 10].find((m) => m * p >= raw - 1e-9)! * p);
+  const s = u === "count" || u === "reps" || u === "sets" || u === "bpm" ? Math.max(1, Math.ceil(step)) : step, out: number[] = [];
+  for (let v = Math.floor(lo / s + 1e-9) * s; v < hi + s - 1e-9; v += s) out.push(Math.round(v * 1000) / 1000);
+  return out.length < 2 ? [out[0], out[0] + s] : out;
+}
 const axis = { stroke: "var(--fg-3)", fontSize: 12, tickLine: false, axisLine: false } as const;
 
 export type DrillRow = { id: string; date: string; name: string; typeName: string; category: Category; icon: string; durationS: number; distanceM: number | null };
@@ -91,11 +99,12 @@ export function SportBars({ data, unit, drill, today, height = 220 }: { data: St
 /** Enkele reeks staven, met optioneel een doellijn. */
 export function SimpleBars({ data, unit, color = "var(--accent)", target, height = 200 }: { data: { key: string; label: string; long: string; value: number }[]; unit: Unit; color?: string; target?: { value: number; label: string }; height?: number }) {
   if (!data.some((d) => d.value > 0)) return <NoData />;
+  const yt = ticks(0, Math.max(...data.map((d) => d.value), target?.value ?? 0), unit);
   return (
     <div style={{ height }} role="img" aria-label="Staafdiagram. Gebruik de tabelweergave voor alle waarden.">
       <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 340, height }}>
         <BarChart data={data} margin={{ top: 16, right: 0, left: -12, bottom: 0 }} barCategoryGap="22%">
-          <CartesianGrid vertical={false} stroke="var(--grid)" /><XAxis dataKey="label" {...axis} minTickGap={14} /><YAxis {...axis} width={48} tickFormatter={(v) => tick(v, unit)} domain={[0, (m: number) => Math.max(m, target?.value ?? 0) * 1.05]} />
+          <CartesianGrid vertical={false} stroke="var(--grid)" /><XAxis dataKey="label" {...axis} minTickGap={14} /><YAxis {...axis} width={48} tickFormatter={(v) => tick(v, unit)} ticks={yt} domain={[0, yt.at(-1)!]} />
           <Tooltip cursor={{ fill: "var(--raised)" }} isAnimationActive={false} content={({ active, payload }) => { const p = payload?.[0]?.payload; return active && p ? <Tip title={p.long} rows={[{ label: "Waarde", value: fmt(p.value, unit), color }, ...(target ? [{ label: target.label, value: fmt(target.value, unit) }] : [])]} /> : null; }} />
           <Bar dataKey="value" fill={color} radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false} />
           {target && <ReferenceLine y={target.value} stroke="var(--fg-2)" strokeWidth={1.5} strokeDasharray="6 4" label={{ value: `${target.label} ${fmt(target.value, unit)}`, position: "insideTopRight", fill: "var(--fg-2)", fontSize: 12, dy: -18 }} />}
@@ -110,7 +119,7 @@ export type TrendPoint = { date: string; value: number; raw?: number | null; id?
 export function Trend({ data, unit, color = "var(--accent)", target, reversed, height = 220, valueLabel = "Waarde", rawLabel = "Meting", href }: { data: TrendPoint[]; unit: Unit; color?: string; target?: { value: number; label: string }; reversed?: boolean; height?: number; valueLabel?: string; rawLabel?: string; href?: string }) {
   if (data.length < 2) return <NoData>{data.length ? "Nog één meting erbij en je ziet hier een trend." : undefined}</NoData>;
   const pts = data.map((d) => ({ ...d, t: Date.parse(d.date) })), all = [...pts.flatMap((p) => [p.value, ...(p.raw != null ? [p.raw] : [])]), ...(target ? [target.value] : [])];
-  const lo = Math.min(...all), hi = Math.max(...all), pad = (hi - lo || Math.abs(hi) * 0.05 || 1) * 0.12, dots = pts.length <= 40 && !pts.some((p) => p.raw != null);
+  const lo = Math.min(...all), hi = Math.max(...all), yt = ticks(lo, hi, unit), dots = pts.length <= 40 && !pts.some((p) => p.raw != null);
   const go = (i: number | string | null | undefined) => { const p = pts[Number(i)]; if (href && p?.id && i != null) window.location.assign(`${href}${p.id}`); };
   return (
     <div style={{ height }} role="img" aria-label={`Lijngrafiek met ${pts.length} metingen. Gebruik de tabelweergave voor alle waarden.`}>
@@ -118,10 +127,10 @@ export function Trend({ data, unit, color = "var(--accent)", target, reversed, h
         <ComposedChart data={pts} margin={{ top: 8, right: 8, left: -8, bottom: 0 }} onClick={(e) => go(e?.activeTooltipIndex)} className={href ? "cursor-pointer" : ""}>
           <CartesianGrid vertical={false} stroke="var(--grid)" />
           <XAxis dataKey="t" type="number" scale="time" domain={["dataMin", "dataMax"]} {...axis} minTickGap={36} tickFormatter={(t) => dateShort(new Date(t).toISOString().slice(0, 10))} />
-          <YAxis {...axis} width={52} reversed={reversed} domain={[lo - pad, hi + pad]} tickCount={5} tickFormatter={(v) => tick(unit === "pace" ? Math.round(v) : v, unit)} />
+          <YAxis {...axis} width={52} reversed={reversed} domain={[yt[0], yt.at(-1)!]} ticks={yt} tickFormatter={(v) => tick(unit === "pace" ? Math.round(v) : v, unit)} />
           <Tooltip cursor={{ stroke: "var(--line-strong)" }} isAnimationActive={false} content={({ active, payload }) => { const p = payload?.[0]?.payload; return active && p ? <Tip title={dateShort(p.date)} rows={[{ label: valueLabel, value: fmt(p.value, unit), color }, ...(p.raw != null ? [{ label: rawLabel, value: fmt(p.raw, unit) }] : [])]} hint={href && p.id ? "Tik om te openen" : undefined} /> : null; }} />
           {pts.some((p) => p.raw != null) && <Line dataKey="raw" stroke="none" dot={{ r: 2, fill: "var(--fg-3)", stroke: "none", opacity: 0.55 }} activeDot={false} isAnimationActive={false} />}
-          {!reversed && <Area dataKey="value" stroke="none" fill={color} fillOpacity={0.08} baseValue={lo - pad} isAnimationActive={false} activeDot={false} />}
+          {!reversed && <Area dataKey="value" stroke="none" fill={color} fillOpacity={0.08} baseValue={yt[0]} isAnimationActive={false} activeDot={false} />}
           <Line dataKey="value" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" dot={dots ? { r: 3.5, fill: color, stroke: "var(--card)", strokeWidth: 2 } : false} activeDot={{ r: 5, fill: color, stroke: "var(--card)", strokeWidth: 2 }} isAnimationActive={false} />
           {target && <ReferenceLine y={target.value} stroke="var(--fg-2)" strokeWidth={1.5} strokeDasharray="6 4" label={{ value: `${target.label} ${fmt(target.value, unit)}`, position: "insideTopLeft", fill: "var(--fg-2)", fontSize: 12 }} />}
         </ComposedChart>

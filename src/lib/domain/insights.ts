@@ -57,7 +57,7 @@ function stalls(d: CoachData): Insight[] {
       evidence: [
         { label: l.bodyweight ? "Beste herhalingen" : "Beste geschatte 1RM", value: `${n1(s.best)} ${unit(l)}` },
         { label: "Trainingen sindsdien", value: String(s.sinceBest) },
-        { label: "Laatste keer", value: `${n1(performance(l) ?? 0)} ${unit(l)}` },
+        ...(performance(l) === null ? [] : [{ label: "Laatste keer", value: `${n1(performance(l)!)} ${unit(l)}` }]),
       ],
       cause: causes.length ? `Mogelijk speelt ${list(causes)} mee. Ook steeds hetzelfde gewicht en dezelfde rep-range geeft op den duur minder prikkel.`
         : "Mogelijk geeft hetzelfde gewicht in dezelfde rep-range te weinig nieuwe prikkel, of is de vermoeidheid te hoog om vooruitgang te laten zien.",

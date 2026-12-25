@@ -19,7 +19,6 @@ export function WeightForm({ today, initial, done }: { today: string; initial: s
 }
 
 const KINDS = [["waist", "Taille"], ["chest", "Borst"], ["arm", "Arm"], ["thigh", "Bovenbeen"]] as const;
-export const measurementName = (k: string) => KINDS.find((x) => x[0] === k)?.[1] ?? k;
 export function MeasurementForm({ today, extra = [], done }: { today: string; extra?: string[]; done?: () => void }) {
   const [v, set] = useState<Record<string, string>>({}), [date, setDate] = useState(today), [own, setOwn] = useState("");
   const a = useAction(saveMeasurements, { success: "Maten opgeslagen", done });

@@ -41,7 +41,8 @@ export async function importActivities(tx: Tx, ctx: Ctx, kind: string, items: In
   const source = await sourceId(tx, ctx.profileId, kind);
   const types = new Map((await tx.select().from(s.activityTypes).where(isNull(s.activityTypes.profileId))).map((t) => [t.slug, t]));
   for (const i of items) {
-    const type = types.get(i.typeSlug) ?? types.get("overig")!;
+    const long = i.typeSlug === "wandelen" && (i.distanceM ?? 0) >= ctx.settings.longWalkKm * 1000;
+    const type = types.get(long ? "lange-wandeling" : i.typeSlug) ?? types.get("overig")!;
     const base = {
       typeId: type.id, title: i.title, startedAt: i.startedAt, timezone: ctx.tz, localDate: dayInZone(i.startedAt, ctx.tz), durationS: i.durationS, distanceM: i.distanceM,
       countsAsSport: countsAsSport(type, i, ctx),
