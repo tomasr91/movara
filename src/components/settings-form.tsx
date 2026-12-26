@@ -32,8 +32,8 @@ export function SettingsForm({ initial, weight, perKgDefault, aiMissing }: { ini
         <p className="text-sm text-fg-2">Kortere wandelingen worden bewaard als dagelijkse beweging en tellen niet als sportmoment. Bestaande wandelingen worden bij een wijziging opnieuw beoordeeld.</p>
       </Card></Section>
       <Section title="AI"><Card className="space-y-3">
-        <Switch label="AI gebruiken" hint={aiMissing ?? "Voor vrije vragen aan de coach en fotoherkenning"} checked={v.aiEnabled} onChange={(aiEnabled) => set({ ...v, aiEnabled })} />
-        <p className="text-sm text-fg-2">Bij een vrije vraag gaat een berekende samenvatting van je training, voeding, gewicht en herstel naar Anthropic. Bij het standaardmodel bewaart Anthropic die tot 30 dagen. Notities, namen van activiteiten, routes en voortgangsfoto&apos;s gaan niet mee.</p>
+        <Switch label="AI gebruiken" hint={aiMissing ?? "Voor vrije vragen aan de coach"} checked={v.aiEnabled} onChange={(aiEnabled) => set({ ...v, aiEnabled })} />
+        <p className="text-sm text-fg-2">Bij een vrije vraag gaat een berekende samenvatting van je training, voeding, gewicht en herstel naar Anthropic. Bij het standaardmodel bewaart Anthropic die tot 30 dagen. Notities, namen van activiteiten en routes gaan niet mee.</p>
       </Card></Section>
       <Button type="submit" variant="primary" size="lg" className="mt-6 w-full" disabled={a.pending}>{a.pending ? "Opslaan" : "Instellingen opslaan"}</Button>
     </form>

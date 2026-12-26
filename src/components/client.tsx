@@ -107,11 +107,3 @@ export function SectionTabs({ tabs }: { tabs: { href: string; label: string }[] 
     </nav>
   );
 }
-
-/** Verkleint een foto in de browser. Haalt daarmee ook locatiegegevens weg. */
-export async function shrinkImage(file: File, max = 1400, quality = 0.82): Promise<string> {
-  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" }), f = Math.min(1, max / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
-  c.width = Math.round(bmp.width * f); c.height = Math.round(bmp.height * f);
-  c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
-  return c.toDataURL("image/jpeg", quality);
-}

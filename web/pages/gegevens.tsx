@@ -45,7 +45,7 @@ function BackupFile() {
   const ref = useRef<HTMLInputElement>(null), [busy, set] = useState(false);
   const run = async (f: () => Promise<void>) => { set(true); try { await f(); } catch (e) { toast.error(msg(e)); } finally { set(false); } };
   return (
-    <Card className="space-y-4"><p className="text-fg-2">Eén bestand met alles, ook je foto&apos;s. Terugzetten voegt samen en verwijdert niets.</p>
+    <Card className="space-y-4"><p className="text-fg-2">Eén bestand met alles. Terugzetten voegt samen en verwijdert niets.</p>
       <input ref={ref} type="file" accept=".json,application/json" className="sr-only" tabIndex={-1} aria-label="Back-upbestand" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void run(async () => { const r = await restore(await f.text()); toast.success(r.n ? `${r.n} onderdelen teruggezet` : "Alles stond er al"); refresh(); }); }} />
       <div className="grid grid-cols-2 gap-2"><Button disabled={busy} onClick={() => run(async () => saveFile(new Blob([await fullBackup()], { type: "application/json" }), `movara-back-up-${new Date().toLocaleDateString("sv-SE")}.json`))}><Download />Downloaden</Button><Button disabled={busy} onClick={() => ref.current?.click()}><FileUp />Terugzetten</Button></div>
       <div><p className="mb-2 text-sm text-fg-2">Voor een spreadsheet</p><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{CSV.map(([k, l]) => <ApiDownload key={k} className="h-9 rounded-[10px] border border-line-strong text-sm font-medium" href={`/api/export?soort=${k}`}>{l}</ApiDownload>)}</div></div>

@@ -114,16 +114,18 @@ test("COMMIT uit de repo wordt een training met sets, en alleen een vollediger v
   await page.goto("/#/analyse"); await page.getByRole("radio", { name: "Kracht" }).click(); await expect(page.getByRole("listitem").filter({ hasText: "Borst" })).toContainText("2 sets");
 });
 
-test("voortgangsfoto en back-upbestand", async ({ browser }) => {
+test("back-upbestand, en eerder gemaakte foto's blijven bewaard", async ({ browser }) => {
   test.setTimeout(60_000);
-  const shot = await page.screenshot({ type: "jpeg" });
-  await page.goto("/#/analyse/lichaam"); await page.getByRole("button", { name: "Foto", exact: true }).click(); await page.getByLabel("Foto kiezen").setInputFiles({ name: "f.jpg", mimeType: "image/jpeg", buffer: shot }); await page.getByRole("button", { name: "Bewaren" }).click();
-  const seen = (p: Page) => expect.poll(() => p.locator('main img[alt^="Voorkant"]').evaluate((i: HTMLImageElement) => i.naturalWidth).catch(() => 0)).toBeGreaterThan(0);
-  await seen(page); await save(page); expect([...repo.keys()].filter((k) => k.startsWith("fotos/"))).toHaveLength(1);
-  const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Downloaden" }).click()]), file = await d.path();
+  await page.goto("/#/analyse/lichaam"); await expect(page.getByRole("button", { name: "Maten", exact: true })).toBeVisible(); await expect(page.locator("main").getByText(/foto/i)).toHaveCount(0);
+  await save(page);
+  const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Downloaden" }).click()]), dump = JSON.parse((await import("node:fs")).readFileSync(await d.path(), "utf8"));
   const [csv] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Sets" }).click()]); expect(csv.suggestedFilename()).toMatch(/sets.*\.csv$/);
-  const c = await browser.newContext(), p = watch(await c.newPage()); await p.goto("/#/instellingen/gegevens"); await p.getByLabel("Back-upbestand").setInputFiles({ name: "b.json", mimeType: "application/json", buffer: (await import("node:fs")).readFileSync(file) }); await expect(p.getByText(/onderdelen teruggezet/)).toBeVisible({ timeout: 20_000 });
-  await p.goto("/#/analyse/lichaam"); await seen(p); await c.close();
+  // Foto's hebben geen scherm meer, maar wat er al stond gaat mee in de back-up en de repo.
+  const id = "7d0c2f0e-5b1a-4c55-9a53-0a4a6f7b1c22", own = (Object.values(dump.docs) as { row: { profile_id?: string } }[]).find((x) => x.row.profile_id)!.row.profile_id;
+  dump.docs[`progress_photos/${id}`] = { row: { id, profile_id: own, local_date: "2026-01-05", pose: "front", mime: "image/jpeg", created_at: "2026-01-05T08:00:00Z" } }; dump.photos = { [id]: "\\xffd8ffd9" };
+  const buffer = Buffer.from(JSON.stringify(dump)), put = (p: Page) => p.getByLabel("Back-upbestand").setInputFiles({ name: "b.json", mimeType: "application/json", buffer });
+  await put(page); await expect(page.getByText(/1 onderdelen teruggezet/)).toBeVisible({ timeout: 20_000 }); await save(page); expect([...repo.keys()].filter((k) => k.startsWith("fotos/"))).toHaveLength(1);
+  const c = await browser.newContext(), p = watch(await c.newPage()); await p.goto("/#/instellingen/gegevens"); await put(p); await expect(p.getByText(/onderdelen teruggezet/)).toBeVisible({ timeout: 20_000 }); await c.close();
 });
 
 test("AI-sleutel blijft op het toestel", async () => {

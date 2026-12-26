@@ -35,12 +35,12 @@ export const addEntry = action(z.object({ date: day, foodId: z.uuid(), grams }),
   return e;
 }));
 
-/** Losse invoer, bijvoorbeeld "restaurant, 40 gram eiwit", of gecontroleerde fotoherkenning. */
+/** Losse invoer, bijvoorbeeld "restaurant, 40 gram eiwit" */
 export const addFreeEntries = action(z.object({
-  date: day, origin: z.enum(["manual", "photo"]).default("manual"),
+  date: day,
   items: z.array(z.object({ name: z.string().trim().min(1, "Geef een omschrijving.").max(120), grams: z.number().min(0).max(5000).nullable(), protein: z.number("Vul het eiwit in.").min(0).max(500, "Controleer het eiwit."), kcal: z.number().min(0).max(10_000).nullable() })).min(1).max(20),
 }), async (i, ctx) => db.transaction(async (tx) => {
-  await tx.insert(s.mealEntries).values(i.items.map((x) => ({ ...x, profileId: ctx.profileId, localDate: i.date, origin: i.origin })));
+  await tx.insert(s.mealEntries).values(i.items.map((x) => ({ ...x, profileId: ctx.profileId, localDate: i.date, origin: "manual" })));
   await stampGoal(tx, ctx, i.date);
 }));
 

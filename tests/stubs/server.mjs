@@ -11,10 +11,6 @@ createServer(async (req, res) => {
   if (url.pathname.endsWith("/token")) { res.writeHead(200); return res.end(`a.${Buffer.from(JSON.stringify({ exp: Date.now() / 1000 + 86_400 })).toString("base64url")}.b`); }
   if (url.pathname !== "/v1/messages") return json(/activit/i.test(url.pathname) && !(Number(url.searchParams.get("start")) > 0) ? [{ activityId: 991, activityName: "Garminloop", activityType: { typeKey: "running" }, startTimeGMT: day(3).slice(0, 19).replace("T", " "), duration: 2400, distance: 7000, averageHR: 148 }] : []);
   const body = JSON.parse(raw), last = body.messages.at(-1).content;
-  if (!body.stream) {
-    const text = JSON.stringify({ items: [{ name: "Kipfilet", grams: 150, protein: 46, kcal: 165, certain: true }] });
-    return json({ id: "msg_1", type: "message", role: "assistant", model: body.model, content: [{ type: "text", text }], stop_reason: "end_turn", stop_sequence: null, usage });
-  }
   const refuse = typeof last === "string" && last.includes("WEIGER");
   res.writeHead(200, { "content-type": "text/event-stream" });
   const ev = (type, o) => res.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...o })}\n\n`);

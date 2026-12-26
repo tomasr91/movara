@@ -5,7 +5,6 @@ import { FoodTabs } from "@/components/tabs";
 import { Card, KeyValues, Lane, LinkButton, PageHeader } from "@/components/ui";
 import { addDays, isDay } from "@/lib/domain/dates";
 import { dateLong, dateRelative, dec, int } from "@/lib/format";
-import { aiAvailable } from "@/server/ai";
 import { getContext } from "@/server/context";
 import { dayEntries, foodLibrary, mealList } from "@/server/nutrition";
 import { nutritionDays } from "@/server/queries";
@@ -25,7 +24,7 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
         {cals && <div className="mt-5 border-t pt-4"><KeyValues rows={[{ label: "Energie", value: `${int(sum("kcal"))}${cg ? ` van ${int(cg)}` : ""} kcal` }, { label: "Koolhydraten", value: `${dec(sum("carbs"), 0)} g` }, { label: "Vet", value: `${dec(sum("fat"), 0)} g` }]} />{entries.some((e) => e.kcal === null) && <p className="mt-2 text-2xs text-fg-3">Niet van alle producten zijn deze waarden bekend.</p>}</div>}
         <p className="mt-4 text-2xs text-fg-3">{ctx.protein.basis === "manual" ? "Je eigen doel." : ctx.protein.basis === "weight" ? `Berekend uit je gewicht: ${dec(ctx.protein.perKg, 2)} g per kilo.` : "Voorlopig doel, tot je je gewicht vastlegt."} <Link href="/instellingen#eiwit" className="underline underline-offset-2">Aanpassen</Link></p>
       </Card>
-      <FoodDay date={date} entries={entries} foods={foods} meals={meals} kcal={cals} ai={aiAvailable(ctx)} />
+      <FoodDay date={date} entries={entries} foods={foods} meals={meals} kcal={cals} />
     </div>
   );
 }

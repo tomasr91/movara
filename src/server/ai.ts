@@ -1,7 +1,5 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { z } from "zod";
 import { averagePerWeek, totals } from "@/lib/domain/activity-stats";
 import { weeklySlope } from "@/lib/domain/body";
 import { addDays } from "@/lib/domain/dates";
@@ -53,18 +51,6 @@ export function chatStream(d: CoachData, history: { role: "user" | "assistant"; 
     system: [{ type: "text", text: SYSTEM }, { type: "text", text: `Gegevens van de gebruiker, berekend door Movara:\n${JSON.stringify(summarizeForAi(d))}`, cache_control: { type: "ephemeral" } }],
     messages: history,
   }, { signal });
-}
-
-const Plate = z.object({
-  items: z.array(z.object({ name: z.string().describe("Nederlandse naam"), grams: z.number().describe("Geschat gewicht zoals het op het bord ligt"), protein: z.number().describe("Eiwit in gram voor deze hoeveelheid"), kcal: z.number().describe("Kilocalorieën voor deze hoeveelheid"), certain: z.boolean().describe("Of product en hoeveelheid goed te zien zijn") })),
-});
-export async function recognizePlate(base64: string, mediaType: "image/jpeg" | "image/png" | "image/webp") {
-  const r = await api().messages.parse({
-    model: MODEL, max_tokens: 16_000, output_config: { effort: "low", format: zodOutputFormat(Plate) },
-    messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: mediaType, data: base64 } }, { type: "text", text: "Welk eten zie je? Geef elk onderdeel apart met een schatting van het gewicht, het eiwit en de energie. Schat voorzichtig en zet certain op false bij twijfel. Staat er geen eten op de foto, geef dan een lege lijst." }] }],
-  });
-  if (r.stop_reason !== "end_turn" || !r.parsed_output) return null;
-  return r.parsed_output.items.slice(0, 15).map((i) => ({ ...i, name: i.name.slice(0, 120), grams: Math.min(5000, Math.max(0, Math.round(i.grams))), protein: Math.min(500, Math.max(0, round(i.protein))), kcal: Math.min(10_000, Math.max(0, Math.round(i.kcal))) }));
 }
 
 /** Vertaalt API-fouten naar iets waar de gebruiker iets mee kan. */

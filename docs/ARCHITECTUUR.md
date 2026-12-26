@@ -16,9 +16,9 @@ Schermen zijn servercomponenten die direct uit de database lezen. Wijzigingen lo
 
 **Supabase alleen als database.** Movara heeft één gebruiker. Supabase Auth zou accounts, e-mail en regels per tabel toevoegen zonder dat het iets oplost. De toegang is één wachtwoord met een ondertekende cookie van 90 dagen. RLS staat aan zonder regels, zodat de publieke Supabase-API niets teruggeeft. De app werkt daardoor op elke PostgreSQL. Wie later meer gebruikers wil: elke tabel heeft al een `profile_id`.
 
-**Voortgangsfoto's in PostgreSQL.** Ze worden op de telefoon verkleind en zijn alleen achter het wachtwoord te openen. Dat scheelt een aparte opslagdienst. Bij duizenden foto's is Supabase Storage de betere plek.
+**Geen foto's meer.** Voortgangsfoto's en het herkennen van eten op een foto zijn weg op verzoek van de eigenaar; de schermen staan in commit 8100138. De tabel `progress_photos` en het bewaren ervan (`web/store.ts`, `web/sync.ts`) blijven, zodat eerder gemaakte foto's niet verdwijnen.
 
-**Coach op rekenregels, AI erbovenop.** Stagnatie, eiwittekort, trainingsvolume en gewichtstrend zijn te berekenen, dus dat doet `src/lib/domain/insights.ts`. Dat is controleerbaar, gratis en werkt altijd. Alleen vrije vragen en fotoherkenning gebruiken een taalmodel, dat een berekende samenvatting krijgt in plaats van losse registraties.
+**Coach op rekenregels, AI erbovenop.** Stagnatie, eiwittekort, trainingsvolume en gewichtstrend zijn te berekenen, dus dat doet `src/lib/domain/insights.ts`. Dat is controleerbaar, gratis en werkt altijd. Alleen vrije vragen gebruiken een taalmodel, dat een berekende samenvatting krijgt in plaats van losse registraties.
 
 ## Hoe er gerekend wordt
 
@@ -33,7 +33,7 @@ Schermen zijn servercomponenten die direct uit de database lezen. Wijzigingen lo
 
 ## AI
 
-Standaardmodel is `claude-opus-5-6`, aan te passen met `COACH_MODEL`. Anthropic bewaart verzoeken bij dit model tot 30 dagen. Namen, notities, routes en voortgangsfoto's gaan niet mee; een maaltijdfoto alleen als je fotoherkenning gebruikt. AI is uit te zetten bij Instellingen.
+Standaardmodel is `claude-opus-5-6`, aan te passen met `COACH_MODEL`. Anthropic bewaart verzoeken bij dit model tot 30 dagen. Namen, notities en routes gaan niet mee. AI is uit te zetten bij Instellingen.
 
 ## De versie zonder server (`web/`)
 

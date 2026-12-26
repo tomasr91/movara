@@ -88,7 +88,7 @@ docker compose start app taken
 | `APP_PASSWORD` | ja | je wachtwoord, minimaal 12 tekens |
 | `SESSION_SECRET` | ja | `openssl rand -hex 32` |
 | `CRON_SECRET` | aanbevolen | willekeurige tekst van minimaal 16 tekens, voor de nachtelijke synchronisatie |
-| `ANTHROPIC_API_KEY` | nee | zet vrije vragen aan de coach en fotoherkenning aan |
+| `ANTHROPIC_API_KEY` | nee | zet vrije vragen aan de coach aan |
 | `GARMIN_PERSONAL_API_KEY` | nee | zie [Integraties](docs/INTEGRATIES.md) |
 | `IMPORT_TOKEN` | nee | willekeurige tekst van minimaal 16 tekens, voor Apple Health en Health Connect |
 

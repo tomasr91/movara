@@ -117,14 +117,6 @@ export function flows(o: { page: () => Page; prefix: string; inDemo?: () => Prom
       await ask("En nu?"); await expect(page.getByText("Je eiwit zit goed (3).")).toBeVisible();
     });
 
-    test("fotoherkenning vult voeding in na controle", async () => {
-      await go("/voeding"); await page.getByRole("button", { name: "Voeding toevoegen" }).first().click(); await sheet().getByText("Foto", { exact: true }).click();
-      const shot = await page.screenshot({ type: "jpeg" });
-      await sheet().getByLabel("Foto van je maaltijd").setInputFiles({ name: "bord.jpg", mimeType: "image/jpeg", buffer: shot });
-      await expect(sheet().getByLabel("Product").first()).toHaveValue("Kipfilet"); await sheet().getByRole("button", { name: /toevoegen/i }).last().click();
-      await expect(page.locator("main").getByText("Kipfilet").first()).toBeVisible();
-    });
-
     test("demo is apart en raakt eigen gegevens niet", async () => {
       test.setTimeout(90_000);
       await go("/instellingen/gegevens"); await page.getByRole("button", { name: "Demo bekijken" }).click(); await expect(page.getByText("Demo-gegevens.")).toBeVisible({ timeout: 60_000 });

@@ -395,6 +395,6 @@ export function answer(id: string, d: CoachData): Answer | null {
     case "veranderen":
       return { text: attention.length ? `Dit zijn de ${attention.length === 1 ? "belangrijkste stap" : `${attention.length} stappen met waarschijnlijk het meeste effect`}. Begin met de eerste.` : enoughLifts ? "Er springt niets uit. Houd je huidige aanpak vol en kijk over twee weken opnieuw." : none("Registreer eerst een paar weken je training en voeding."), facts, insights: attention };
     default:
-      return { text: attention.length ? `Uit je gegevens komen ${attention.length === 1 ? "één mogelijke verklaring" : `${attention.length} mogelijke verklaringen`}. ${attention[0].observation}` : enoughLifts ? "Je gegevens laten geen duidelijke rem zien. Spieropbouw gaat langzaam: beoordeel het over maanden, met foto's, metingen en kracht samen." : none("Registreer eerst minstens vier weken training, voeding en gewicht."), facts, insights: attention };
+      return { text: attention.length ? `Uit je gegevens komen ${attention.length === 1 ? "één mogelijke verklaring" : `${attention.length} mogelijke verklaringen`}. ${attention[0].observation}` : enoughLifts ? "Je gegevens laten geen duidelijke rem zien. Spieropbouw gaat langzaam: beoordeel het over maanden, met metingen en kracht samen." : none("Registreer eerst minstens vier weken training, voeding en gewicht."), facts, insights: attention };
   }
 }

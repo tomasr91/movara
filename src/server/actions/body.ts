@@ -20,13 +20,6 @@ export const saveMeasurements = action(z.object({ date: day, values: z.array(z.o
     .onConflictDoUpdate({ target: [s.bodyMeasurements.profileId, s.bodyMeasurements.kind, s.bodyMeasurements.localDate], set: { valueCm: v.cm } });
 }));
 
-export const savePhoto = action(z.object({ date: day, pose: z.enum(["front", "side", "back"]), dataUrl: z.string().max(4_000_000, "Deze foto is te groot.") }), async (i, ctx) => {
-  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(i.dataUrl);
-  if (!m) throw new UserError("Kies een JPEG-, PNG- of WebP-foto.");
-  await db.insert(s.progressPhotos).values({ profileId: ctx.profileId, localDate: i.date, pose: i.pose, mime: m[1], data: Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0)) });
-});
-export const deletePhoto = action(z.object({ id: z.uuid() }), async (i, ctx) => { await db.delete(s.progressPhotos).where(and(eq(s.progressPhotos.id, i.id), eq(s.progressPhotos.profileId, ctx.profileId))); });
-
 export const saveRecovery = action(z.object({
   date: day, sleepMin: z.number().int().min(0).max(1440, "Controleer je slaapduur.").nullable(), quality: scale, fatigue: scale, soreness: scale, recovery: scale,
   restingHr: z.number().int().min(25, "Controleer je rusthartslag.").max(200, "Controleer je rusthartslag.").nullable(), hrvMs: z.number().int().min(1, "Controleer je HRV.").max(400, "Controleer je HRV.").nullable(),

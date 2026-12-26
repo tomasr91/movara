@@ -1,17 +1,16 @@
 "use client";
-import { Camera, Plus, Search, Star, Trash2 } from "lucide-react";
+import { Plus, Search, Star, Trash2 } from "lucide-react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { dec, inputNum, int, parseNum } from "@/lib/format";
-import { recognizePhoto } from "@/server/actions/ai";
 import { addEntry, addFreeEntries, addMeal, deleteEntry, saveMeal, toggleFavorite, updateEntry } from "@/server/actions/nutrition";
 import type { Entry, Food, Meal } from "@/server/nutrition";
-import { Choice, Field, Input, NumberInput, Sheet, shrinkImage, useAction } from "./client";
+import { Choice, Field, Input, NumberInput, Sheet, useAction } from "./client";
 import { FoodForm } from "./forms/food-form";
 import { Button, Rows, Section } from "./ui";
 
-type Props = { date: string; entries: Entry[]; foods: Food[]; meals: Meal[]; kcal: boolean; ai: boolean };
+type Props = { date: string; entries: Entry[]; foods: Food[]; meals: Meal[]; kcal: boolean };
 const prot = (n: number) => `${dec(n, n < 10 ? 1 : 0)} g`;
 
 export function FoodDay(p: Props) {
@@ -27,7 +26,7 @@ export function FoodDay(p: Props) {
         {quick.map((f) => <Chip key={f.id} name={f.name} sub={`${dec(f.lastGrams!, 0)} g, ${prot((f.protein * f.lastGrams!) / 100)}`} disabled={add.pending} onClick={() => add.run({ foodId: f.id, grams: f.lastGrams!, date: p.date })} />)}
       </div></Section>}
       <Section title="Gegeten" action={p.entries.some((e) => e.foodId) ? <Button variant="ghost" size="sm" onClick={() => setSaving(true)}>Bewaar als maaltijd</Button> : undefined}>
-        {p.entries.length ? <Rows>{p.entries.map((e) => <button key={e.id} type="button" onClick={() => setEdit(e)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-raised"><span className="min-w-0"><span className="block truncate font-medium">{e.name}</span><span className="text-sm text-fg-2">{[e.grams && `${dec(e.grams, 0)} g`, p.kcal && e.kcal !== null && `${int(e.kcal)} kcal`, e.origin === "photo" && "schatting uit foto"].filter(Boolean).join(", ") || "Losse invoer"}</span></span><span className="figure shrink-0">{prot(e.protein)}</span></button>)}</Rows>
+        {p.entries.length ? <Rows>{p.entries.map((e) => <button key={e.id} type="button" onClick={() => setEdit(e)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-raised"><span className="min-w-0"><span className="block truncate font-medium">{e.name}</span><span className="text-sm text-fg-2">{[e.grams && `${dec(e.grams, 0)} g`, p.kcal && e.kcal !== null && `${int(e.kcal)} kcal`, e.origin === "photo" && "schatting"].filter(Boolean).join(", ") || "Losse invoer"}</span></span><span className="figure shrink-0">{prot(e.protein)}</span></button>)}</Rows>
           : <p className="rounded-2xl border border-dashed border-line-strong px-5 py-8 text-center text-fg-2">Op deze dag staat nog niets.</p>}
       </Section>
       <Sheet open={open} onOpenChange={setOpen} title="Voeding toevoegen"><AddFood {...p} done={() => setOpen(false)} /></Sheet>
@@ -38,8 +37,8 @@ export function FoodDay(p: Props) {
 }
 const Chip = ({ name, sub, ...x }: { name: string; sub: string } & React.ComponentProps<"button">) => <button type="button" {...x} className="flex h-14 max-w-48 shrink-0 items-center gap-2 rounded-xl border bg-card pl-3 pr-2 text-left hover:bg-raised disabled:opacity-50"><span className="min-w-0"><span className="block truncate text-sm font-medium">{name}</span><span className="block truncate text-2xs text-fg-2">{sub}</span></span><Plus className="size-4 shrink-0 text-accent-text" /></button>;
 
-function AddFood({ date, foods, kcal, ai, done }: Props & { done: () => void }) {
-  const [tab, setTab] = useState<"zoek" | "los" | "foto">("zoek"), [q, setQ] = useState(""), [pick, setPick] = useState<Food | null>(null), [create, setCreate] = useState(false);
+function AddFood({ date, foods, kcal, done }: Props & { done: () => void }) {
+  const [tab, setTab] = useState<"zoek" | "los">("zoek"), [q, setQ] = useState(""), [pick, setPick] = useState<Food | null>(null), [create, setCreate] = useState(false);
   const list = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     if (!words.length) return foods.filter((f) => f.favorite || f.lastUsed).sort((a, b) => Number(b.favorite) - Number(a.favorite) || (b.lastUsed ?? "").localeCompare(a.lastUsed ?? "")).slice(0, 25);
@@ -50,7 +49,7 @@ function AddFood({ date, foods, kcal, ai, done }: Props & { done: () => void }) 
   if (create) return <FoodForm name={q} done={(id) => { setCreate(false); setQ(""); void id; }} cancel={() => setCreate(false)} />;
   return (
     <div className="min-h-[22rem]">
-      <Choice label="Manier" className="mb-4" value={tab} onChange={setTab} options={[{ value: "zoek", label: "Product" }, { value: "los", label: "Los eiwit" }, { value: "foto", label: "Foto" }]} />
+      <Choice label="Manier" className="mb-4" value={tab} onChange={setTab} options={[{ value: "zoek", label: "Product" }, { value: "los", label: "Los eiwit" }]} />
       {tab === "zoek" && <>
         <div className="relative mb-2"><Search className="pointer-events-none absolute left-3 top-3 size-5 text-fg-3" strokeWidth={1.75} /><Input aria-label="Product zoeken" placeholder="Zoek een product" value={q} onChange={(e) => setQ(e.target.value)} className="pl-10" /></div>
         {!q && list.length > 0 && <p className="mb-1 mt-3 text-sm font-medium text-fg-2">Favorieten en recent</p>}
@@ -59,7 +58,6 @@ function AddFood({ date, foods, kcal, ai, done }: Props & { done: () => void }) 
         <Button className="mt-3 w-full" onClick={() => setCreate(true)}><Plus />Eigen product toevoegen</Button>
       </>}
       {tab === "los" && <Loose date={date} kcal={kcal} done={done} />}
-      {tab === "foto" && <Photo date={date} ai={ai} kcal={kcal} done={done} />}
     </div>
   );
 }
@@ -81,37 +79,12 @@ function Amount({ food: f, date, kcal, back, done }: { food: Food; date: string;
 function Loose({ date, kcal, done }: { date: string; kcal: boolean; done: () => void }) {
   const [name, setName] = useState(""), [p, setP] = useState(""), [k, setK] = useState(""), a = useAction(addFreeEntries, { success: "Toegevoegd", done });
   return (
-    <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); const v = parseNum(p); if (v !== null) a.run({ date, origin: "manual", items: [{ name: name.trim() || "Losse invoer", grams: null, protein: v, kcal: parseNum(k) }] }); }}>
+    <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); const v = parseNum(p); if (v !== null) a.run({ date, items: [{ name: name.trim() || "Losse invoer", grams: null, protein: v, kcal: parseNum(k) }] }); }}>
       <Field label="Eiwit">{(id) => <NumberInput id={id} unit="g" value={p} onChange={(e) => setP(e.target.value)} />}</Field>
       {kcal && <Field label="Energie, optioneel">{(id) => <NumberInput id={id} unit="kcal" value={k} onChange={(e) => setK(e.target.value)} />}</Field>}
       <Field label="Omschrijving, optioneel">{(id) => <Input id={id} maxLength={120} placeholder="Bijv. uit eten" value={name} onChange={(e) => setName(e.target.value)} />}</Field>
       <Button type="submit" variant="primary" className="w-full" disabled={a.pending || parseNum(p) === null}>Toevoegen</Button>
     </form>
-  );
-}
-
-type Row = { key: number; name: string; grams: string; protein: string; kcal: string; certain: boolean };
-function Photo({ date, ai, kcal, done }: { date: string; ai: boolean; kcal: boolean; done: () => void }) {
-  const ref = useRef<HTMLInputElement>(null), [rows, setRows] = useState<Row[] | null>(null), [src, setSrc] = useState<string | null>(null), [error, setError] = useState<string | null>(null);
-  const a = useAction(recognizePhoto, { done: (d) => setRows(d.map((x, key) => ({ key, name: x.name, grams: String(x.grams), protein: inputNum(x.protein), kcal: String(x.kcal), certain: x.certain }))) }), save = useAction(addFreeEntries, { success: "Toegevoegd", done });
-  if (!ai) return <p className="py-6 text-center text-fg-2">Fotoherkenning is nog niet ingesteld. Voeg op de server een ANTHROPIC_API_KEY toe en laat AI aan staan bij Instellingen.</p>;
-  const patch = (k: number, v: Partial<Row>) => setRows((r) => r!.map((x) => (x.key === k ? { ...x, ...v } : x)));
-  return (
-    <div className="space-y-4">
-      <input ref={ref} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-label="Foto van je maaltijd" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; setError(null); setRows(null); try { const u = await shrinkImage(f, 1200); setSrc(u); a.run({ dataUrl: u }); } catch { setError("Deze foto kan niet worden gelezen."); } }} />
-      {/* eslint-disable-next-line @next/next/no-img-element -- lokale voorvertoning */}
-      {src && <img src={src} alt="Je maaltijd" className="max-h-52 w-full rounded-xl object-cover" />}
-      <Button className="w-full" disabled={a.pending} onClick={() => ref.current?.click()}><Camera />{a.pending ? "Foto bekijken" : src ? "Andere foto" : "Foto maken of kiezen"}</Button>
-      {error && <p role="alert" className="text-sm text-bad">{error}</p>}
-      {!rows && <p className="text-sm text-fg-2">De foto gaat eenmalig naar Anthropic voor herkenning en wordt niet in Movara bewaard. Je controleert het resultaat voordat er iets wordt opgeslagen.</p>}
-      {rows && <>
-        <p className="text-sm text-fg-2">Dit zijn schattingen. Pas aan wat niet klopt; het eiwit rekent mee met het gewicht.</p>
-        <ul className="space-y-3">{rows.map((r) => <li key={r.key} className="rounded-xl border p-3"><div className="mb-2 flex gap-2"><Input aria-label="Product" value={r.name} onChange={(e) => patch(r.key, { name: e.target.value })} /><Button variant="ghost" size="icon" aria-label={`${r.name} weglaten`} onClick={() => setRows(rows.filter((x) => x.key !== r.key))}><Trash2 /></Button></div>
-          <div className="grid grid-cols-2 gap-2"><NumberInput aria-label="Gewicht" unit="g" value={r.grams} onChange={(e) => { const o = parseNum(r.grams), n = parseNum(e.target.value), f = o && n ? n / o : null; patch(r.key, { grams: e.target.value, ...(f ? { protein: inputNum(Math.round((parseNum(r.protein) ?? 0) * f * 10) / 10), kcal: String(Math.round((parseNum(r.kcal) ?? 0) * f)) } : {}) }); }} /><NumberInput aria-label="Eiwit" unit="eiwit" className="pr-14" value={r.protein} onChange={(e) => patch(r.key, { protein: e.target.value })} /></div>
-          {(!r.certain || kcal) && <p className="mt-1.5 text-2xs text-fg-3">{[kcal && `${r.kcal} kcal`, !r.certain && "Onzeker, controleer goed"].filter(Boolean).join(". ")}</p>}</li>)}</ul>
-        <Button variant="primary" className="w-full" disabled={save.pending || !rows.length || rows.some((r) => parseNum(r.protein) === null)} onClick={() => save.run({ date, origin: "photo", items: rows.map((r) => ({ name: r.name, grams: parseNum(r.grams), protein: parseNum(r.protein)!, kcal: parseNum(r.kcal) })) })}>Klopt, {dec(rows.reduce((n, r) => n + (parseNum(r.protein) ?? 0), 0))} g eiwit toevoegen</Button>
-      </>}
-    </div>
   );
 }
 

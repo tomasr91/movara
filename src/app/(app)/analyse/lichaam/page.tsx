@@ -1,20 +1,20 @@
-import { BodyActions, DeleteWeight, PhotoCompare } from "@/components/body-client";
+import { BodyActions, DeleteWeight } from "@/components/body-client";
 import { ChartCard, Trend } from "@/components/charts";
 import { PeriodFilter } from "@/components/filters";
 import { measurementName } from "@/lib/labels";
 import { AnalyseTabs } from "@/components/tabs";
-import { Card, Empty, PageHeader, Rows, Section, Stat, Stats } from "@/components/ui";
+import { Empty, PageHeader, Rows, Section, Stat, Stats } from "@/components/ui";
 import { movingAverage, weeklySlope, weightVerdict } from "@/lib/domain/body";
 import { addDays, buckets, monthStart, parsePeriod, weekStart } from "@/lib/domain/dates";
 import { GOAL_LABEL } from "@/lib/domain/types";
 import { dateFull, dateRelative, dateShort, dec, inputNum, monthLong, signed } from "@/lib/format";
-import { measurements, photos } from "@/server/body";
+import { measurements } from "@/server/body";
 import { getContext } from "@/server/context";
 import { weightPoints } from "@/server/queries";
 
 export const metadata = { title: "Lichaam" };
 export default async function Body({ searchParams }: { searchParams: Promise<{ periode?: string }> }) {
-  const ctx = await getContext(), { today } = ctx, [w, ms, ph] = await Promise.all([weightPoints(ctx.profileId), measurements(ctx.profileId), photos(ctx.profileId)]), period = parsePeriod((await searchParams).periode), ma = movingAverage(w), from = buckets(period, today, w[0]?.date)[0].start, show = w.map((p, i) => ({ date: p.date, value: ma[i].value, raw: p.value })).filter((p) => p.date >= from);
+  const ctx = await getContext(), { today } = ctx, [w, ms] = await Promise.all([weightPoints(ctx.profileId), measurements(ctx.profileId)]), period = parsePeriod((await searchParams).periode), ma = movingAverage(w), from = buckets(period, today, w[0]?.date)[0].start, show = w.map((p, i) => ({ date: p.date, value: ma[i].value, raw: p.value })).filter((p) => p.date >= from);
   const mean = (a: string, b: string) => { const x = w.filter((p) => p.date >= a && p.date <= b); return x.length ? x.reduce((n, p) => n + p.value, 0) / x.length : null; }, ws = weekStart(today), wk = mean(ws, today), pw = mean(addDays(ws, -7), addDays(ws, -1)), slope = weeklySlope(w.filter((p) => p.date > addDays(today, -35))), verdict = slope && wk ? weightVerdict(ctx.goal, wk, slope.perWeek) : null;
   const months = [...new Set(w.map((p) => monthStart(p.date)))].slice(-7).map((m) => ({ m, v: mean(m, `${m.slice(0, 7)}-31`)! })), kinds = [...ms.keys()].filter((k) => !["waist", "chest", "arm", "thigh"].includes(k));
   return (
@@ -29,7 +29,6 @@ export default async function Body({ searchParams }: { searchParams: Promise<{ p
           <Section title="Laatste metingen" className="mt-0"><Rows>{[...w].reverse().slice(0, 7).map((p) => <div key={p.id} className="flex items-center justify-between py-1 pl-4 pr-2"><span>{dateRelative(p.date, today)}</span><span className="figure flex items-center gap-1">{dec(p.value)} kg<DeleteWeight id={p.id} /></span></div>)}</Rows></Section></div>
       </>}
       <Section title="Omtrekmaten" sub="Gemeten met een meetlint">{ms.size ? <div className="grid gap-4 sm:grid-cols-2">{[...ms].map(([k, pts]) => { const first = pts[0], last = pts.at(-1)!; return <ChartCard key={k} title={measurementName(k)} sub={pts.length > 1 ? `${signed(last.value - first.value)} cm sinds ${dateFull(first.date)}` : dateFull(last.date)} value={`${dec(last.value)} cm`} table={{ head: ["Datum", "Cm"], rows: [...pts].reverse().map((p) => [dateShort(p.date), dec(p.value)]) }}>{pts.length > 1 ? <Trend data={pts} unit="cm" height={150} /> : null}</ChartCard>; })}</div> : <p className="text-fg-2">Meet taille, borst, arm en bovenbeen bijvoorbeeld elke vier weken, steeds op dezelfde plek.</p>}</Section>
-      <Section title="Voortgangsfoto's" sub="Alleen zichtbaar na inloggen">{ph.length ? <PhotoCompare photos={ph} /> : <Card><p className="text-fg-2">Voeg af en toe een foto toe met hetzelfde licht en dezelfde houding. Dan kun je twee momenten naast elkaar zetten.</p></Card>}</Section>
       <p className="mt-6 text-sm text-fg-3">Gewicht en maten zijn metingen. Movara leidt daar geen spiergroei in kilo&apos;s uit af, want dat kan niet betrouwbaar.</p>
     </>
   );
