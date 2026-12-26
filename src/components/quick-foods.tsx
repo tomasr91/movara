@@ -17,7 +17,7 @@ const and = (n: string[]) => (n.length > 1 ? `${n.slice(0, -1).join(", ")} en ${
 
 /** Vaste porties in één tik op de gekozen dag: bovenaan wat je vaak neemt, de rest in een uitklapmenu. */
 export function QuickFoods({ items, foods, meals, entries, date, other }: { items: QuickFood[]; foods: Food[]; meals: Meal[]; entries: Entry[]; date: string; other: () => void }) {
-  const [sheet, setSheet] = useState<{ at: At } | null>(null), [menu, setMenu] = useState(false), [group, setGroup] = useState<string | null>("Maaltijden"), [prune, setPrune] = useState(false);
+  const [sheet, setSheet] = useState<{ at: At } | null>(null), [menu, setMenu] = useState(false), [group, setGroup] = useState<string | null>("Zuivel en ei"), [prune, setPrune] = useState(false);
   const undo = useAction(deleteEntries, { success: "Weer weggehaald" }), add = useAction(addEntries), meal = useAction(addMeal), save = useAction(saveQuickFoods);
   const byId = useMemo(() => new Map(foods.map((f) => [f.id, f])), [foods]), { top, groups } = useMemo(() => layoutQuickFoods(items), [items]), daily = dailyLeft(items, entries);
   const gram = (q: QuickFood) => proteinOf(byId.get(q.foodId)!, q.grams), busy = add.pending || meal.pending;

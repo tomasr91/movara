@@ -16,7 +16,7 @@ import { coachData, nutritionDays } from "@/server/queries";
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ dag?: string }> }) {
   const ctx = await getContext(), { today, profileId } = ctx, q = await searchParams, date = isDay(q.dag) && q.dag <= today ? q.dag : today, href = (d: string) => (d === today ? "/" : `/?dag=${d}`);
-  const [d, days, foods, meals, entries] = await Promise.all([coachData(ctx), nutritionDays(ctx), foodLibrary(profileId), mealList(profileId), dayEntries(profileId, date)]), acts = d.activities;
+  const [d, days, foods, meals, entries] = await Promise.all([coachData(ctx), nutritionDays(ctx), foodLibrary(profileId, ctx.settings.quickFoods), mealList(profileId), dayEntries(profileId, date)]), acts = d.activities;
   const goal = days.find((x) => x.date === date)?.goal ?? ctx.protein.grams, sum = (k: "protein" | "kcal" | "carbs" | "fat") => entries.reduce((n, e) => n + (e[k] ?? 0), 0), protein = sum("protein");
   const cals = ctx.settings.trackCalories, cg = ctx.settings.calorieGoal, week = totals(inLastDays(acts, today, WEEK_DAYS)), fresh = !acts.length && !ctx.weight && !days.length;
   return (

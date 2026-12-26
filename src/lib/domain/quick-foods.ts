@@ -18,16 +18,20 @@ const TOP: QuickFood[] = [
   { foodId: product("ei"), label: "Ei", grams: 55, top: true },
 ];
 
+/** Losse ingrediënten waar veel eiwit in zit. Al het andere is te vinden via zoeken. */
 const MENU: [group: string, slugs: string][] = [
-  ["Maaltijden", DISH_FOODS.map((d) => d.slug).join(" ")],
-  ["Zuivel", "griekse-yoghurt-0 griekse-yoghurt magere-kwark halfvolle-kwark skyr-naturel skyr-met-smaak eiwityoghurt eiwitpudding huttenkase cottage-cheese magere-yoghurt sojayoghurt-ongezoet halfvolle-melk karnemelk"],
-  ["Shakes en repen", "whey-eiwitpoeder eiwitshake-met-melk caseinepoeder vegan-eiwitpoeder eiwitdrank chocolade-eiwitmelk eiwitreep"],
-  ["Vlees en kip", "kipfilet-gebakken kipreepjes-gebakken kipdijfilet kipschnitzel kipsate-zonder-saus kipshoarma pulled-chicken kalkoenfilet biefstuk rundergehakt-mager hamburger-rund gehaktbal varkenshaas"],
-  ["Vis", "zalm zalm-gerookt tonijn-in-water kabeljauw tilapia garnalen makreel-gerookt forel-gerookt sardines-in-blik haring mosselen-gekookt"],
-  ["Ei, kaas en beleg", "ei omelet kaas-30 kaas-48 mozzarella feta halloumi geitenkaas-zacht parmezaan kipfilet-vleeswaren achterham rosbief rookvlees pindakaas eiwitbrood eiwitwrap"],
-  ["Plantaardig", "tofu tempe vegetarische-stukjes seitan vegaburger falafel edamame kikkererwten linzen-gekookt kidneybonen zwarte-bonen linzenpasta-gekookt hummus"],
-  ["Noten en tussendoor", "ongezouten-gemengde-noten amandelen pinda-s-ongezouten cashewnoten walnoten pistachenoten pompoenpitten edamame-geroosterd hennepzaad beef-jerky biltong"],
+  ["Zuivel en ei", "griekse-yoghurt-0 magere-kwark skyr-naturel huttenkase eiwityoghurt eiwitpudding ei kaas-30 mozzarella"],
+  ["Poeder en repen", "whey-eiwitpoeder caseinepoeder vegan-eiwitpoeder eiwitdrank eiwitreep"],
+  ["Vlees", "kipfilet-gebakken kipdijfilet kalkoenfilet rundergehakt-mager biefstuk varkenshaas kipfilet-vleeswaren beef-jerky"],
+  ["Vis", "zalm tonijn-in-water kabeljauw makreel-gerookt garnalen"],
+  ["Plantaardig", "tofu tempe seitan vegetarische-stukjes edamame linzen-gekookt kikkererwten kidneybonen"],
+  ["Noten en zaden", "ongezouten-gemengde-noten amandelen pinda-s-ongezouten pindakaas pompoenpitten"],
 ];
+/** Stonden op 26 december 2026 kort in het menu. Een bewaarde lijst kan ze nog bevatten. */
+const RETIRED = `griekse-yoghurt halfvolle-kwark skyr-met-smaak cottage-cheese magere-yoghurt sojayoghurt-ongezoet halfvolle-melk karnemelk eiwitshake-met-melk chocolade-eiwitmelk
+  kipreepjes-gebakken kipschnitzel kipsate-zonder-saus kipshoarma pulled-chicken hamburger-rund gehaktbal zalm-gerookt tilapia forel-gerookt sardines-in-blik haring mosselen-gekookt
+  omelet kaas-48 feta halloumi geitenkaas-zacht parmezaan achterham rosbief rookvlees eiwitbrood eiwitwrap vegaburger falafel zwarte-bonen linzenpasta-gekookt hummus
+  cashewnoten walnoten pistachenoten edamame-geroosterd hennepzaad biltong`.split(/\s+/);
 const OWN = "Eigen producten", SEED = new Map(FOODS.map((f) => [f.slug, f]));
 const PLACE = new Map<string, { group: string; at: number }>();
 /** Het hele menu met de standaardportie van elk product. */
@@ -37,6 +41,18 @@ const DEFAULTS: QuickFood[] = MENU.flatMap(([group, slugs]) => slugs.split(" ").
   PLACE.set(product(slug), { group, at: PLACE.size });
   return { foodId: product(slug), label: f.name, grams: f.servingG, top: false };
 }));
+const DISHES = new Set(DISH_FOODS.map((d) => product(d.slug)));
+const GONE = new Map([...DISH_FOODS.map((d) => d.slug), ...RETIRED].map((slug) => [product(slug), SEED.get(slug)!]));
+/** Een knop die uit het standaardmenu is gehaald, blijft alleen als de gebruiker er zelf iets aan heeft ingesteld. */
+const keeps = (q: QuickFood) => {
+  const f = GONE.get(q.foodId);
+  return !f || (!q.hidden && ((q.top ?? true) || !!q.daily || q.label !== f.name || q.grams !== f.servingG));
+};
+/** Samengestelde maaltijden zijn niet meer te kiezen, behalve als ze in gebruik zijn. Vastgelegde dagen verwijzen er nog naar. */
+export function withoutDishes<T extends { id: string; uses: number }>(foods: T[], saved: QuickFood[] | null): T[] {
+  const used = new Set((saved ?? []).filter(keeps).map((q) => q.foodId));
+  return foods.filter((f) => !DISHES.has(f.id) || f.uses > 0 || used.has(f.id));
+}
 const PARTS = new Map(DISH_FOODS.map((d) => [product(d.slug), d.parts]));
 
 const weight = (g: number) => `${String(round(g, 1)).replace(".", ",")} g`;
@@ -60,7 +76,7 @@ export function dishParts(foodId: string): string | null {
  * Knoppen van voor het uitklapmenu hebben geen `top` en stonden altijd in beeld.
  */
 export function quickFoods(saved: QuickFood[] | null, foods: { id: string }[]): QuickFood[] {
-  const known = new Set(foods.map((f) => f.id)), mine = (saved ?? TOP).map((q) => ({ ...q, top: q.top ?? true })), has = new Set(mine.map((q) => q.foodId));
+  const known = new Set(foods.map((f) => f.id)), mine = (saved ?? TOP).filter(keeps).map((q) => ({ ...q, top: q.top ?? true })), has = new Set(mine.map((q) => q.foodId));
   return [...mine, ...DEFAULTS.filter((q) => !has.has(q.foodId))].filter((q) => known.has(q.foodId));
 }
 

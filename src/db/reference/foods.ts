@@ -131,7 +131,10 @@ Chocolademelk halfvol|3.4|70|10|1.7|250|glas
 Bier|0.4|43|3|0|250|glas
 `;
 
-/** Maaltijden per bord of kom, uitgerekend uit de producten hierboven. naam | portienaam | product:gram, ... */
+/**
+ * Samengestelde maaltijden uit een eerdere versie. Ze zijn niet meer te kiezen, maar vastgelegde dagen kunnen ernaar verwijzen,
+ * dus ze blijven bestaan. Uitgerekend uit de producten hierboven. naam | portienaam | product:gram, ...
+ */
 const DISHES = `
 Kwark met muesli en fruit|kom|magere-kwark:250,muesli:40,blauwe-bessen:75
 Kwark met whey en banaan|kom|magere-kwark:250,whey-eiwitpoeder:30,banaan:120

@@ -85,21 +85,22 @@ export function flows(o: { page: () => Page; prefix: string; inDemo?: () => Prom
       for (const [name, n] of [["Kwark", "80"], ["Skyr", "85"]]) { await page.getByRole("button", { name: new RegExp(`^${name} toevoegen`) }).click(); await total(n); await undo(`${name} toegevoegd`); await total("65"); }
     });
 
-    test("uitklapmenu: maaltijd toevoegen, portie aanpassen en schrappen", async () => {
-      await go("/"); const total = (n: string) => expect(page.getByTestId("eiwit")).toHaveText(n), dish = page.getByRole("button", { name: /^Brood met ei toevoegen/ });
+    test("uitklapmenu: product toevoegen, portie aanpassen en schrappen", async () => {
+      await go("/"); const total = (n: string) => expect(page.getByTestId("eiwit")).toHaveText(n), dish = page.getByRole("button", { name: /^Tofu toevoegen/ });
       const undo = async (text: string) => { await page.locator("li").filter({ hasText: text }).getByRole("button", { name: "Ongedaan maken" }).click(); };
-      await expect(dish).toHaveCount(0); await page.getByRole("button", { name: "Meer eiwitrijk eten" }).click(); await expect(dish).toContainText("2 sneeën, 180 g");
-      await page.getByRole("button", { name: "Brood met ei aanpassen" }).click(); await expect(sheet().getByText(/Gerekend met volkorenbrood 70 g, gekookt ei 110 g/)).toBeVisible();
-      await sheet().getByLabel("Vaste portie").fill("90"); await sheet().getByRole("button", { name: "Opslaan" }).click(); await expect(sheet()).toHaveCount(0); await expect(dish).toContainText("90 g");
-      await dish.click(); await total("76"); await undo("Brood met ei toegevoegd"); await total("65");
-      await page.getByRole("button", { name: "Producten schrappen" }).click(); await page.getByRole("button", { name: "Brood met ei schrappen" }).click(); await expect(dish).toHaveCount(0);
-      await page.reload(); await page.getByRole("button", { name: "Meer eiwitrijk eten" }).click(); await expect(page.getByRole("button", { name: /^Brood met kipfilet toevoegen/ })).toBeVisible(); await expect(dish).toHaveCount(0);
+      await expect(dish).toHaveCount(0); await page.getByRole("button", { name: "Meer eiwitrijk eten" }).click(); await page.getByRole("button", { name: "Plantaardig" }).click(); await expect(dish).toContainText("1 portie, 125 g");
+      await page.getByRole("button", { name: "Tofu aanpassen" }).click();
+      await sheet().getByLabel("Vaste portie").fill("100"); await sheet().getByRole("button", { name: "Opslaan" }).click(); await expect(sheet()).toHaveCount(0); await expect(dish).toContainText("100 g");
+      await dish.click(); await total("78"); await undo("Tofu toegevoegd"); await total("65");
+      await page.getByRole("button", { name: "Producten schrappen" }).click(); await page.getByRole("button", { name: "Tofu schrappen" }).click(); await expect(dish).toHaveCount(0);
+      await page.reload(); await page.getByRole("button", { name: "Meer eiwitrijk eten" }).click(); await page.getByRole("button", { name: "Plantaardig" }).click(); await expect(page.getByRole("button", { name: /^Seitan toevoegen/ })).toBeVisible(); await expect(dish).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /^Maaltijden$/ })).toHaveCount(0);
     });
 
     test("gisteren alsnog invullen met wat je elke dag neemt", async () => {
       await go("/"); await page.reload(); const total = (n: string) => expect(page.getByTestId("eiwit")).toHaveText(n), daily = page.getByRole("button", { name: "Dagelijkse dingen toevoegen" });
       await page.getByRole("button", { name: "Aanpassen", exact: true }).click(); await sheet().getByRole("button", { name: /^Yoghurt/ }).click(); await sheet().getByLabel("Elke dag").click(); await sheet().getByRole("button", { name: "Opslaan" }).click(); await expect(sheet().getByText(/elke dag$/)).toBeVisible(); await page.keyboard.press("Escape");
-      await page.getByRole("button", { name: "Meer eiwitrijk eten" }).click(); await page.getByRole("button", { name: "Noten en tussendoor" }).click(); await page.getByRole("button", { name: "Ongezouten gemengde noten aanpassen" }).click();
+      await page.getByRole("button", { name: "Meer eiwitrijk eten" }).click(); await page.getByRole("button", { name: "Noten en zaden" }).click(); await page.getByRole("button", { name: "Ongezouten gemengde noten aanpassen" }).click();
       await sheet().getByLabel("Naam op de knop").fill("Noten"); await sheet().getByLabel("Elke dag").click(); await sheet().getByRole("button", { name: "Opslaan" }).click(); await expect(sheet()).toHaveCount(0);
       await page.getByRole("link", { name: "Vorige dag" }).click(); await expect(page.getByRole("heading", { name: "Gisteren" })).toBeVisible(); await total("0"); await expect(daily).toContainText("Yoghurt en noten");
       // 150 g yoghurt is 15 g eiwit, 25 g noten 4,5 g.

@@ -2,10 +2,11 @@ import "server-only";
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { cache } from "react";
 import { db, schema as s } from "@/db";
+import { withoutDishes, type QuickFood } from "@/lib/domain/quick-foods";
 import { ownOrShared } from "./queries";
 
 /** Alle producten met favoriet en laatst gebruikte hoeveelheid. Klein genoeg om in de browser te doorzoeken. */
-export const foodLibrary = cache(async (profileId: string) => {
+export const foodLibrary = cache(async (profileId: string, buttons: QuickFood[] | null) => {
   const [foods, fav, used] = await Promise.all([
     db.select().from(s.foods).where(and(ownOrShared(s.foods.profileId, profileId), isNull(s.foods.archivedAt))).orderBy(asc(s.foods.name)),
     db.select({ id: s.foodFavorites.foodId }).from(s.foodFavorites).where(eq(s.foodFavorites.profileId, profileId)),
@@ -13,7 +14,7 @@ export const foodLibrary = cache(async (profileId: string) => {
       .from(s.mealEntries).where(and(eq(s.mealEntries.profileId, profileId), sql`${s.mealEntries.foodId} is not null`, sql`${s.mealEntries.localDate} > current_date - 60`)).groupBy(s.mealEntries.foodId),
   ]);
   const f = new Set(fav.map((x) => x.id)), u = new Map(used.map((x) => [x.id, x]));
-  return foods.map((x) => ({ id: x.id, name: x.name, protein: x.protein, kcal: x.kcal, carbs: x.carbs, fat: x.fat, servingG: x.servingG, servingLabel: x.servingLabel, own: x.profileId !== null, favorite: f.has(x.id), lastGrams: u.get(x.id)?.grams ?? null, lastUsed: u.get(x.id)?.at ?? null, uses: u.get(x.id)?.n ?? 0 }));
+  return withoutDishes(foods.map((x) => ({ id: x.id, name: x.name, protein: x.protein, kcal: x.kcal, carbs: x.carbs, fat: x.fat, servingG: x.servingG, servingLabel: x.servingLabel, own: x.profileId !== null, favorite: f.has(x.id), lastGrams: u.get(x.id)?.grams ?? null, lastUsed: u.get(x.id)?.at ?? null, uses: u.get(x.id)?.n ?? 0 })), buttons);
 });
 export type Food = Awaited<ReturnType<typeof foodLibrary>>[number];
 
