@@ -13,16 +13,16 @@ import { topTip } from "@/lib/domain/top-tip";
 import { dateLong, duration, int } from "@/lib/format";
 import { ensureInsights } from "@/server/coach";
 import { getContext } from "@/server/context";
-import { dayEntries, foodLibrary } from "@/server/nutrition";
+import { foodLibrary } from "@/server/nutrition";
 import { coachData, latestInsights, nutritionDays } from "@/server/queries";
 
 export default async function Home() {
   const ctx = await getContext(), { today, profileId } = ctx;
   await ensureInsights(ctx);
-  const [d, days, foods, eaten, insights] = await Promise.all([coachData(ctx), nutritionDays(ctx), foodLibrary(profileId), dayEntries(profileId, today), latestInsights(profileId)]), acts = d.activities;
+  const [d, days, foods, insights] = await Promise.all([coachData(ctx), nutritionDays(ctx), foodLibrary(profileId), latestInsights(profileId)]), acts = d.activities;
   const trainedToday = acts.some((a) => a.date === today && a.category === "strength");
   const proteinToday = days.find((x) => x.date === today)?.protein ?? 0, goal = ctx.protein.grams, week = totals(inWeek(acts, today));
-  const quick = quickFoods(ctx.settings.quickFoods, foods, eaten), tip = topTip(insights, { weight: !!ctx.weight });
+  const quick = quickFoods(ctx.settings.quickFoods, foods), tip = topTip(insights, { weight: !!ctx.weight });
   const fresh = !acts.length && !ctx.weight && !days.length;
   return (
     <>

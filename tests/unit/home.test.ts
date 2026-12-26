@@ -7,12 +7,11 @@ import { stableId } from "@/lib/uuid";
 const foods = FOODS.map((f) => ({ ...f, id: stableId(`product:${f.slug}`) }));
 describe("snelknoppen", () => {
   it("kent bij het begin alle vier de producten", () => {
-    expect(quickFoods(null, foods).map((q) => [q.label, q.name, q.protein])).toEqual([["Yoghurt", "Griekse yoghurt 0%", 15], ["Kwark", "Magere kwark", 25], ["Scoop whey", "Whey-eiwitpoeder", 23.4], ["Ei", "Ei", 6.9]]);
+    expect(quickFoods(null, foods).map((q) => [q.label, foods.find((f) => f.id === q.foodId)!.name, q.grams])).toEqual([["Yoghurt", "Griekse yoghurt 0%", 150], ["Kwark", "Magere kwark", 250], ["Scoop whey", "Whey-eiwitpoeder", 30], ["Ei", "Ei", 55]]);
   });
-  it("volgt eigen porties, laat verdwenen producten weg en telt vandaag", () => {
-    const kwark = DEFAULT_QUICK_FOODS[1], q = quickFoods([{ ...kwark, grams: 500 }, { foodId: stableId("weg"), label: "Weg", grams: 10 }], foods, [{ foodId: kwark.foodId }, { foodId: kwark.foodId }, { foodId: null }]);
-    expect(q).toHaveLength(1); expect(q[0]).toMatchObject({ protein: 50, portion: "2 schaaltjes, 500 g", today: 2 });
-    expect(quickFoods([], foods)).toEqual([]);
+  it("volgt eigen porties en laat verdwenen producten weg", () => {
+    const kwark = { ...DEFAULT_QUICK_FOODS[1], grams: 500 };
+    expect(quickFoods([kwark, { foodId: stableId("weg"), label: "Weg", grams: 10 }], foods)).toEqual([kwark]); expect(quickFoods([], foods)).toEqual([]);
   });
   it("noemt alleen hele porties bij naam", () => {
     expect(portionText(55, 55, "ei")).toBe("1 ei, 55 g"); expect(portionText(110, 55, "ei")).toBe("2 eieren, 110 g"); expect(portionText(80, 55, "ei")).toBe("80 g"); expect(portionText(32.5, null, null)).toBe("32,5 g");

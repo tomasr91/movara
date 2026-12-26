@@ -3,7 +3,6 @@ import { round } from "./strength";
 
 /** Een snelknop op Home: eigen naam, product en vaste portie. */
 export type QuickFood = { foodId: string; label: string; grams: number };
-type FoodLike = { id: string; name: string; protein: number; servingG: number | null; servingLabel: string | null };
 export const MAX_QUICK_FOODS = 8;
 
 const product = (slug: string) => stableId(`product:${slug}`);
@@ -23,12 +22,8 @@ export function portionText(grams: number, servingG: number | null, label: strin
   return `${n} ${n === 1 ? label : PLURAL[label]}, ${weight}`;
 }
 
-/** De snelknoppen met hun eiwit. Producten die niet meer bestaan, vallen weg. */
-export function quickFoods(saved: QuickFood[] | null, foods: FoodLike[], eatenToday: { foodId: string | null }[] = []) {
-  const byId = new Map(foods.map((f) => [f.id, f]));
-  return (saved ?? DEFAULT_QUICK_FOODS).flatMap((q) => {
-    const f = byId.get(q.foodId);
-    return f ? [{ ...q, name: f.name, protein: round((f.protein * q.grams) / 100, 1), portion: portionText(q.grams, f.servingG, f.servingLabel), today: eatenToday.filter((e) => e.foodId === q.foodId).length }] : [];
-  });
+/** De snelknoppen voor Home. Producten die niet meer bestaan, vallen weg. */
+export function quickFoods(saved: QuickFood[] | null, foods: { id: string }[]): QuickFood[] {
+  const known = new Set(foods.map((f) => f.id));
+  return (saved ?? DEFAULT_QUICK_FOODS).filter((q) => known.has(q.foodId));
 }
-export type QuickFoodView = ReturnType<typeof quickFoods>[number];

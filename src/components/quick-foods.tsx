@@ -1,9 +1,9 @@
 "use client";
 import { ChevronRight, Plus, Search, SlidersHorizontal, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { MAX_QUICK_FOODS, portionText, type QuickFood, type QuickFoodView } from "@/lib/domain/quick-foods";
+import { MAX_QUICK_FOODS, portionText, type QuickFood } from "@/lib/domain/quick-foods";
 import { dec, inputNum, parseNum } from "@/lib/format";
 import { addEntry, deleteEntry, saveQuickFoods } from "@/server/actions/nutrition";
 import type { Food } from "@/server/nutrition";
@@ -12,20 +12,19 @@ import { FoodForm } from "./forms/food-form";
 import { Button, Rows } from "./ui";
 
 /** Vaste producten met één tik op vandaag. Portie en product zijn per knop aan te passen. */
-export function QuickFoods({ items, foods, date }: { items: QuickFoodView[]; foods: Food[]; date: string }) {
-  const [open, setOpen] = useState(false), undo = useAction(deleteEntry, { success: "Weer weggehaald" });
-  const add = useAction(addEntry, { done: (d) => { toast.success(`${dec(d.protein)} g eiwit toegevoegd`, { action: { label: "Ongedaan maken", onClick: () => undo.run({ id: d.id }) } }); } });
+export function QuickFoods({ items, foods, date }: { items: QuickFood[]; foods: Food[]; date: string }) {
+  const [open, setOpen] = useState(false), label = useRef(""), undo = useAction(deleteEntry, { success: "Weer weggehaald" });
+  const add = useAction(addEntry, { done: (d) => { toast.success(`${label.current} toegevoegd`, { action: { label: "Ongedaan maken", onClick: () => undo.run({ id: d.id }) } }); } });
   return (
     <div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
         {items.map((q) => (
-          <button key={`${q.foodId}-${q.label}`} type="button" disabled={add.pending} aria-label={`${q.label} toevoegen, ${q.portion}`} onClick={() => add.run({ foodId: q.foodId, grams: q.grams, date })}
-            className="flex min-h-16 min-w-0 items-center justify-between gap-2 rounded-xl border bg-raised px-3 py-2 text-left transition-colors duration-150 hover:border-line-strong active:bg-track">
-            <span className="min-w-0"><span className="block truncate font-semibold">{q.label}</span><span className="block truncate text-2xs text-fg-2">{q.portion}</span></span>
-            <span className="shrink-0 text-right"><span className="figure block text-accent-text">+{dec(q.protein, 0)} g</span>{q.today > 0 && <span className="block text-2xs text-fg-2">{q.today}×</span>}</span>
+          <button key={`${q.foodId}-${q.label}`} type="button" disabled={add.pending} aria-label={`${q.label} toevoegen`} onClick={() => { label.current = q.label; add.run({ foodId: q.foodId, grams: q.grams, date }); }}
+            className="flex min-h-12 min-w-0 items-center gap-2 rounded-xl border bg-raised px-3 text-left transition-colors duration-150 hover:border-line-strong active:bg-track">
+            <Plus className="size-[18px] shrink-0 text-accent-text" /><span className="truncate font-semibold">{q.label}</span>
           </button>))}
       </div>
-      <div className="-mb-2 mt-1 flex items-center justify-between gap-2"><Button variant="ghost" size="sm" className="-ml-2" onClick={() => setOpen(true)}><SlidersHorizontal />Producten en porties</Button><Link href="/voeding?toevoegen=1" className="inline-flex min-h-10 items-center text-sm font-medium text-accent-text">Iets anders</Link></div>
+      <div className="-mb-2 mt-1 flex items-center justify-between gap-2"><Button variant="ghost" size="sm" className="-ml-2" onClick={() => setOpen(true)}><SlidersHorizontal />Aanpassen</Button><Link href="/voeding?toevoegen=1" className="inline-flex min-h-10 items-center text-sm font-medium text-accent-text">Iets anders</Link></div>
       <Sheet open={open} onOpenChange={setOpen} title="Producten en porties" description="Kies welke producten op Home staan en hoe groot je portie is.">{open && <Edit items={items} foods={foods} />}</Sheet>
     </div>
   );
