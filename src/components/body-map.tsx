@@ -19,12 +19,12 @@ const BACK: Partial<Record<MuscleId, string[]>> = {
 };
 const BASE = "M50 2c-5.500 0-9 4-9 9.500 0 5 1.800 9 4.500 11.300V28c-1.500 4-5 6.300-11 8-8 1-13 5-14 13-1 5-1.500 9-2.500 14-1 7-3.500 13-4.500 20-1 6-2 11-3 16-.8 4 .2 8 2.500 9.500 2.500.5 4.500-3 5-7 1.500-7 4-13 6-20 1.800-6 3.500-11.500 5-17 1.500 6 3.500 11 4 17-.5 5-2.500 9-3.500 14-1.500 9-1.800 20-.8 32 .8 8 2.500 14 3.300 21 .3 4-1 8-1 13 0 9 2 17 3.500 25 .5 4-1.500 7-3 10-.8 3 2 4 6 4s6-1 6-4-.7-7-.5-11c1-8 2.300-15 2-24-.2-4.500-1-8-.5-12.500 1.500-10 4-21 5-34.500Z";
 
-/** Voor- en achterkant van het lichaam. `level` is de kleursterkte per spiergroep, van 0 tot 1. */
-export function BodyMap({ level, className, label }: { level: Partial<Record<MuscleId, number>>; className?: string; label?: string }) {
+/** Voor- en achterkant van het lichaam. `level` is de kleursterkte per spiergroep, van 0 tot 1. `active` krijgt een rand. */
+export function BodyMap({ level, className, label, active }: { level: Partial<Record<MuscleId, number>>; className?: string; label?: string; active?: MuscleId | null }) {
   const half = (m: Partial<Record<MuscleId, string[]>>) => (
     <>
       <path d={BASE} fill="var(--track)" />
-      {Object.entries(m).flatMap(([id, ds]) => ds.map((d) => { const v = level[id as MuscleId] ?? 0; return <path key={d} d={d} fill={v ? `color-mix(in oklab, var(--accent) ${Math.round(22 + v * 78)}%, var(--track))` : "color-mix(in oklab, var(--fg-3) 22%, var(--track))"} />; }))}
+      {Object.entries(m).flatMap(([id, ds]) => ds.map((d) => { const v = level[id as MuscleId] ?? 0; return <path key={d} d={d} data-muscle={id} stroke={id === active ? "var(--fg)" : undefined} strokeWidth={1.2} fill={v ? `color-mix(in oklab, var(--accent) ${Math.round(22 + v * 78)}%, var(--track))` : "color-mix(in oklab, var(--fg-3) 22%, var(--track))"} />; }))}
     </>
   );
   const names = Object.entries(level).filter(([, v]) => v).map(([m]) => MUSCLE_LABEL[m as MuscleId]);

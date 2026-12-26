@@ -19,6 +19,8 @@ export function totals(rows: ActivityRow[]): Totals {
 }
 
 export const inWeek = (rows: ActivityRow[], day: string) => between(rows, weekStart(day), addDays(weekStart(day), 6));
+/** De laatste `n` dagen, vandaag meegerekend. */
+export const inLastDays = (rows: ActivityRow[], day: string, n: number) => between(rows, addDays(day, 1 - n), day);
 export const inMonth = (rows: ActivityRow[], day: string) => between(rows, monthStart(day), addDays(addMonths(monthStart(day), 1), -1));
 export const inYear = (rows: ActivityRow[], day: string) => rows.filter((r) => r.date.slice(0, 4) === day.slice(0, 4));
 export const inRange = between;

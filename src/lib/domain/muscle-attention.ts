@@ -19,7 +19,7 @@ const BY_ICON: Record<string, Share> = {
   racket: { quads: 0.75, calves: 0.75, shoulders: 0.75, glutes: 0.5, hamstrings: 0.5, abs: 0.5, back: 0.25, biceps: 0.25, triceps: 0.25 },
   yoga: { abs: 0.5, back: 0.5, shoulders: 0.25, glutes: 0.25, hamstrings: 0.25 },
 };
-export const ATTENTION_DAYS = 28;
+export const ATTENTION_DAYS = 28, WEEK_DAYS = 7;
 
 export type Attention = {
   /** Aantal activiteiten dat meetelt, en dat niet aan spieren toe te wijzen is. */
@@ -32,9 +32,9 @@ function rank(counted: number, skipped: number, value: Record<MuscleId, number>)
   return { counted, skipped, muscles: MUSCLE_IDS.map((id) => ({ id, value: value[id], level: max ? value[id] / max : 0 })).sort((a, b) => b.value - a.value) };
 }
 
-/** Hoeveel aandacht elke spiergroep kreeg in de laatste vier weken, vandaag meegerekend. */
-export function muscleAttention(activities: ActivityRow[], lifts: LiftSession[], today: string): { cardio: Attention; strength: Attention } {
-  const recent = (d: string) => d > addDays(today, -ATTENTION_DAYS) && d <= today, acts = activities.filter((a) => recent(a.date));
+/** Hoeveel aandacht elke spiergroep kreeg in de laatste `days` dagen, vandaag meegerekend. */
+export function muscleAttention(activities: ActivityRow[], lifts: LiftSession[], today: string, days = ATTENTION_DAYS): { cardio: Attention; strength: Attention } {
+  const recent = (d: string) => d > addDays(today, -days) && d <= today, acts = activities.filter((a) => recent(a.date));
   const seconds = Object.fromEntries(MUSCLE_IDS.map((m) => [m, 0])) as Record<MuscleId, number>, cardio = acts.filter((a) => a.category !== "strength");
   let counted = 0;
   for (const a of cardio) {

@@ -70,4 +70,4 @@ Trainingsschema's zijn sinds 26 december 2026 uit de app gehaald, misschien voor
 
 Een training starten kan sinds dezelfde dag ook niet meer in de app; sets komen uit COMMIT. `finishWorkout` en de actieve stand van het sessiescherm blijven alleen om een training die nog openstond af te ronden.
 
-Analyse bestaat sinds 26 december 2026 uit Overzicht (spierfiguur met aandacht per spiergroep, `src/lib/domain/muscle-attention.ts`) en Lichaam. De pagina's Kracht, Spiergroepen, Hardlopen, Herstel en Weekrapport staan nog in commit f28ac08.
+Analyse bestaat sinds 26 december 2026 uit Overzicht (spierfiguur met aandacht per spiergroep, `src/lib/domain/muscle-attention.ts`) en Lichaam. Home toont hetzelfde figuur over de laatste 7 dagen, met de cijfers alleen bij ingedrukt houden (`src/components/muscle-week.tsx`). De coachtip op Home stelt een training voor die aanvult wat in die dagen weinig aandacht kreeg (`src/lib/domain/week-tip.ts`), behalve als de coach juist rust aanraadt. De pagina's Kracht, Spiergroepen, Hardlopen, Herstel en Weekrapport staan nog in commit f28ac08.
