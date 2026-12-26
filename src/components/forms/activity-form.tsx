@@ -30,7 +30,7 @@ export function ActivityForm({ types, initial, today }: { types: TypeOption[]; i
           <NewType onAdded={(id) => set({ ...v, typeId: id })} />
         </div>
         {t?.category === "strength" && !v.id && <p className="rounded-[10px] bg-raised px-3 py-2 text-sm text-fg-2">Wil je sets en gewichten bijhouden? Start dan een training. Hier leg je alleen de duur vast.</p>}
-        {t?.isDailyMovement && <p className="rounded-[10px] bg-raised px-3 py-2 text-sm text-fg-2">Dagelijkse beweging wordt bewaard, maar telt niet als sportmoment.</p>}
+        {t?.isDailyMovement && <p className="rounded-[10px] bg-raised px-3 py-2 text-sm text-fg-2">Dit wordt bewaard, maar telt niet als sportmoment.</p>}
         <div className="grid grid-cols-2 gap-3">
           <Field label="Datum">{(id) => <Input id={id} type="date" max={today} value={v.date} onChange={on("date")} required />}</Field>
           <Field label="Starttijd">{(id) => <Input id={id} type="time" value={v.time} onChange={on("time")} required />}</Field>

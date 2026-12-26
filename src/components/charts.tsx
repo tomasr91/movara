@@ -47,8 +47,7 @@ export function ChartCard({ title, sub, table, children, className, value }: { t
 }
 export const NoData = ({ children = "Nog geen gegevens in deze periode." }: { children?: ReactNode }) => <div className="grid h-40 place-items-center rounded-xl bg-raised/60 px-6 text-center text-sm text-fg-2">{children}</div>;
 const MIX = [{ key: "cardio", label: "Cardio" }, { key: "strength", label: "Kracht" }] as const;
-/** Kleuruitleg bij cardio en kracht. `daily` voegt korte dagelijkse beweging toe, die niet als sport telt. */
-export const MixLegend = ({ daily }: { daily?: boolean }) => <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-fg-2">{[...MIX.map((m) => ({ label: m.label, color: mixVar(m.key) })), ...(daily ? [{ label: "Dagelijkse beweging", color: "var(--line-strong)" }] : [])].map((x) => <li key={x.label} className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-[3px]" style={{ background: x.color }} />{x.label}</li>)}</ul>;
+const MixLegend = () => <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-fg-2">{MIX.map((x) => <li key={x.label} className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-[3px]" style={{ background: mixVar(x.key) }} />{x.label}</li>)}</ul>;
 
 const Tip = ({ title, rows, hint }: { title: string; rows: { label: string; value: string; color?: string }[]; hint?: string }) => (
   <div className="rounded-[10px] border bg-card px-3 py-2 text-sm shadow-[0_4px_16px_rgb(0_0_0/0.12)]">

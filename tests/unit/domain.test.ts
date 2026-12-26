@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { isDuplicate, monthTrend, runRecords, totals, walkCounts } from "@/lib/domain/activity-stats";
+import { heatmap, isDuplicate, monthTrend, runRecords, totals, walkCounts } from "@/lib/domain/activity-stats";
 import { correlate, movingAverage, proteinGoal, weeklySlope } from "@/lib/domain/body";
 import { addDays, addMonths, buckets, dayInZone, isoWeek, weekStart, zonedToUtc } from "@/lib/domain/dates";
 import { analyse, answer, improvements, judge, metric, QUESTIONS, type CoachData } from "@/lib/domain/insights";
 import { e1rm, liftRecords, muscleStats, stagnation, suggest, summarize, volume } from "@/lib/domain/strength";
 import type { ActivityRow, LiftSession, SetRow } from "@/lib/domain/types";
 import { parseDuration, parseNum } from "@/lib/format";
-import { uuidv7 } from "@/lib/uuid";
+import { stableId, uuidv7 } from "@/lib/uuid";
 
 const set = (weightKg: number, reps: number, rir: number | null = null, isWarmup = false): SetRow => ({ weightKg, reps, rir, isWarmup });
 const lift = (date: string, sets: SetRow[], o: Partial<LiftSession> = {}): LiftSession => ({
@@ -91,6 +91,16 @@ describe("activiteiten", () => {
     // Oktober is van voor de eerste activiteit, november telt vanaf de 17e (twee weken), december tot en met de 14e.
     expect(t[0].value).toBeNull(); expect(t[1].value).toEqual({ total: 1, cardio: 0.5, strength: 0.5 }); expect(t[2].value).toEqual({ total: 1, cardio: 0.5, strength: 0.5 });
     expect(monthTrend([], "2026-12-14", 1)[0].value).toBeNull();
+  });
+  it("zet elke dag in de heatmap, met fietsen naar werk apart van cardio", () => {
+    const day = (d: string, o: Partial<ActivityRow> = {}, countsAsSport = true) => ({ ...act(d, o), countsAsSport }), work = { typeId: stableId("sport:woon-werk-elektrisch"), category: "ride" as const };
+    const rows = [day("2026-12-26"), day("2026-12-26", { category: "strength" }), day("2026-12-24", work, false), day("2026-12-24", work, false), day("2026-12-23", { category: "walk" }, false), day("2025-12-01")], h = heatmap(rows, "2026-12-26", "2026-12-26"), at = (d: string) => h.weeks.flat().find((x) => x.date === d)!;
+    expect([h.from, h.to, h.weeks.length, h.weeks.at(-1)![0].date]).toEqual(["2026-06-29", "2026-12-26", 26, "2026-12-21"]);
+    expect(at("2026-12-26").kinds).toEqual(["cardio", "strength"]); expect(at("2026-12-24")).toMatchObject({ count: 2, kinds: ["commute"] }); expect(at("2026-12-23")).toMatchObject({ count: 1, kinds: [] });
+    expect(h.perMonth).toEqual([{ month: "2026-12-01", cardio: 1, strength: 1, commute: 2 }]);
+    // Een oudere dag schuift het venster in hele halve jaren terug.
+    const old = heatmap(rows, "2026-12-26", "2025-12-01"); expect(old.from <= "2025-12-01" && old.to >= "2025-12-01").toBe(true); expect(old.weeks.flat().find((x) => x.date === "2025-12-01")!.kinds).toEqual(["cardio"]);
+    expect(heatmap(rows, "2026-12-26", "2026-06-28").to).toBe("2026-06-28");
   });
   it("herkent dubbelen op overlap en afstand", () => {
     const a = { id: "a", category: "run" as const, startedAt: new Date("2026-12-01T08:00:00Z"), durationS: 1800, distanceM: 5000 };

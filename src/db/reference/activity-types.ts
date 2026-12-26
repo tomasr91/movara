@@ -18,6 +18,7 @@ export const ACTIVITY_TYPES: Seed[] = [
   { slug: "bergwandelen", name: "Bergwandelen", category: "walk", icon: "mountain", distance: true, elevation: true, pace: "km_h" },
   { slug: "dagelijkse-beweging", name: "Dagelijkse beweging", category: "walk", icon: "walk", distance: true, pace: "km_h", daily: true },
   { slug: "fietsen", name: "Fietsen", category: "ride", icon: "bike", distance: true, elevation: true, pace: "km_h" },
+  { slug: "woon-werk-elektrisch", name: "Elektrisch naar werk", category: "ride", icon: "bike", distance: true, pace: "km_h", daily: true },
   { slug: "mountainbiken", name: "Mountainbiken", category: "ride", icon: "bike", distance: true, elevation: true, pace: "km_h" },
   { slug: "zwemmen", name: "Zwemmen", category: "swim", icon: "swim", distance: true, pace: "min_100m" },
   { slug: "voetbal", name: "Voetbal", category: "other", icon: "ball" },

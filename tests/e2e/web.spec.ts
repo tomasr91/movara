@@ -58,7 +58,7 @@ test("werkt offline en houdt de gegevens vast", async () => {
 
 test("terugknop en scrollstand", async () => {
   await page.goto("/#/coach"); await page.goto("/#/activiteiten"); await page.locator('main a[href*="/activiteiten/"][href*="-"]:not([href*="nieuw"])').first().click(); await expect(page).toHaveURL(/activiteiten\/0/);
-  await page.goBack(); await expect(page.getByRole("region", { name: "Maandkalender" })).toBeVisible(); await page.goBack(); await expect(page.getByRole("heading", { name: "Coach" })).toBeVisible();
+  await page.goBack(); await expect(page.getByTestId("heatmap")).toBeVisible(); await page.goBack(); await expect(page.getByRole("heading", { name: "Coach" })).toBeVisible();
 });
 
 test("bewaren in een privé-repo, en een openbare wordt geweigerd", async () => {
@@ -87,16 +87,16 @@ test("tweede toestel krijgt alles, en wijzigingen aan twee kanten blijven behoud
   await page.goto("/#/"); await page.getByRole("button", { name: "Iets anders" }).click(); await page.getByRole("dialog").getByText("Los eiwit", { exact: true }).click(); await page.getByRole("dialog").getByLabel("Eiwit").fill("11"); await page.getByRole("dialog").getByRole("button", { name: "Toevoegen", exact: true }).click(); await expect(page.getByRole("dialog")).toHaveCount(0);
   await save(two); await save(page); await save(two);
   expect(count("body_weights")).toBe(2); expect(count("meal_entries")).toBe(3);
-  await page.goto(`/#/activiteiten?dag=${iso(9)}`); await expect(page.getByRole("region", { name: "Maandkalender" })).toBeVisible(); await expect(page.getByText("Garminloop")).toHaveCount(0);
+  await page.goto(`/#/activiteiten?dag=${iso(9)}`); await expect(page.getByTestId("heatmap")).toBeVisible(); await expect(page.getByText("Garminloop")).toHaveCount(0);
   await two.goto("/#/"); await expect(two.locator("main").getByText(/^76/).first()).toBeVisible();
   const before = commits; await save(page); await save(two); expect(commits).toBe(before);
   await c2.close();
 });
 
 test("één venster tegelijk", async () => {
-  const other = watch(await ctx.newPage()); await other.goto("/#/activiteiten"); await expect(other.getByRole("region", { name: "Maandkalender" })).toBeVisible({ timeout: 15_000 });
+  const other = watch(await ctx.newPage()); await other.goto("/#/activiteiten"); await expect(other.getByTestId("heatmap")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("Movara staat ergens anders open")).toBeVisible(); await other.close();
-  await page.getByRole("button", { name: "Hier verdergaan" }).click(); await page.goto("/#/activiteiten"); await expect(page.getByRole("region", { name: "Maandkalender" })).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Hier verdergaan" }).click(); await page.goto("/#/activiteiten"); await expect(page.getByTestId("heatmap")).toBeVisible({ timeout: 15_000 });
 });
 
 test("COMMIT uit de repo wordt een training met sets, en alleen een vollediger versie vervangt hem", async () => {

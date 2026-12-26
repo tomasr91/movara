@@ -1,3 +1,4 @@
+import { stableId } from "../uuid";
 import { addDays, addMonths, diffDays, monthStart, weekStart } from "./dates";
 import { CATEGORIES, type ActivityRow, type Category, type PaceUnit } from "./types";
 
@@ -46,6 +47,34 @@ export function monthTrend(rows: ActivityRow[], today: string, n: number): { mon
     const total = averagePerWeek(rows, month, end), inside = between(rows, month, end), share = inside.length ? inside.filter((r) => r.category === "strength").length / inside.length : 0;
     return { month, value: { total, strength: total * share, cardio: total * (1 - share) } };
   });
+}
+
+/** De drie soorten in de heatmap. Fietsen naar werk staat los van cardio en telt niet als sportmoment. */
+export type HeatKind = "cardio" | "strength" | "commute";
+export const HEAT_WEEKS = 26;
+const COMMUTE = stableId("sport:woon-werk-elektrisch");
+/** Null voor andere dagelijkse beweging, zoals een kort ommetje. Die krijgt geen kleur. */
+export const heatKind = (r: ActivityRow & { countsAsSport: boolean }): HeatKind | null => (r.typeId === COMMUTE ? "commute" : !r.countsAsSport ? null : r.category === "strength" ? "strength" : "cardio");
+
+export type HeatDay = { date: string; count: number; kinds: HeatKind[] };
+/**
+ * Een vakje per dag over een half jaar, per week van maandag tot en met zondag. De laatste kolom is deze week; ligt `day`
+ * eerder, dan schuift het venster met hele halve jaren terug tot die dag erin valt.
+ */
+export function heatmap(rows: (ActivityRow & { countsAsSport: boolean })[], today: string, day: string): { from: string; to: string; weeks: HeatDay[][]; months: { month: string; at: number }[]; perMonth: ({ month: string } & Record<HeatKind, number>)[] } {
+  const span = HEAT_WEEKS * 7, latest = addDays(weekStart(today), 7 - span), back = day < latest ? Math.ceil(diffDays(latest, day) / span) : 0, from = addDays(latest, -back * span), last = addDays(from, span - 1), to = last < today ? last : today;
+  const byDay = new Map<string, HeatDay>(), perMonth = new Map<string, { month: string } & Record<HeatKind, number>>();
+  for (const r of between(rows, from, to) as typeof rows) {
+    const d = byDay.get(r.date) ?? { date: r.date, count: 0, kinds: [] }, k = heatKind(r), month = monthStart(r.date);
+    d.count++; byDay.set(r.date, d);
+    if (!k) continue;
+    if (!d.kinds.includes(k)) d.kinds.push(k);
+    const m = perMonth.get(month) ?? { month, cardio: 0, strength: 0, commute: 0 }; m[k]++; perMonth.set(month, m);
+  }
+  const weeks = Array.from({ length: HEAT_WEEKS }, (_, w) => Array.from({ length: 7 }, (_, d) => { const date = addDays(from, w * 7 + d); return byDay.get(date) ?? { date, count: 0, kinds: [] }; }));
+  // Een maand staat boven de eerste week die in die maand begint. De eerste kolom alleen als er ruimte is voor de naam.
+  const starts = weeks.map((w, at) => ({ month: monthStart(w[0].date), at })).filter((x, i, a) => !i || a[i - 1].month !== x.month), months = starts.filter((x, i) => i > 0 || !starts[1] || starts[1].at >= 3);
+  return { from, to, weeks, months, perMonth: [...perMonth.values()].sort((a, b) => b.month.localeCompare(a.month)) };
 }
 
 /** Seconden per km, of per 100 m bij zwemmen. */

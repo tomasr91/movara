@@ -16,7 +16,7 @@ describe("bestanden", () => {
     expect(t.route.length).toBeGreaterThan(1);
   });
   it("weigert iets anders dan een route", () => { expect(() => parseTrackFile("<html></html>")).toThrow(TrackError); expect(() => parseTrackFile("geen xml")).toThrow(TrackError); });
-  it("vertaalt sporten van andere bronnen", () => expect([sportSlug("running"), sportSlug("walking"), sportSlug("iets vreemds")]).toEqual(["hardlopen", "wandelen", "overig"]));
+  it("vertaalt sporten van andere bronnen", () => expect([sportSlug("running"), sportSlug("walking"), sportSlug("iets vreemds"), sportSlug("e_bike_fitness"), sportSlug("road_biking"), sportSlug("e_bike_mountain")]).toEqual(["hardlopen", "wandelen", "overig", "woon-werk-elektrisch", "fietsen", "fietsen"]));
 });
 
 describe("garmin", () => {

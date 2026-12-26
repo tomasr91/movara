@@ -112,7 +112,7 @@ function build(segments: TrackPoint[][], meta: { name: string | null; sport: str
 export function sportSlug(name: string | null | undefined, hint = ""): string {
   const s = `${name ?? ""} ${hint}`.toLowerCase().replace(/[_-]/g, " ");
   const map: [RegExp, string][] = [
-    [/trail ?run/, "trailrunning"], [/run|hardlo|jog|^ ?9 /, "hardlopen"], [/mountain ?bik|mtb/, "mountainbiken"], [/bik|cycl|ride|fiets/, "fietsen"], [/swim|zwem/, "zwemmen"],
+    [/\be ?bike(?! mountain)|elektrisch\w* fiets|woon ?werk|commut/, "woon-werk-elektrisch"], [/trail ?run/, "trailrunning"], [/run|hardlo|jog|^ ?9 /, "hardlopen"], [/mountain ?bik|mtb/, "mountainbiken"], [/bik|cycl|ride|fiets/, "fietsen"], [/swim|zwem/, "zwemmen"],
     [/mountaineer|bergwandel/, "bergwandelen"], [/hik/, "hiken"], [/walk|wandel/, "wandelen"], [/strength|weight ?train|weight ?lift|kracht/, "krachttraining"], [/yoga|pilates/, "yoga"],
     [/padel/, "padel"], [/tennis/, "tennis"], [/basketball|basketbal/, "basketbal"], [/hockey/, "hockey"], [/soccer|football|voetbal/, "voetbal"], [/fitness equipment|gym|cardio|elliptical/, "fitness"],
   ];

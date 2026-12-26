@@ -38,13 +38,16 @@ export function flows(o: { page: () => Page; prefix: string; inDemo?: () => Prom
       await addActivity("Hardlopen", iso(), "30:00", "6"); await addActivity("Hardlopen", iso(400), "35:00", "6"); await addActivity("Fietsen", iso(1), "1:30:00", "40");
     });
 
-    test("kalender opent een dag, met gemiddelde en trend eronder", async () => {
+    test("heatmap opent een dag, met gemiddelde en trend eronder", async () => {
       await go("/activiteiten"); const rows = page.locator('main a[href*="/activiteiten/"][href*="-"]:not([href*="nieuw"])');
       await expect(rows).toHaveCount(1); await expect(page.getByRole("navigation", { name: "Onderdelen" })).toHaveCount(0);
-      await go(`/activiteiten?dag=${iso(400)}`); await expect(rows).toHaveCount(1); await page.getByRole("link", { name: "Vorige maand" }).click(); await expect(rows).toHaveCount(0);
+      await go(`/activiteiten?dag=${iso(400)}`); await expect(rows).toHaveCount(1); await page.getByRole("link", { name: "Vorige dag" }).click(); await expect(rows).toHaveCount(0);
       await go(`/activiteiten?dag=${iso(1)}`); await expect(rows).toHaveCount(1); await expect(rows).toContainText("Fietsen"); await rows.click(); await page.getByRole("link", { name: "Activiteiten", exact: true }).first().click(); 
+      const cell = page.getByTestId("heatmap").locator(`a[href$="dag=${iso(1)}"]`); await go("/activiteiten"); await expect(cell).toHaveAccessibleName(/, cardio$/); await cell.click(); await expect(rows).toContainText("Fietsen"); await expect(cell).toHaveAttribute("aria-current", "date");
+      // Elektrisch naar werk krijgt een eigen soort en telt niet als sportmoment.
+      const mean = page.locator("dd").first(); await go("/activiteiten"); const before = await mean.innerText(); await addActivity("Elektrisch naar werk", iso(3), "25:00", "9"); await go("/activiteiten"); await expect(page.getByTestId("heatmap").locator(`a[href$="dag=${iso(3)}"]`)).toHaveAccessibleName(/, elektrisch naar werk$/); await expect(mean).toHaveText(before);
       await go("/activiteiten"); await expect(page.locator("dt").getByText(/maand$/)).toHaveText(["Deze maand", "Vorige maand"]); await expect(page.locator(".recharts-surface").first()).toBeVisible();
-      await page.getByRole("button", { name: "Toon als tabel" }).click(); await expect(page.getByRole("row")).toHaveCount(7);
+      await page.getByRole("button", { name: "Toon als tabel" }).last().click(); await expect(page.getByRole("row")).toHaveCount(7);
     });
 
     test("krachttraining toevoegen kan, trainen in de app niet", async () => {

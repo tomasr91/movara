@@ -80,6 +80,7 @@ export async function fillDemo() {
       };
       if (wd === 2 && rand() > 0.22 && !holiday) run(round(between(4.6, 6.4) + t * 1.4, 2), 366);
       if (wd === 7 && rand() > 0.35 && !holiday) run(round(between(7.5, 10.5) + t * 3, 2), 378, "Lange duurloop");
+      if ((wd === 2 || wd === 4) && !holiday && i % 5) for (const time of ["08:10", "17:05"]) add(date, time, "woon-werk-elektrisch", 1560 + (i % 7) * 30, { m: 9400, counts: false });
       if (wd === 6) {
         const r = rand();
         if (r < 0.34) { const km = between(9, 17); add(date, "10:30", "lange-wandeling", km * 11.6 * 60, { m: km * 1000, up: between(20, 120), title: pick(["Kromme Rijn", "Amerongse Berg", "Lage Vuursche", "Rondje Kasteel de Haar"]) }); }
