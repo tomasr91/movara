@@ -116,7 +116,7 @@ export function flows(o: { page: () => Page; prefix: string; inDemo?: () => Prom
 
     test("gewicht en eiwitdoel", async () => {
       await go("/"); await expect(page.getByRole("button", { name: "Bereken met je gewicht" })).toBeVisible();
-      await go("/lichaam"); await expect(page.locator("[data-sonner-toast]")).toHaveCount(0, { timeout: 15_000 }); await page.getByRole("button", { name: /Gewicht/ }).first().click();
+      await go("/lichaam"); await page.mouse.move(1, 1); await expect(page.locator("[data-sonner-toast]")).toHaveCount(0, { timeout: 15_000 }); await page.getByRole("button", { name: /Gewicht/ }).first().click();
       await sheet().getByLabel("Gewicht").fill("80,5"); await sheet().getByRole("button", { name: "Opslaan" }).click(); await expect(sheet()).toHaveCount(0);
       await expect(page.getByText("80,5").first()).toBeVisible();
       await go("/instellingen"); await page.getByLabel("Gram eiwit per kilo").fill("2"); await expect(page.getByText(/160 g per dag bij 80,5 kg/)).toBeVisible();
