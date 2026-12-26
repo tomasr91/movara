@@ -5,70 +5,18 @@ import { db, schema as s } from "@/db";
 import { slugify } from "@/db/reference/foods";
 import { dayInZone } from "@/lib/domain/dates";
 import { MUSCLE_IDS } from "@/lib/domain/types";
-import { uuidv7 } from "@/lib/uuid";
 import { action, UserError } from "../action";
 import { findDuplicate, preferOver } from "../activities";
 import { sourceId } from "../context";
-import { exerciseLibrary, lifts, ownOrShared } from "../queries";
+import { exerciseLibrary, ownOrShared } from "../queries";
 import { rebuildRecords } from "../records";
 
-const Reps = z.object({ sets: z.number().int().min(1, "Minimaal 1 set.").max(20), repMin: z.number().int().min(1).max(100), repMax: z.number().int().min(1).max(100) });
-const PlanInput = z.object({
-  id: z.uuid().optional(), name: z.string().trim().min(1, "Geef je schema een naam.").max(80), weekdays: z.array(z.number().int().min(1).max(7)).max(7),
-  exercises: z.array(Reps.extend({
-    exerciseId: z.uuid(), targetRir: z.number().int().min(0).max(5).nullable(), targetWeightKg: z.number().min(0).max(1000).nullable(), restSeconds: z.number().int().min(0).max(900).nullable(),
-  }).refine((e) => e.repMax >= e.repMin, "Het maximum aantal herhalingen moet minstens het minimum zijn.")).min(1, "Voeg minstens één oefening toe.").max(40),
-});
-
-export const savePlan = action(PlanInput, async (i, ctx) => db.transaction(async (tx) => {
-  const ids = [...new Set(i.exercises.map((e) => e.exerciseId))];
-  const known = await tx.select({ id: s.exercises.id }).from(s.exercises).where(and(inArray(s.exercises.id, ids), ownOrShared(s.exercises.profileId, ctx.profileId)));
-  if (known.length !== ids.length) throw new UserError("Een van de oefeningen bestaat niet meer.");
-  const row = { name: i.name, weekdays: [...new Set(i.weekdays)].sort() };
-  let id = i.id;
-  if (id) {
-    const [p] = await tx.update(s.workoutPlans).set(row).where(and(eq(s.workoutPlans.id, id), eq(s.workoutPlans.profileId, ctx.profileId))).returning({ id: s.workoutPlans.id });
-    if (!p) throw new UserError("Dit schema bestaat niet meer.");
-    await tx.delete(s.workoutPlanExercises).where(eq(s.workoutPlanExercises.planId, id));
-  } else [{ id }] = await tx.insert(s.workoutPlans).values({ ...row, profileId: ctx.profileId }).returning({ id: s.workoutPlans.id });
-  await tx.insert(s.workoutPlanExercises).values(i.exercises.map((e, position) => ({ ...e, planId: id!, position })));
-  return { id: id! };
-}));
-
-export const duplicatePlan = action(z.object({ id: z.uuid() }), async (i, ctx) => db.transaction(async (tx) => {
-  const p = await tx.query.workoutPlans.findFirst({ where: and(eq(s.workoutPlans.id, i.id), eq(s.workoutPlans.profileId, ctx.profileId)), with: { exercises: true } });
-  if (!p) throw new UserError("Dit schema bestaat niet meer.");
-  const [n] = await tx.insert(s.workoutPlans).values({ profileId: ctx.profileId, name: `${p.name} (kopie)`, weekdays: [] }).returning({ id: s.workoutPlans.id });
-  if (p.exercises.length) await tx.insert(s.workoutPlanExercises).values(p.exercises.map((e) => ({ ...e, id: uuidv7(), planId: n.id })));
-  return n;
-}));
-
-export const archivePlan = action(z.object({ id: z.uuid(), restore: z.boolean().default(false) }), async (i, ctx) => {
-  await db.update(s.workoutPlans).set({ archivedAt: i.restore ? null : new Date() }).where(and(eq(s.workoutPlans.id, i.id), eq(s.workoutPlans.profileId, ctx.profileId)));
-});
-
-/** Start een training. De planning wordt gekopieerd en de vorige sets worden alvast ingevuld. */
-export const startWorkout = action(z.object({ planId: z.uuid().nullable() }), async (i, ctx) => {
+/** Start een lege training. Oefeningen kies je onderweg. */
+export const startWorkout = action(z.object({}), async (_, ctx) => {
   const [busy] = await db.select({ id: s.workouts.id }).from(s.workouts).where(and(eq(s.workouts.profileId, ctx.profileId), eq(s.workouts.status, "active")));
   if (busy) return { id: busy.id, resumed: true };
-  const plan = i.planId ? await db.query.workoutPlans.findFirst({ where: and(eq(s.workoutPlans.id, i.planId), eq(s.workoutPlans.profileId, ctx.profileId)), with: { exercises: { orderBy: (e, { asc }) => asc(e.position) } } }) : null;
-  if (i.planId && !plan) throw new UserError("Dit schema bestaat niet meer.");
-  const history = await lifts(ctx.profileId);
-  const id = await db.transaction(async (tx) => {
-    const [w] = await tx.insert(s.workouts).values({ profileId: ctx.profileId, planId: plan?.id ?? null, name: plan?.name ?? "Vrije training", startedAt: new Date() }).returning({ id: s.workouts.id });
-    for (const [position, e] of (plan?.exercises ?? []).entries()) {
-      const [we] = await tx.insert(s.workoutExercises).values({
-        workoutId: w.id, exerciseId: e.exerciseId, position, targetSets: e.sets, repMin: e.repMin, repMax: e.repMax, targetRir: e.targetRir, targetWeightKg: e.targetWeightKg, restSeconds: e.restSeconds,
-      }).returning({ id: s.workoutExercises.id });
-      const last = history.filter((h) => h.exerciseId === e.exerciseId).at(-1)?.sets.filter((x) => !x.isWarmup) ?? [];
-      await tx.insert(s.workoutSets).values(Array.from({ length: e.sets }, (_, n) => {
-        const p = last[Math.min(n, last.length - 1)];
-        return { workoutExerciseId: we.id, setNumber: n + 1, weightKg: p?.weightKg ?? e.targetWeightKg ?? 0, reps: p?.reps ?? e.repMin };
-      }));
-    }
-    return w.id;
-  });
-  return { id, resumed: false };
+  const [w] = await db.insert(s.workouts).values({ profileId: ctx.profileId, name: "Krachttraining", startedAt: new Date() }).returning({ id: s.workouts.id });
+  return { id: w.id, resumed: false };
 });
 
 const SessionInput = z.object({

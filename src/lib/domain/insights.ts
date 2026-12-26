@@ -112,7 +112,7 @@ function muscles(d: CoachData): Insight | null {
     title: `${names.length === 1 ? `${MUSCLE_LABEL[behind[0]]} krijgt` : `${list(names).replace(/^./, (c) => c.toUpperCase())} krijgen`} weinig sets`,
     observation: `In de laatste vier volledige weken bleef het aantal sets voor ${list(names)} ruim onder de ${SETS_LOW} per week.`,
     evidence: behind.map((m) => ({ label: MUSCLE_LABEL[m], value: `${n1(w[m].sets)} sets per week` })),
-    cause: "Je schema bevat er weinig directe oefeningen voor, of die oefeningen vallen vaker af.",
+    cause: "Je trainingen bevatten er weinig directe oefeningen voor, of die oefeningen vallen vaker af.",
     confidence: sessions >= 8 ? "high" : "medium", confidenceReason: `Gebaseerd op ${sessions} trainingen in vier weken. Secundaire spiergroepen tellen voor een halve set.`,
     nextStep: `Voeg twee keer per week 2 tot 3 sets toe voor ${names[0]}.`, metric: `sets:${behind[0]}`,
   };
@@ -200,7 +200,7 @@ function strengthFrequency(d: CoachData): Insight | null {
     observation: `De laatste twee weken deed je gemiddeld ${n1(recent)} krachttrainingen per week. In de zes weken ervoor waren dat er ${n1(older)}.`,
     evidence: [{ label: "Laatste 2 weken", value: `${n1(recent)} per week` }, { label: "6 weken ervoor", value: `${n1(older)} per week` }],
     cause: "Drukte, vakantie of trainingen die niet zijn geregistreerd.", confidence: "high", confidenceReason: "Dit is een directe telling van je geregistreerde trainingen.",
-    nextStep: "Zet twee vaste trainingsdagen in je schema en begin met de kortste training.", metric: "strength_per_week",
+    nextStep: "Kies twee vaste trainingsdagen in de week en begin met de kortste training.", metric: "strength_per_week",
   };
 }
 

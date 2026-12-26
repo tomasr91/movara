@@ -43,7 +43,7 @@ test("garmin synchroniseren tegen de nagebootste server", async () => {
 });
 
 test("export bevat eigen gegevens", async () => {
-  const j = await (await page.request.get("/api/export")).json(); expect(j.demo).toBe(false); expect(j.activities.length).toBeGreaterThanOrEqual(6); expect(j.workouts[0].exercises[0].sets.length).toBe(2);
+  const j = await (await page.request.get("/api/export")).json(); expect(j.demo).toBe(false); expect(j.activities.length).toBeGreaterThanOrEqual(6); expect(j.workouts[0].exercises[0].sets.length).toBe(3);
   for (const k of ["activiteiten", "sets", "voeding", "gewicht"]) expect(await (await page.request.get(`/api/export?soort=${k}`)).text()).toContain(";");
 });
 

@@ -1,17 +1,11 @@
 import "server-only";
-import { and, asc, desc, eq, isNotNull, sql } from "drizzle-orm";
-import { cache } from "react";
+import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema as s } from "@/db";
 import { liftsByExercise } from "@/lib/domain/insights";
 import { suggest, workSets, type Suggestion } from "@/lib/domain/strength";
 import type { Ctx } from "./context";
 import { lifts } from "./queries";
-
-export const lastPerformed = cache(async (profileId: string) =>
-  new Map((await db.select({ planId: s.workouts.planId, date: sql<string>`max(${s.activities.localDate})` }).from(s.workouts).innerJoin(s.activities, eq(s.activities.id, s.workouts.activityId))
-    .where(and(eq(s.workouts.profileId, profileId), isNotNull(s.workouts.planId), sql`${s.activities.deletedAt} is null`)).groupBy(s.workouts.planId)).map((r) => [r.planId!, r.date])));
-export const archivedPlans = (profileId: string) => db.select({ id: s.workoutPlans.id, name: s.workoutPlans.name }).from(s.workoutPlans).where(and(eq(s.workoutPlans.profileId, profileId), isNotNull(s.workoutPlans.archivedAt))).orderBy(desc(s.workoutPlans.archivedAt));
 
 export type ExerciseInfo = { last: { date: string; sets: { w: number; r: number }[] } | null; suggestion: Suggestion };
 /** Sessie met per oefening de vorige prestatie en een voorstel voor vandaag. */

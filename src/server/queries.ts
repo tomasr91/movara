@@ -149,13 +149,6 @@ export const exerciseLibrary = cache(async (profileId: string) => {
 });
 export type LibraryExercise = Awaited<ReturnType<typeof exerciseLibrary>>[number];
 
-export const plans = cache((profileId: string) =>
-  db.query.workoutPlans.findMany({
-    where: and(eq(s.workoutPlans.profileId, profileId), isNull(s.workoutPlans.archivedAt)), orderBy: asc(s.workoutPlans.createdAt),
-    with: { exercises: { orderBy: asc(s.workoutPlanExercises.position), with: { exercise: { columns: { id: true, name: true } } } } },
-  }));
-export type PlanRow = Awaited<ReturnType<typeof plans>>[number];
-
 export const activeWorkout = cache(async (profileId: string) =>
   (await db.select({ id: s.workouts.id, name: s.workouts.name, startedAt: s.workouts.startedAt, pausedAt: s.workouts.pausedAt, pausedSeconds: s.workouts.pausedSeconds }).from(s.workouts)
     .where(and(eq(s.workouts.profileId, profileId), eq(s.workouts.status, "active"))))[0] ?? null);

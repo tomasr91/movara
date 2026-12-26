@@ -47,26 +47,18 @@ export function flows(o: { page: () => Page; prefix: string; inDemo?: () => Prom
       await go("/activiteiten/dashboard?periode=alles"); await expect(page.getByText("3 sportmomenten, alle gegevens")).toBeVisible();
     });
 
-    let planUrl = "";
-    test("schema maken", async () => {
-      await go("/training/schema/nieuw"); await page.getByLabel("Naam").fill("Push");
-      await page.getByRole("button", { name: "Oefening toevoegen" }).click(); await page.getByLabel("Oefening zoeken").fill("bench press"); await sheet().getByRole("button", { name: /^Bench press/ }).first().click();
-      await page.getByLabel("Sets").fill("2"); await page.getByLabel("Gewicht").fill("60");
-      await page.getByRole("button", { name: "Schema opslaan" }).click(); await expect(page).toHaveURL(/\/training$/); planUrl = page.url();
-      await expect(page.getByText("Push").first()).toBeVisible();
-    });
-
     async function train(kg: string, reps: string) {
-      await page.goto(planUrl) ; await page.getByRole("button", { name: /^Start Push/ }).click(); await page.waitForURL(/sessie/);
+      await go("/training"); await expect(page.locator("main")).not.toContainText(/schema/i); await page.getByRole("button", { name: "Start training" }).click(); await page.waitForURL(/sessie/);
+      await page.getByRole("button", { name: "Oefening toevoegen" }).click(); await page.getByLabel("Oefening zoeken").fill("bench press"); await sheet().getByRole("button", { name: /^Bench press/ }).first().click();
       for (const n of [1, 2]) {
         await page.getByLabel(`Set ${n}, gewicht`).fill(kg); await page.getByLabel(`Set ${n}, herhalingen`).fill(reps);
         await page.getByRole("button", { name: `Set ${n} afvinken` }).click();
       }
-      await expect(page.getByText("2 van 2 sets")).toBeVisible();
+      await expect(page.getByText("2 van 3 sets")).toBeVisible();
     }
     test("training uitvoeren, sets overleven herladen, volume en record kloppen", async () => {
       await train("60", "10"); await expect(page.getByLabel("Rusttijd")).toBeVisible();
-      await page.waitForTimeout(1500); await page.reload(); await expect(page.getByText("2 van 2 sets")).toBeVisible();
+      await page.waitForTimeout(1500); await page.reload(); await expect(page.getByText("2 van 3 sets")).toBeVisible();
       await page.getByRole("button", { name: "Afronden" }).click(); await expect(sheet().getByText("1.200 kg")).toBeVisible();
       await sheet().getByLabel("Duur").fill("45"); await page.getByRole("button", { name: "Opslaan en afronden" }).click(); await expect(page).toHaveURL(/activiteiten\//);
       await expect(page.locator("dl")).toContainText("1.200");

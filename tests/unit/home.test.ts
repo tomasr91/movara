@@ -19,12 +19,12 @@ describe("snelknoppen", () => {
   });
 });
 describe("beste tip", () => {
-  const i = (tone: string, priority: number, title: string) => ({ tone, priority, title, observation: "o", nextStep: "s" }), has = { plan: true, weight: true };
+  const i = (tone: string, priority: number, title: string) => ({ tone, priority, title, observation: "o", nextStep: "s" }), has = { weight: true };
   it("kiest het zwaarste aandachtspunt boven wat goed gaat", () => {
     expect(topTip([i("positive", 95, "goed"), i("attention", 60, "licht"), i("attention", 85, "zwaar")], has).title).toBe("zwaar");
     expect(topTip([i("neutral", 10, "x"), i("positive", 25, "goed")], has).title).toBe("goed");
   });
   it("geeft zonder inzichten de eerstvolgende stap", () => {
-    expect(topTip([], { plan: false, weight: false }).href).toBe("/analyse/lichaam"); expect(topTip([], { plan: false, weight: true }).href).toBe("/training/schema/nieuw"); expect(topTip([], has).href).toBe("/voeding");
+    expect(topTip([], { weight: false }).href).toBe("/analyse/lichaam"); expect(topTip([], has).href).toBe("/voeding");
   });
 });

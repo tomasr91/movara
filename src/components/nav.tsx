@@ -17,7 +17,7 @@ const ITEMS = [
   { href: "/analyse", label: "Analyse", icon: ChartNoAxesColumn }, { href: "/coach", label: "Coach", icon: MessageCircle },
 ];
 export type NavData = {
-  isDemo: boolean; today: string; weight: number | null; plans: { id: string; name: string; sets: number; today: boolean }[];
+  isDemo: boolean; today: string; weight: number | null;
   active: { id: string; name: string; startedAt: string; pausedAt: string | null; pausedSeconds: number } | null;
 };
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`) || (href === "/activiteiten" && path.startsWith("/training")));
@@ -74,7 +74,7 @@ function ActiveBar({ active }: { active: NonNullable<NavData["active"]> }) {
 function QuickActions({ data, desktop }: { data: NavData; desktop?: boolean }) {
   const [open, setOpen] = useState(false), [form, setForm] = useState<"weight" | "recovery" | null>(null), router = useRouter();
   const start = useAction(startWorkout, { done: (d) => { setOpen(false); router.push(`/training/sessie/${d.id}`); } });
-  const plans = [...data.plans].sort((a, b) => Number(b.today) - Number(a.today)), go = (href: string) => { setOpen(false); router.push(href); };
+  const go = (href: string) => { setOpen(false); router.push(href); };
   if (desktop && data.active) return null;
   const row = "flex min-h-12 w-full items-center gap-3 rounded-[10px] px-2 text-left font-medium hover:bg-raised disabled:opacity-50";
   return (
@@ -84,8 +84,7 @@ function QuickActions({ data, desktop }: { data: NavData; desktop?: boolean }) {
         : <button type="button" aria-label="Training starten of iets toevoegen" className="absolute -top-[68px] right-4 grid size-14 place-items-center rounded-2xl bg-accent text-accent-fg shadow-[0_6px_20px_rgb(0_0_0/0.22)] transition-transform duration-150 active:scale-[0.97]"><Plus className="size-6" /></button>}>
         <h3 className="mb-1 text-sm font-medium text-fg-2">Training starten</h3>
         <div className="-mx-2">
-          {plans.map((p) => <button key={p.id} type="button" disabled={start.pending} onClick={() => start.run({ planId: p.id })} className={row}><span className={cn("grid size-9 place-items-center rounded-lg", p.today ? "bg-accent text-accent-fg" : "bg-raised")}><Play className="size-4" /></span><span className="flex-1">{p.name}<span className="block text-sm font-normal text-fg-2">{p.today ? "Vandaag gepland, " : ""}{p.sets} sets</span></span></button>)}
-          <button type="button" disabled={start.pending} onClick={() => start.run({ planId: null })} className={row}><span className="grid size-9 place-items-center rounded-lg bg-raised"><Play className="size-4" /></span>Vrije training</button>
+          <button type="button" disabled={start.pending} onClick={() => start.run({})} className={row}><span className="grid size-9 place-items-center rounded-lg bg-raised"><Play className="size-4" /></span>Krachttraining</button>
         </div>
         <h3 className="mb-1 mt-4 text-sm font-medium text-fg-2">Vastleggen</h3>
         <div className="-mx-2">
