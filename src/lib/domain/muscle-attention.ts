@@ -21,10 +21,15 @@ const BY_ICON: Record<string, Share> = {
 };
 export const ATTENTION_DAYS = 28, WEEK_DAYS = 7;
 
+/** Eén punt is genoeg om een spier "aan bod gekomen" te noemen: 4 sets, 20 minuten zwaar meedoen bij cardio, of een mengsel. Een vuistregel. */
+const SETS = 4, SECONDS = 20 * 60;
+/** Vanaf zoveel punten is het gecombineerde figuur vol gekleurd, dus 10 sets of 50 minuten. Zo drukt een lange rit de rest niet weg. */
+const FULL = 2.5;
+
 export type Attention = {
   /** Aantal activiteiten dat meetelt, en dat niet aan spieren toe te wijzen is. */
   counted: number; skipped: number;
-  /** Kracht: sets. Cardio: seconden. Van meeste naar minste aandacht; `level` is de verhouding tot de meeste, van 0 tot 1. */
+  /** Kracht: sets. Cardio: seconden. Samen: punten, met een vaste schaal voor `level`. Van meeste naar minste aandacht; `level` is de verhouding tot de meeste, van 0 tot 1. */
   muscles: { id: MuscleId; value: number; level: number }[];
 };
 function rank(counted: number, skipped: number, value: Record<MuscleId, number>): Attention {
@@ -33,7 +38,7 @@ function rank(counted: number, skipped: number, value: Record<MuscleId, number>)
 }
 
 /** Hoeveel aandacht elke spiergroep kreeg in de laatste `days` dagen, vandaag meegerekend. */
-export function muscleAttention(activities: ActivityRow[], lifts: LiftSession[], today: string, days = ATTENTION_DAYS): { cardio: Attention; strength: Attention } {
+export function muscleAttention(activities: ActivityRow[], lifts: LiftSession[], today: string, days = ATTENTION_DAYS): { cardio: Attention; strength: Attention; both: Attention } {
   const recent = (d: string) => d > addDays(today, -days) && d <= today, acts = activities.filter((a) => recent(a.date));
   const seconds = Object.fromEntries(MUSCLE_IDS.map((m) => [m, 0])) as Record<MuscleId, number>, cardio = acts.filter((a) => a.category !== "strength");
   let counted = 0;
@@ -44,8 +49,8 @@ export function muscleAttention(activities: ActivityRow[], lifts: LiftSession[],
     for (const m of MUSCLE_IDS) seconds[m] += a.durationS * (share[m] ?? 0);
   }
   const l = lifts.filter((x) => recent(x.date)), stats = muscleStats(l), withSets = new Set(l.map((x) => x.activityId));
-  return {
-    cardio: rank(counted, cardio.length - counted, seconds),
-    strength: rank(withSets.size, acts.filter((a) => a.category === "strength" && !withSets.has(a.id)).length, Object.fromEntries(MUSCLE_IDS.map((m) => [m, stats[m].sets])) as Record<MuscleId, number>),
-  };
+  const sets = Object.fromEntries(MUSCLE_IDS.map((m) => [m, stats[m].sets])) as Record<MuscleId, number>;
+  const c = rank(counted, cardio.length - counted, seconds), k = rank(withSets.size, acts.filter((a) => a.category === "strength" && !withSets.has(a.id)).length, sets);
+  const both = MUSCLE_IDS.map((id) => ({ id, value: sets[id] / SETS + seconds[id] / SECONDS })).map((m) => ({ ...m, level: Math.min(1, m.value / FULL) })).sort((a, b) => b.value - a.value);
+  return { cardio: c, strength: k, both: { counted: c.counted + k.counted, skipped: c.skipped + k.skipped, muscles: both } };
 }

@@ -13,6 +13,10 @@ it("verdeelt cardio naar sport en rekent vandaag mee", () => {
   expect(of(cardio, "calves")).toMatchObject({ value: 3600 }); expect(of(cardio, "back").value).toBe(1200); expect(of(cardio, "quads").value).toBe(3900);
   expect(cardio.muscles[0]).toMatchObject({ id: "quads", level: 1 });
 });
+it("telt cardio en kracht samen op een vaste schaal", () => {
+  const { both } = muscleAttention([act("a", "run", today, 180), act("k", "strength", today, 60)], [lift("k", today, 5)], today, 7);
+  expect(both.counted).toBe(2); expect(of(both, "quads").level).toBe(1); expect(of(both, "chest")).toMatchObject({ value: 1.25, level: 0.5 }); expect(of(both, "biceps").level).toBe(0);
+});
 it("kijkt op verzoek alleen naar de laatste 7 dagen", () => {
   const { cardio } = muscleAttention([act("a", "run", today, 60), act("b", "run", "2026-12-20", 30), act("c", "run", "2026-12-19", 90)], [], today, 7);
   expect(cardio.counted).toBe(2); expect(of(cardio, "calves").value).toBe(5400);

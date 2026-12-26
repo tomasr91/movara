@@ -6,8 +6,10 @@ import { BodyMap } from "./body-map";
 import { Choice } from "./client";
 import { amount, skippedText, type Tab } from "./muscle-attention";
 
+type View = Tab | "both";
 const TABS = [{ value: "cardio", label: "Cardio" }, { value: "strength", label: "Kracht" }] as const;
-const EMPTY = { cardio: "Nog geen cardio in deze dagen.", strength: "Nog geen sets in deze dagen. Die komen binnen via COMMIT." };
+const VIEWS: { value: View; label: string }[] = [{ value: "both", label: "Samen" }, ...TABS];
+const EMPTY = { both: "Nog niets in deze dagen.", cardio: "Nog geen cardio in deze dagen.", strength: "Nog geen sets in deze dagen. Die komen binnen via COMMIT." };
 /** De spier onder de vinger, of anders de dichtstbijzijnde: sommige vlakken zijn smaller dan een vingertop. */
 function muscleAt(x: number, y: number): MuscleId | null {
   for (let r = 0; r <= 20; r += 4) for (let a = 0; a < (r ? 12 : 1); a++) {
@@ -17,9 +19,9 @@ function muscleAt(x: number, y: number): MuscleId | null {
   return null;
 }
 
-/** Rustig spierfiguur voor Home. De cijfers staan alleen in beeld zolang je een spier ingedrukt houdt, of met de muis aanwijst. */
-export function MuscleWeek(p: Record<Tab, Attention>) {
-  const [tab, setTab] = useState<Tab>(!p.cardio.counted && p.strength.counted ? "strength" : "cardio"), [tip, setTip] = useState<{ id: MuscleId; x: number; y: number } | null>(null);
+/** Rustig spierfiguur voor Home: cardio en kracht samen, of één van beide. De cijfers staan alleen in beeld zolang je een spier ingedrukt houdt, of met de muis aanwijst. */
+export function MuscleWeek(p: Record<View, Attention>) {
+  const [tab, setTab] = useState<View>("both"), [tip, setTip] = useState<{ id: MuscleId; x: number; y: number } | null>(null);
   const box = useRef<HTMLDivElement>(null), timer = useRef<number | undefined>(undefined), d = p[tab];
   const hide = () => { clearTimeout(timer.current); setTip(null); };
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -34,15 +36,15 @@ export function MuscleWeek(p: Record<Tab, Attention>) {
   return (
     <div>
       <div ref={box} className="relative select-none [-webkit-touch-callout:none]" onPointerDown={down} onPointerMove={(e) => { if (e.pointerType === "mouse") show(e.clientX, e.clientY); }} onPointerUp={(e) => { if (e.pointerType !== "mouse") hide(); }} onPointerCancel={hide} onPointerLeave={hide} onContextMenu={(e) => e.preventDefault()}>
-        <BodyMap className="mx-auto max-w-[17rem]" active={tip?.id} label={`Aandacht per spiergroep in de laatste 7 dagen, ${tab === "cardio" ? "cardio" : "kracht"}`} level={Object.fromEntries(d.muscles.map((m) => [m.id, m.level]))} />
+        <BodyMap className="mx-auto max-w-[17rem]" active={tip?.id} label={`Aandacht per spiergroep in de laatste 7 dagen, ${tab === "both" ? "cardio en kracht samen" : tab === "cardio" ? "cardio" : "kracht"}`} level={Object.fromEntries(d.muscles.map((m) => [m.id, m.level]))} />
         {tip && <div role="tooltip" className="pointer-events-none absolute z-20 w-56 -translate-x-1/2 -translate-y-full rounded-xl border border-line-strong bg-card p-3 shadow-[0_8px_24px_rgb(0_0_0/0.14)]" style={{ left: tip.x, top: tip.y }}>
           <p className="mb-2 font-semibold">{MUSCLE_LABEL[tip.id]}</p>
           <div className="space-y-1.5 text-sm">{TABS.map((t) => { const m = row(t.value, tip.id); return <div key={t.value} className="grid grid-cols-[3.25rem_1fr_3.75rem] items-center gap-2"><span className="text-fg-2">{t.label}</span><span aria-hidden className="h-2 overflow-hidden rounded-[4px] bg-track"><span className="block h-full rounded-[4px] bg-accent" style={{ width: `${m.level * 100}%` }} /></span><span className="figure text-right">{amount(t.value, m.value)}</span></div>; })}</div>
         </div>}
       </div>
-      <Choice label="Soort training" className="mt-4" value={tab} onChange={setTab} options={[...TABS]} />
-      <p className="mt-2 text-center text-2xs text-fg-3">{d.counted ? "Houd een spier ingedrukt voor de cijfers." : EMPTY[tab]}{d.skipped > 0 && ` ${skippedText(tab, d.skipped)}`}</p>
-      {d.counted > 0 && <ul className="sr-only">{d.muscles.map((m) => <li key={m.id}>{MUSCLE_LABEL[m.id]}: {m.value ? amount(tab, m.value) : "niets"}</li>)}</ul>}
+      <Choice label="Soort training" className="mt-4" value={tab} onChange={setTab} options={VIEWS} />
+      <p className="mt-2 text-center text-2xs text-fg-3">{d.counted ? "Houd een spier ingedrukt voor de cijfers." : EMPTY[tab]}{TABS.filter((t) => (tab === "both" || tab === t.value) && p[t.value].skipped).map((t) => ` ${skippedText(t.value, p[t.value].skipped)}`)}</p>
+      {d.counted > 0 && <ul className="sr-only">{d.muscles.map((m) => <li key={m.id}>{MUSCLE_LABEL[m.id]}: {TABS.filter((t) => (tab === "both" || tab === t.value) && row(t.value, m.id).value).map((t) => `${amount(t.value, row(t.value, m.id).value)} ${t.label.toLowerCase()}`).join(", ") || "niets"}</li>)}</ul>}
     </div>
   );
 }
