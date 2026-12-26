@@ -1,7 +1,7 @@
 import type { MuscleId } from "@/lib/domain/types";
 
 export const MUSCLES: { id: MuscleId; name: string }[] = [
-  { id: "chest", name: "Borst" }, { id: "back", name: "Rug" }, { id: "shoulders", name: "Schouders" },
+  { id: "chest", name: "Borst" }, { id: "back", name: "Bovenrug" }, { id: "lower_back", name: "Onderrug" }, { id: "shoulders", name: "Schouders" },
   { id: "biceps", name: "Biceps" }, { id: "triceps", name: "Triceps" }, { id: "abs", name: "Buik" },
   { id: "quads", name: "Quadriceps" }, { id: "hamstrings", name: "Hamstrings" },
   { id: "glutes", name: "Billen" }, { id: "calves", name: "Kuiten" },
@@ -31,9 +31,9 @@ lateral-raise|Lateral raise|Dumbbells|i1|shoulders||cable-lateral-raise|Sta rech
 cable-lateral-raise|Cable lateral raise|Kabel|i1.25|shoulders||lateral-raise|Zet de katrol laag en pak hem met de verste hand.;Hef zijwaarts tot schouderhoogte.;Houd spanning op de kabel tijdens het zakken.
 reverse-fly|Reverse fly|Dumbbells|i1|shoulders|back|face-pull|Buig voorover met een rechte rug.;Hef je armen zijwaarts met je pinken omhoog.;Laat rustig zakken.
 face-pull|Face pull|Kabel|i2.5|shoulders|back|reverse-fly|Zet de katrol op ooghoogte met een touw.;Trek naar je gezicht en draai je handen naar buiten.;Kom gecontroleerd terug.
-deadlift|Deadlift|Halterstang|c i5|back,hamstrings,glutes|quads|trap-bar-deadlift,romanian-deadlift|Stang boven het midden van je voeten, heupen omlaag en rug recht.;Duw de vloer weg en houd de stang tegen je benen.;Strek heupen en knieën tegelijk, zak daarna gecontroleerd terug.
-trap-bar-deadlift|Trap-bar deadlift|Trap bar|c i5|glutes,quads|hamstrings,back|deadlift,back-squat|Ga midden in de bar staan en pak de handvatten.;Borst omhoog en duw de vloer weg.;Kom volledig rechtop en zak met een rechte rug.
-barbell-row|Barbell row|Halterstang|c i2.5|back|biceps|dumbbell-row,seated-cable-row|Buig voorover tot je romp bijna horizontaal is, rug recht.;Trek de stang naar je navel.;Laat zakken tot je armen gestrekt zijn.
+deadlift|Deadlift|Halterstang|c i5|lower_back,hamstrings,glutes|quads,back|trap-bar-deadlift,romanian-deadlift|Stang boven het midden van je voeten, heupen omlaag en rug recht.;Duw de vloer weg en houd de stang tegen je benen.;Strek heupen en knieën tegelijk, zak daarna gecontroleerd terug.
+trap-bar-deadlift|Trap-bar deadlift|Trap bar|c i5|glutes,quads|hamstrings,lower_back,back|deadlift,back-squat|Ga midden in de bar staan en pak de handvatten.;Borst omhoog en duw de vloer weg.;Kom volledig rechtop en zak met een rechte rug.
+barbell-row|Barbell row|Halterstang|c i2.5|back|biceps,lower_back|dumbbell-row,seated-cable-row|Buig voorover tot je romp bijna horizontaal is, rug recht.;Trek de stang naar je navel.;Laat zakken tot je armen gestrekt zijn.
 dumbbell-row|Dumbbell row|Dumbbells|c i2|back|biceps|barbell-row,seated-cable-row|Steun met één hand en knie op een bank.;Trek de dumbbell naar je heup.;Laat zakken tot je rek voelt in je rug.
 seated-cable-row|Seated cable row|Kabel|c i5|back|biceps|barbell-row,chest-supported-row|Zit rechtop met licht gebogen knieën.;Trek het handvat naar je buik en breng je schouderbladen samen.;Kom langzaam terug zonder voorover te vallen.
 chest-supported-row|Chest-supported row|Machine|c i5|back|biceps,shoulders|seated-cable-row,barbell-row|Leun met je borst tegen de steun.;Trek je ellebogen langs je lichaam naar achteren.;Laat rustig uitrekken.
@@ -41,7 +41,7 @@ lat-pulldown|Lat pulldown|Kabel|c i5|back|biceps|pull-up,chin-up|Pak de stang ie
 pull-up|Pull-up|Lichaamsgewicht|c b i2.5|back|biceps|lat-pulldown,chin-up|Hang met gestrekte armen, handpalmen van je af.;Trek tot je kin boven de stang is.;Zak volledig en gecontroleerd terug.
 chin-up|Chin-up|Lichaamsgewicht|c b i2.5|back,biceps||pull-up,lat-pulldown|Hang met gestrekte armen, handpalmen naar je toe.;Trek je borst naar de stang.;Zak rustig terug.
 straight-arm-pulldown|Straight-arm pulldown|Kabel|i2.5|back||lat-pulldown|Sta voor de kabel met bijna gestrekte armen.;Trek de stang in een boog naar je bovenbenen.;Laat terugkomen tot ooghoogte.
-back-extension|Back extension|Lichaamsgewicht|b i2.5|back|glutes,hamstrings|romanian-deadlift|Stel de steun net onder je heup in.;Zak met een rechte rug voorover.;Kom omhoog tot je lichaam één lijn vormt.
+back-extension|Back extension|Lichaamsgewicht|b i2.5|lower_back|glutes,hamstrings|romanian-deadlift|Stel de steun net onder je heup in.;Zak met een rechte rug voorover.;Kom omhoog tot je lichaam één lijn vormt.
 shrug|Shrug|Dumbbells|i2|back||deadlift|Houd de gewichten langs je lichaam.;Trek je schouders recht omhoog.;Houd kort vast en laat zakken.
 barbell-curl|Barbell curl|Halterstang|i2.5|biceps||dumbbell-curl,cable-curl|Houd je ellebogen naast je lichaam.;Curl de stang omhoog zonder te zwaaien.;Laat in twee tot drie tellen zakken.
 dumbbell-curl|Dumbbell curl|Dumbbells|i1|biceps||barbell-curl,hammer-curl|Start met gestrekte armen, handpalmen naar voren.;Curl omhoog en houd je bovenarm stil.;Laat volledig zakken.
@@ -60,7 +60,7 @@ hack-squat|Hack squat|Machine|c i5|quads|glutes|leg-press,back-squat|Rug en scho
 bulgarian-split-squat|Bulgarian split squat|Dumbbells|c i2|quads,glutes|hamstrings|walking-lunge,leg-press|Zet je achterste voet op een bank.;Zak recht omlaag tot je voorste bovenbeen horizontaal is.;Duw omhoog via je voorste voet.
 walking-lunge|Walking lunge|Dumbbells|c i2|quads,glutes|hamstrings|bulgarian-split-squat|Stap ruim naar voren.;Zak tot je achterste knie bijna de vloer raakt.;Stap door naar de volgende herhaling.
 leg-extension|Leg extension|Machine|i5|quads||leg-press|Stel de as gelijk met je knieën in.;Strek je benen en houd kort vast.;Laat langzaam zakken.
-romanian-deadlift|Romanian deadlift|Halterstang|c i2.5|hamstrings,glutes|back|lying-leg-curl,deadlift|Sta rechtop met een lichte buiging in je knieën.;Duw je heupen naar achteren en houd de stang dicht bij je benen.;Kom omhoog zodra je hamstrings volledig op rek staan.
+romanian-deadlift|Romanian deadlift|Halterstang|c i2.5|hamstrings,glutes|lower_back|lying-leg-curl,deadlift|Sta rechtop met een lichte buiging in je knieën.;Duw je heupen naar achteren en houd de stang dicht bij je benen.;Kom omhoog zodra je hamstrings volledig op rek staan.
 lying-leg-curl|Lying leg curl|Machine|i5|hamstrings||seated-leg-curl,romanian-deadlift|Lig met je knieën net voorbij de rand.;Trek je hielen naar je billen.;Laat in drie tellen zakken.
 seated-leg-curl|Seated leg curl|Machine|i5|hamstrings||lying-leg-curl|Zet de bovenste steun vast boven je knieën.;Buig je knieën zo ver mogelijk.;Kom rustig terug.
 hip-thrust|Hip thrust|Halterstang|c i5|glutes|hamstrings|glute-bridge,romanian-deadlift|Bovenrug tegen een bank, stang op je heupen.;Duw je heupen omhoog tot je romp horizontaal is.;Knijp je billen aan en zak gecontroleerd.
@@ -74,7 +74,7 @@ dead-bug|Dead bug|Lichaamsgewicht|b i1|abs||plank|Lig op je rug met armen en kni
 hanging-leg-raise|Hanging leg raise|Lichaamsgewicht|b i1|abs||cable-crunch|Hang aan een stang met gestrekte armen.;Breng je benen omhoog door je bekken te kantelen.;Zak zonder te zwaaien.
 cable-crunch|Cable crunch|Kabel|i2.5|abs||hanging-leg-raise|Kniel voor de kabel met het touw naast je hoofd.;Rol je romp omlaag richting je heupen.;Kom rustig terug.
 ab-wheel|Ab wheel|Ab wheel|b i1|abs|shoulders,back|plank|Start op je knieën met je armen onder je schouders.;Rol naar voren met aangespannen buik.;Trek jezelf terug zonder je rug hol te trekken.
-kettlebell-swing|Kettlebell swing|Kettlebell|c i4|glutes,hamstrings|back|romanian-deadlift|Zwaai de kettlebell tussen je benen met een rechte rug.;Strek je heupen krachtig.;Laat de kettlebell door momentum tot borsthoogte komen.
+kettlebell-swing|Kettlebell swing|Kettlebell|c i4|glutes,hamstrings|lower_back|romanian-deadlift|Zwaai de kettlebell tussen je benen met een rechte rug.;Strek je heupen krachtig.;Laat de kettlebell door momentum tot borsthoogte komen.
 `;
 
 export const EXERCISES: ExerciseSeed[] = RAW.trim().split("\n").map((line) => {

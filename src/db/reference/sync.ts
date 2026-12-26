@@ -1,5 +1,6 @@
-import { sql } from "drizzle-orm";
+import { and, inArray, isNotNull, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { OWN_MACHINES } from "../../lib/domain/commit-parse";
 import { stableId } from "../../lib/uuid";
 import * as s from "../schema";
 import { ACTIVITY_TYPES } from "./activity-types";
@@ -34,10 +35,14 @@ export async function syncReference(db: PgDatabase<PgQueryResultHKT, typeof s>) 
       },
     }).returning({ id: s.exercises.id, slug: s.exercises.slug });
     const ids = new Map(rows.map((r) => [r.slug, r.id]));
-    await tx.insert(s.exerciseMuscleGroups).values(EXERCISES.flatMap((e) => [
-      ...e.primary.map((m) => ({ exerciseId: ids.get(e.slug)!, muscleId: m, role: "primary" })),
-      ...e.secondary.map((m) => ({ exerciseId: ids.get(e.slug)!, muscleId: m, role: "secondary" })),
-    ])).onConflictDoUpdate({ target: [s.exerciseMuscleGroups.exerciseId, s.exerciseMuscleGroups.muscleId], set: { role: sql`excluded.role` } });
+    // Apparaten uit COMMIT staan per profiel. Ook die volgen de indeling in de code, zodat eerdere trainingen meeverhuizen.
+    const machines = await tx.select({ id: s.exercises.id, slug: s.exercises.slug }).from(s.exercises).where(and(isNotNull(s.exercises.profileId), inArray(s.exercises.slug, OWN_MACHINES.map((m) => m.slug))));
+    const muscles = [...EXERCISES.map((e) => ({ ...e, id: ids.get(e.slug)! })), ...machines.map((x) => ({ ...OWN_MACHINES.find((m) => m.slug === x.slug)!, id: x.id }))];
+    await tx.delete(s.exerciseMuscleGroups).where(inArray(s.exerciseMuscleGroups.exerciseId, muscles.map((e) => e.id)));
+    await tx.insert(s.exerciseMuscleGroups).values(muscles.flatMap((e) => [
+      ...e.primary.map((m) => ({ exerciseId: e.id, muscleId: m, role: "primary" })),
+      ...e.secondary.map((m) => ({ exerciseId: e.id, muscleId: m, role: "secondary" })),
+    ]));
 
     await tx.insert(s.foods).values(FOODS.map((f) => ({ ...f, id: stableId(`product:${f.slug}`) }))).onConflictDoUpdate({
       target: s.foods.slug,

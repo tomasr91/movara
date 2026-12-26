@@ -22,5 +22,7 @@ export function weekTip(activities: ActivityRow[], lifts: LiftSession[], today: 
     return tip("Train je bovenlichaam", upper, "Doe een krachttraining met een duwoefening en een trekoefening. Zwemmen kan ook.");
   }
   if (legs.length) return tip("Geef je benen aandacht", legs, "Ga een half uur hardlopen of fietsen, of neem een beenoefening als de leg press mee.");
-  return tip("Doe er buikoefeningen bij", of(["abs"]), "Sluit je volgende training af met een paar sets voor je buik.");
+  const core = of(["abs", "lower_back"]);
+  if (core.length === 2) return tip("Train je romp", core, "Sluit je volgende training af met een paar sets voor je buik en de back extension.");
+  return core[0] === "abs" ? tip("Doe er buikoefeningen bij", core, "Sluit je volgende training af met een paar sets voor je buik.") : tip("Geef je onderrug aandacht", core, "Neem in je volgende training de back extension mee.");
 }

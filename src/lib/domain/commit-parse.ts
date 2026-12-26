@@ -52,7 +52,7 @@ const MACHINES: [RegExp, Machine][] = [
   [/abdominal|ab ?crunch|bauch/, own("abdominal-crunch", "Abdominal crunch (machine)", ["abs"])],
   [/rotary|rotation|rotator|torso/, own("rotary-torso", "Rotary torso", ["abs"])],
   [/lateral flexion|seitbeuger|side bend/, own("lateral-flexion", "Lateral flexion (machine)", ["abs"])],
-  [/back ?ext|r(ü|ue)ckenstrecker|lower back/, own("back-extension", "Back extension (machine)", ["back"], ["glutes"])],
+  [/back ?ext|r(ü|ue)ckenstrecker|lower back/, own("back-extension", "Back extension (machine)", ["lower_back"], ["glutes"])],
   [/bi[cz]eps/, own("biceps-curl", "Biceps curl (machine)", ["biceps"])],
   [/tri[cz]eps/, own("triceps-press", "Triceps press (machine)", ["triceps"])],
   [/hip ?thrust|glut/, own("hip-thrust", "Hip thrust (machine)", ["glutes"], ["hamstrings"])],
@@ -61,6 +61,8 @@ const MACHINES: [RegExp, Machine][] = [
   [/calf|wade/, own("calf", "Calf press (machine)", ["calves"])],
   [/lateral raise|seitheben/, own("lateral-raise", "Lateral raise (machine)", ["shoulders"])],
 ];
+/** Apparaten die niet in de bibliotheek staan, met hun spiergroepen. */
+export const OWN_MACHINES = MACHINES.flatMap(([, m]) => ("name" in m ? [m] : []));
 export function machine(label: string): Machine {
   const name = label.replace(/^egym\s+/i, "").trim().slice(0, 60), key = name.toLowerCase();
   // Met losse gewichten is het een andere oefening dan op het apparaat.

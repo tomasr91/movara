@@ -11,13 +11,13 @@ const BY_CATEGORY: Partial<Record<ActivityRow["category"], Share>> = {
   run: { calves: 1, quads: 1, hamstrings: 0.75, glutes: 0.75, abs: 0.25 },
   walk: { calves: 0.5, glutes: 0.5, quads: 0.4, hamstrings: 0.4 },
   ride: { quads: 1, glutes: 0.75, hamstrings: 0.5, calves: 0.5 },
-  swim: { back: 1, shoulders: 1, chest: 0.5, triceps: 0.5, abs: 0.5, biceps: 0.25, quads: 0.25, glutes: 0.25 },
+  swim: { back: 1, lower_back: 0.5, shoulders: 1, chest: 0.5, triceps: 0.5, abs: 0.5, biceps: 0.25, quads: 0.25, glutes: 0.25 },
 };
 /** Bij "Overig" zegt het icoon om wat voor sport het gaat. Een groepsles of onbekende sport is niet toe te wijzen. */
 const BY_ICON: Record<string, Share> = {
   ball: { quads: 1, hamstrings: 0.75, calves: 0.75, glutes: 0.75, abs: 0.25 },
-  racket: { quads: 0.75, calves: 0.75, shoulders: 0.75, glutes: 0.5, hamstrings: 0.5, abs: 0.5, back: 0.25, biceps: 0.25, triceps: 0.25 },
-  yoga: { abs: 0.5, back: 0.5, shoulders: 0.25, glutes: 0.25, hamstrings: 0.25 },
+  racket: { quads: 0.75, calves: 0.75, shoulders: 0.75, glutes: 0.5, hamstrings: 0.5, abs: 0.5, back: 0.25, lower_back: 0.25, biceps: 0.25, triceps: 0.25 },
+  yoga: { abs: 0.5, back: 0.5, lower_back: 0.5, shoulders: 0.25, glutes: 0.25, hamstrings: 0.25 },
 };
 export const ATTENTION_DAYS = 28, WEEK_DAYS = 7;
 

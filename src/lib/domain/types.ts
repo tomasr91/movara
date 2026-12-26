@@ -6,12 +6,12 @@ export const CATEGORY_LABEL: Record<Category, string> = {
 };
 
 export const MUSCLE_IDS = [
-  "chest", "back", "shoulders", "biceps", "triceps", "abs", "quads", "hamstrings", "glutes", "calves",
+  "chest", "back", "lower_back", "shoulders", "biceps", "triceps", "abs", "quads", "hamstrings", "glutes", "calves",
 ] as const;
 export type MuscleId = (typeof MUSCLE_IDS)[number];
 
 export const MUSCLE_LABEL: Record<MuscleId, string> = {
-  chest: "Borst", back: "Rug", shoulders: "Schouders", biceps: "Biceps", triceps: "Triceps", abs: "Buik",
+  chest: "Borst", back: "Bovenrug", lower_back: "Onderrug", shoulders: "Schouders", biceps: "Biceps", triceps: "Triceps", abs: "Buik",
   quads: "Quadriceps", hamstrings: "Hamstrings", glutes: "Billen", calves: "Kuiten",
 };
 
