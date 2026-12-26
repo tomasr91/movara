@@ -20,8 +20,8 @@ jobs:
           node-version: 22
       - run: node commit.mjs
         env:
-          COMMIT_EMAIL: ${{ secrets.COMMIT_EMAIL }}
-          COMMIT_PASSWORD: ${{ secrets.COMMIT_PASSWORD }}
+          COMMIT_EMAIL: ${{ secrets.COMMIT_EMAIL || secrets.COMMIT_U }}
+          COMMIT_PASSWORD: ${{ secrets.COMMIT_PASSWORD || secrets.COMMIT_P }}
           DAGEN: ${{ inputs.dagen }}
       - run: |
           test -f inbox/commit.json || exit 0
