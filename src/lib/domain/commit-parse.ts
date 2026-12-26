@@ -70,6 +70,13 @@ export function machine(label: string): Machine {
   return (!free && MACHINES.find(([re]) => re.test(key))?.[1]) || own(key.normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "onbekend", name || "Onbekende oefening", []);
 }
 
+export type IncomingTest = { machine: Machine; at: Date; kg: number };
+/** Een krachtmeting van een apparaat. Waarden die iemand zelf invulde of die ergens anders vandaan komen vallen af. */
+export function parseTest(m: Obj): IncomingTest | null {
+  const label = text(obj(m.exercise).label), at = time(m.createdAt, text(m.timezone) ?? "UTC"), kg = kilos(m.strength);
+  return label && at !== null && kg > 0 && m.source === "fitness_machine" ? { machine: machine(label), at: new Date(at), kg } : null;
+}
+
 const MAX = 4 * 3600, PER_SET = 75;
 export function parseCommit(w: Obj): { session: IncomingSession | null; cardio: IncomingActivity[] } {
   const none = { session: null, cardio: [] }, code = text(w.code), zone = text(w.timezone) ?? "Europe/Amsterdam", end = time(w.completedAt, zone) ?? time(w.createdAt, zone);

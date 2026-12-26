@@ -150,7 +150,7 @@ describe("lichaam en voeding", () => {
 
 describe("coach", () => {
   const today = "2026-12-25";
-  const empty: CoachData = { today, goal: "muscle", activities: [], lifts: [], protein: [], proteinGoal: 150, weights: [], sleep: [], recovery: [] };
+  const empty: CoachData = { today, goal: "muscle", activities: [], lifts: [], tests: [], protein: [], proteinGoal: 150, weights: [], sleep: [], recovery: [] };
   const full: CoachData = {
     ...empty,
     lifts: Array.from({ length: 10 }, (_, i) => lift(addDays(today, -63 + i * 7), [set(60, 8), set(60, 8), set(60, 8)])),

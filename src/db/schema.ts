@@ -478,6 +478,18 @@ export const sleepRecords = pgTable("sleep_records", {
   check("sleep_records_ck", sql`${t.minutes} between 0 and 1440 and (${t.quality} is null or ${t.quality} between 1 and 5)`),
 ]).enableRLS();
 
+/** Krachtmeting op een EGYM-apparaat: het hoogste gewicht voor één herhaling. Per dag telt de laatste. */
+export const strengthTests = pgTable("strength_tests", {
+  profileId: uuid("profile_id").notNull().references(() => userProfiles.id, { onDelete: "cascade" }),
+  exerciseId: uuid("exercise_id").notNull().references(() => exercises.id, { onDelete: "cascade" }),
+  localDate: day("local_date").notNull(),
+  kg: num("kg", 6, 2).notNull(),
+}, (t) => [
+  primaryKey({ columns: [t.profileId, t.exerciseId, t.localDate] }),
+  index("strength_tests_exercise_idx").on(t.exerciseId),
+  check("strength_tests_ck", sql`${t.kg} > 0`),
+]).enableRLS();
+
 /* ------------------------------------------------------------------ Coach */
 
 export type Evidence = { label: string; value: string };

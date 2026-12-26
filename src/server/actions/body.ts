@@ -1,7 +1,7 @@
 "use server";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { db, schema as s } from "@/db";
+import { db, schema as s, type Tx } from "@/db";
 import { isDay } from "@/lib/domain/dates";
 import { stableId } from "@/lib/uuid";
 import { action, UserError } from "../action";
@@ -9,10 +9,19 @@ import { action, UserError } from "../action";
 const day = z.string().refine(isDay, "Kies een geldige datum.");
 const scale = z.number().int().min(1).max(5).nullable();
 
-export const saveWeight = action(z.object({ date: day, kg: z.number("Vul je gewicht in.").min(25, "Controleer je gewicht.").max(350, "Controleer je gewicht.") }), async (i, ctx) => {
+const kilos = z.number("Vul je gewicht in.").min(25, "Controleer je gewicht.").max(350, "Controleer je gewicht.");
+const putWeight = (tx: Pick<Tx, "insert">, profileId: string, date: string, kg: number) =>
+  tx.insert(s.bodyWeights).values({ id: stableId(`gewicht:${profileId}:${date}`), profileId, localDate: date, weightKg: kg }).onConflictDoUpdate({ target: [s.bodyWeights.profileId, s.bodyWeights.localDate], set: { weightKg: kg } });
+
+export const saveWeight = action(z.object({ date: day, kg: kilos }), async (i, ctx) => {
   if (i.date > ctx.today) throw new UserError("Deze datum ligt in de toekomst.");
-  await db.insert(s.bodyWeights).values({ id: stableId(`gewicht:${ctx.profileId}:${i.date}`), profileId: ctx.profileId, localDate: i.date, weightKg: i.kg }).onConflictDoUpdate({ target: [s.bodyWeights.profileId, s.bodyWeights.localDate], set: { weightKg: i.kg } });
+  await putWeight(db, ctx.profileId, i.date, i.kg);
 });
+/** Legt je gewicht van vandaag vast en laat het eiwitdoel daaruit volgen. Hetzelfde gewicht is geen nieuwe meting. */
+export const saveProteinWeight = action(z.object({ kg: kilos }), async ({ kg }, ctx) => db.transaction(async (tx) => {
+  if (kg !== ctx.weight?.kg) await putWeight(tx, ctx.profileId, ctx.today, kg);
+  if (ctx.settings.proteinMode !== "auto") await tx.update(s.userSettings).set({ proteinMode: "auto" }).where(eq(s.userSettings.profileId, ctx.profileId));
+}));
 export const deleteWeight = action(z.object({ id: z.uuid() }), async (i, ctx) => { await db.delete(s.bodyWeights).where(and(eq(s.bodyWeights.id, i.id), eq(s.bodyWeights.profileId, ctx.profileId))); });
 
 export const saveMeasurements = action(z.object({ date: day, values: z.array(z.object({ kind: z.string().trim().min(1).max(40), cm: z.number().min(5, "Controleer de maten.").max(300, "Controleer de maten.") })).min(1, "Vul minstens één maat in.").max(12) }), async (i, ctx) => db.transaction(async (tx) => {

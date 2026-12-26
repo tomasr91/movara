@@ -2,11 +2,12 @@ import { averagePerWeek, inMonth, inWeek, totals } from "./activity-stats";
 import { movingAverage, weeklySlope, weightVerdict, type DayValue } from "./body";
 import { addDays, addMonths, daysInMonth, monthStart, weekStart } from "./dates";
 import { performance, progress, round, SETS_LOW, stagnation, weeklyMuscleSets } from "./strength";
+import { effort, SAME, strengthTrends, type StrengthTest, type StrengthTrend } from "./strength-tests";
 import { GOAL_LABEL, MUSCLE_IDS, MUSCLE_LABEL, type ActivityRow, type Goal, type LiftSession, type MuscleId } from "./types";
 
 export type CoachData = {
   today: string; goal: Goal;
-  activities: ActivityRow[]; lifts: LiftSession[];
+  activities: ActivityRow[]; lifts: LiftSession[]; tests: StrengthTest[];
   protein: { date: string; grams: number; goal: number }[];
   proteinGoal: number;
   weights: DayValue[];
@@ -38,9 +39,41 @@ const unit = (l: LiftSession) => (l.bodyweight ? "herh." : "kg");
 
 /* ------------------------------------------------------------------ Regels */
 
+/** Oefeningen met krachtmetingen volgen we daarop, en niet op hun sets. */
+const untested = (d: CoachData) => { const ids = new Set(d.tests.map((t) => t.exerciseId)); return [...liftsByExercise(d.lifts).values()].filter((h) => !ids.has(h[0].exerciseId)); };
+
+/** Eén signaal voor alle apparaten samen, met het apparaat voorop dat het langst stilstaat. */
+function testStall(d: CoachData): Insight | null {
+  const all = strengthTrends(d.tests, d.today).filter((t): t is StrengthTrend & { stalledWeeks: number } => t.stalledWeeks !== null).sort((a, b) => b.stalledWeeks - a.stalledWeeks || (a.change ?? 0) - (b.change ?? 0)), t = all[0];
+  if (!t) return null;
+  const was = effort(d.lifts, t.id, t.best.date), now = effort(d.lifts, t.id, d.today), fewerSets = now.sets > 0 && was.sets - now.sets >= 0.5, fewer = now.sessions < was.sessions * 0.75;
+  const less = [fewer && `trainde je dit apparaat ${was.sessions} keer, nu ${now.sessions} keer`, fewerSets && `deed je gemiddeld ${n1(was.sets)} sets per keer, nu ${n1(now.sets)}`].filter((x): x is string => !!x);
+  return {
+    key: `teststall:${t.slug}`, tone: "attention", priority: 80 + Math.min(t.stalledWeeks, 8), topic: "kracht", title: `${t.name} staat ${t.stalledWeeks} weken stil`,
+    observation: `Je beste krachtmeting was ${n1(t.best.value)} kg, ${t.stalledWeeks} weken geleden. De laatste was ${n1(t.now)} kg.`,
+    evidence: all.slice(0, 4).map((x) => ({ label: x.name, value: `${n1(x.now)} kg, beste ${n1(x.best.value)} kg` })),
+    cause: less.length ? `Mogelijk krijgt de spier minder prikkel. In de vier weken tot je beste meting ${less.join(", en ")}.` : "Mogelijk is de prikkel al een tijd hetzelfde. Een meting schommelt ook van dag tot dag.",
+    confidence: t.points.length >= 6 ? "high" : "medium", confidenceReason: `Gebaseerd op ${t.points.length} krachtmetingen van EGYM op dit apparaat.`,
+    nextStep: now.sets > 0 && now.sets < 1.5 ? "Doe de komende vier weken twee sets op dit apparaat in plaats van één."
+      : now.sessions < 8 ? "Train dit apparaat de komende vier weken twee keer per week." : "Doe de komende vier weken een extra set op dit apparaat, of zet het gewicht een kleine stap hoger.",
+    metric: `test:${t.slug}`,
+  };
+}
+function testGain(d: CoachData): Insight | null {
+  const t = strengthTrends(d.tests, d.today).find((x) => x.stalledWeeks === null && x.change !== null && x.change >= SAME);
+  if (!t?.from) return null;
+  return {
+    key: `testgain:${t.slug}`, tone: "positive", priority: 36, topic: "kracht", title: `${t.name} gaat vooruit`,
+    observation: `Je krachtmeting ging van ${n1(t.from.value)} naar ${n1(t.now)} kg in ongeveer ${Math.round((Date.parse(t.date) - Date.parse(t.from.date)) / 604_800_000)} weken.`,
+    evidence: [{ label: "Vooruitgang", value: `+${n1(t.change! * 100, 0)}%` }, { label: "Metingen", value: String(t.points.length) }],
+    cause: "Je traint dit apparaat regelmatig.", confidence: t.points.length >= 6 ? "high" : "medium", confidenceReason: `Gebaseerd op ${t.points.length} krachtmetingen van EGYM. Een meting schommelt enkele procenten.`,
+    nextStep: "Ga zo door.", metric: `test:${t.slug}`,
+  };
+}
+
 function stalls(d: CoachData): Insight[] {
   const out: Insight[] = [];
-  for (const h of liftsByExercise(d.lifts).values()) {
+  for (const h of untested(d)) {
     const l = h.at(-1)!;
     if (l.date < addDays(d.today, -21)) continue;
     const s = stagnation(h);
@@ -220,7 +253,7 @@ function runVersusStrength(d: CoachData): Insight | null {
 
 function improving(d: CoachData): Insight | null {
   let best: { l: LiftSession; p: NonNullable<ReturnType<typeof progress>> } | null = null;
-  for (const h of liftsByExercise(d.lifts).values()) {
+  for (const h of untested(d)) {
     if (h.at(-1)!.date < addDays(d.today, -21) || stagnation(h)?.stalled) continue;
     const p = progress(h, d.today);
     if (p && p.change >= 0.03 && (!best || p.change + (h[0].compound ? 0.05 : 0) > best.p.change + (best.l.compound ? 0.05 : 0))) best = { l: h.at(-1)!, p };
@@ -266,7 +299,7 @@ function thisWeek(d: CoachData): Insight | null {
 
 /** Alle signalen, belangrijkste eerst. */
 export function analyse(d: CoachData): Insight[] {
-  return [...stalls(d), protein(d), muscles(d), weight(d), loadSpike(d), recovery(d), strengthFrequency(d), runVersusStrength(d), improving(d), runMonth(d), thisWeek(d)]
+  return [testStall(d), testGain(d), ...stalls(d), protein(d), muscles(d), weight(d), loadSpike(d), recovery(d), strengthFrequency(d), runVersusStrength(d), improving(d), runMonth(d), thisWeek(d)]
     .filter((x): x is Insight => x !== null).sort((a, b) => b.priority - a.priority);
 }
 
@@ -305,6 +338,10 @@ export function metric(d: CoachData, key: string): Metric | null {
     case "sets":
       return MUSCLE_IDS.includes(arg as MuscleId)
         ? { label: `Sets ${MUSCLE_LABEL[arg as MuscleId].toLowerCase()} per week`, unit: "", value: weeklyMuscleSets(d.lifts, d.today)[arg as MuscleId].sets, better: "up", tolerance: 1 } : null;
+    case "test": {
+      const h = d.tests.filter((t) => t.exerciseSlug === arg), last = h.at(-1);
+      return last ? { label: `${last.exerciseName}, krachtmeting`, unit: "kg", value: last.date > since(42) ? last.kg : null, better: "up", tolerance: last.kg * 0.01 } : null;
+    }
     case "e1rm": {
       const h = d.lifts.filter((l) => l.exerciseSlug === arg);
       if (!h.length) return null;
@@ -360,7 +397,8 @@ export function answer(id: string, d: CoachData): Answer | null {
       return { text: attention.length ? attention[0].observation : `Alle spiergroepen zitten op minstens 6 sets per week. Voor groei is ongeveer 10 tot 20 een gangbare richtlijn, dus de onderste in deze lijst hebben de meeste ruimte.`, facts, insights: attention };
     case "vooruit": case "stagnatie": {
       const rows: { name: string; change: number; stalled: boolean; days: number }[] = [];
-      for (const h of liftsByExercise(d.lifts).values()) {
+      for (const t of strengthTrends(d.tests, d.today)) rows.push({ name: t.name, change: t.change ?? 0, stalled: t.stalledWeeks !== null, days: (t.stalledWeeks ?? 0) * 7 });
+      for (const h of untested(d)) {
         if (h.at(-1)!.date < addDays(d.today, -28)) continue;
         const p = progress(h, d.today), s = stagnation(h);
         if (p || s) rows.push({ name: h[0].exerciseName, change: p?.change ?? 0, stalled: !!s?.stalled, days: s?.days ?? 0 });

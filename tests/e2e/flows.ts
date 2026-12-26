@@ -115,12 +115,17 @@ export function flows(o: { page: () => Page; prefix: string; inDemo?: () => Prom
     });
 
     test("gewicht en eiwitdoel", async () => {
-      await go("/lichaam"); await page.getByRole("button", { name: /Gewicht/ }).first().click();
+      await go("/"); await expect(page.getByRole("button", { name: "Bereken met je gewicht" })).toBeVisible();
+      await go("/lichaam"); await expect(page.locator("[data-sonner-toast]")).toHaveCount(0, { timeout: 15_000 }); await page.getByRole("button", { name: /Gewicht/ }).first().click();
       await sheet().getByLabel("Gewicht").fill("80,5"); await sheet().getByRole("button", { name: "Opslaan" }).click(); await expect(sheet()).toHaveCount(0);
       await expect(page.getByText("80,5").first()).toBeVisible();
       await go("/instellingen"); await page.getByLabel("Gram eiwit per kilo").fill("2"); await expect(page.getByText(/160 g per dag bij 80,5 kg/)).toBeVisible();
       await page.getByRole("button", { name: "Instellingen opslaan" }).click(); await expect(page.getByText("Instellingen opgeslagen")).toBeVisible();
-      await go("/"); await expect(page.getByText(/160/).first()).toBeVisible();
+      // Op Home rekent een ander gewicht meteen door, en het staat daarna ook bij Lichaam.
+      await go("/"); await page.getByRole("button", { name: "van 160 g eiwit" }).click(); await expect(sheet()).toContainText("80,5 kg × 2 g per kilo"); await expect(sheet().getByRole("button", { name: "Opslaan" })).toBeDisabled();
+      await sheet().getByLabel("Gewicht").fill("90"); await expect(sheet()).toContainText("180 g eiwit per dag"); await sheet().getByRole("button", { name: "Opslaan" }).click(); await expect(sheet()).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "van 180 g eiwit" })).toBeVisible(); await go("/lichaam"); await expect(page.getByText("90").first()).toBeVisible();
+      await go("/"); await page.getByRole("button", { name: "van 180 g eiwit" }).click(); await sheet().getByLabel("Gewicht").fill("80,5"); await sheet().getByRole("button", { name: "Opslaan" }).click(); await expect(page.getByRole("button", { name: "van 160 g eiwit" })).toBeVisible();
     });
 
     test("grafieken komen uit de database, met vergelijking", async () => {

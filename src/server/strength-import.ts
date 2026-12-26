@@ -1,7 +1,7 @@
 import "server-only";
-import { and, count, eq, isNull } from "drizzle-orm";
+import { and, count, eq, isNull, sql } from "drizzle-orm";
 import { schema as s, type Tx } from "@/db";
-import type { IncomingSession, Machine } from "@/lib/domain/commit-parse";
+import type { IncomingSession, IncomingTest, Machine } from "@/lib/domain/commit-parse";
 import { dayInZone } from "@/lib/domain/dates";
 import { stableId } from "@/lib/uuid";
 import { findDuplicate, preferOver, type ImportSummary } from "./activities";
@@ -61,4 +61,15 @@ export async function importSessions(tx: Tx, ctx: Ctx, kind: string, items: Inco
     }
   }
   return out;
+}
+
+/** Slaat krachtmetingen op. Twee op één dag: de laatste telt, want die komt na een nieuwe poging. */
+export async function importTests(tx: Tx, ctx: Ctx, items: IncomingTest[]): Promise<number> {
+  const ids = new Map<string, string>(), rows = new Map<string, typeof s.strengthTests.$inferInsert>();
+  for (const t of [...items].sort((a, b) => a.at.getTime() - b.at.getTime())) {
+    const id = ids.get(t.machine.slug) ?? (await exerciseId(tx, ctx.profileId, t.machine)), localDate = dayInZone(t.at, ctx.tz);
+    ids.set(t.machine.slug, id); rows.set(`${id}:${localDate}`, { profileId: ctx.profileId, exerciseId: id, localDate, kg: t.kg });
+  }
+  if (rows.size) await tx.insert(s.strengthTests).values([...rows.values()]).onConflictDoUpdate({ target: [s.strengthTests.profileId, s.strengthTests.exerciseId, s.strengthTests.localDate], set: { kg: sql`excluded.kg` } });
+  return rows.size;
 }

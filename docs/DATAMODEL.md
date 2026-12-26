@@ -39,6 +39,8 @@ erDiagram
   user_profiles ||--o{ progress_photos : ""
   user_profiles ||--o{ recovery_logs : ""
   user_profiles ||--o{ sleep_records : ""
+  user_profiles ||--o{ strength_tests : ""
+  exercises ||--o{ strength_tests : "krachtmeting"
 
   coach_insights |o--o{ coach_recommendations : "leidt tot"
   coach_recommendations ||--o{ coach_evaluations : "wordt beoordeeld"

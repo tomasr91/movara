@@ -5,6 +5,7 @@ import { weeklySlope } from "@/lib/domain/body";
 import { addDays } from "@/lib/domain/dates";
 import { analyse, liftsByExercise, type CoachData } from "@/lib/domain/insights";
 import { performance, progress, round, stagnation, weeklyMuscleSets } from "@/lib/domain/strength";
+import { strengthTrends } from "@/lib/domain/strength-tests";
 import { CATEGORIES, CATEGORY_LABEL, GOAL_LABEL, MUSCLE_IDS, MUSCLE_LABEL } from "@/lib/domain/types";
 import type { Ctx } from "./context";
 import { anthropicKey, anthropicOptions, KEY_INVALID } from "./keys";
@@ -36,7 +37,8 @@ export function summarizeForAi(d: CoachData) {
     vandaag: d.today, hoofddoel: GOAL_LABEL[d.goal],
     laatste_4_weken: { sportmomenten_per_week: round(averagePerWeek(recent, since(27), d.today)), per_sport: Object.fromEntries(CATEGORIES.filter((c) => t.byCategory[c].count || before.byCategory[c].count).map((c) => [CATEGORY_LABEL[c], { keer: t.byCategory[c].count, uren: round(t.byCategory[c].seconds / 3600), km: round(t.byCategory[c].meters / 1000), vier_weken_ervoor_keer: before.byCategory[c].count }])) },
     sets_per_spiergroep_per_week: Object.fromEntries(MUSCLE_IDS.map((m) => [MUSCLE_LABEL[m], muscle[m].sets])),
-    oefeningen: [...liftsByExercise(d.lifts).values()].filter((h) => h.at(-1)!.date > since(28)).map((h) => { const p = progress(h, d.today), s = stagnation(h); return { naam: h[0].exerciseName, maat: h[0].bodyweight ? "herhalingen" : "geschatte 1RM in kg", laatste: round(performance(h.at(-1)!) ?? 0), verandering_12_weken_procent: p ? round(p.change * 100) : null, weken_zonder_verbetering: s ? Math.floor(s.days / 7) : null }; }),
+    krachtmetingen_egym: strengthTrends(d.tests, d.today).map((t) => ({ naam: t.name, laatste_kg: t.now, verandering_3_maanden_procent: t.change === null ? null : round(t.change * 100), weken_zonder_verbetering: t.stalledWeeks })),
+    oefeningen: [...liftsByExercise(d.lifts).values()].filter((h) => !d.tests.some((t) => t.exerciseId === h[0].exerciseId) && h.at(-1)!.date > since(28)).map((h) => { const p = progress(h, d.today), s = stagnation(h); return { naam: h[0].exerciseName, maat: h[0].bodyweight ? "herhalingen" : "geschatte 1RM in kg", laatste: round(performance(h.at(-1)!) ?? 0), verandering_12_weken_procent: p ? round(p.change * 100) : null, weken_zonder_verbetering: s ? Math.floor(s.days / 7) : null }; }),
     eiwit: { doel_gram: d.proteinGoal, gemiddeld_gram: avg(prot.map((p) => p.grams)), geregistreerde_dagen: prot.length, dagen_doel_gehaald: prot.filter((p) => p.grams >= p.goal).length },
     gewicht: { laatste_kg: d.weights.at(-1)?.value ?? null, kg_per_week: slope ? round(slope.perWeek, 2) : null, metingen: slope?.n ?? d.weights.length },
     slaap_14_dagen: { gemiddeld_uren: ((m) => (m === null ? null : round(m / 60)))(avg(d.sleep.filter((s) => s.date > since(14)).map((s) => s.minutes))) },

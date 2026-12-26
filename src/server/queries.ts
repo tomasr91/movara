@@ -4,6 +4,7 @@ import { QueryBuilder } from "drizzle-orm/pg-core";
 import { cache } from "react";
 import { db, schema as s } from "@/db";
 import type { CoachData } from "@/lib/domain/insights";
+import type { StrengthTest } from "@/lib/domain/strength-tests";
 import type { ActivityRow, Category, LiftSession, MuscleId, PaceUnit } from "@/lib/domain/types";
 import type { Ctx } from "./context";
 
@@ -127,10 +128,14 @@ export const recoveryData = cache(async (profileId: string) => {
   return { sleep, logs };
 });
 
+export const strengthTests = cache(async (profileId: string): Promise<StrengthTest[]> =>
+  db.select({ exerciseId: s.exercises.id, exerciseSlug: s.exercises.slug, exerciseName: s.exercises.name, date: s.strengthTests.localDate, kg: s.strengthTests.kg }).from(s.strengthTests)
+    .innerJoin(s.exercises, eq(s.exercises.id, s.strengthTests.exerciseId)).where(eq(s.strengthTests.profileId, profileId)).orderBy(asc(s.strengthTests.localDate)));
+
 export const coachData = cache(async (ctx: Ctx): Promise<CoachData> => {
-  const [activities, l, protein, weights, rec] = await Promise.all([sportActivities(ctx.profileId), lifts(ctx.profileId), nutritionDays(ctx), weightPoints(ctx.profileId), recoveryData(ctx.profileId)]);
+  const [activities, l, protein, weights, rec, tests] = await Promise.all([sportActivities(ctx.profileId), lifts(ctx.profileId), nutritionDays(ctx), weightPoints(ctx.profileId), recoveryData(ctx.profileId), strengthTests(ctx.profileId)]);
   return {
-    today: ctx.today, goal: ctx.goal, activities, lifts: l, protein: protein.map((p) => ({ date: p.date, grams: p.protein, goal: p.goal })), proteinGoal: ctx.protein.grams,
+    today: ctx.today, goal: ctx.goal, activities, lifts: l, tests, protein: protein.map((p) => ({ date: p.date, grams: p.protein, goal: p.goal })), proteinGoal: ctx.protein.grams,
     weights: weights.map(({ date, value }) => ({ date, value })), sleep: rec.sleep, recovery: rec.logs,
   };
 });

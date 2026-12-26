@@ -24,7 +24,7 @@ const ROOTS: Root[] = [
   { t: s.workouts, pk: ["id"], where: "x.status = 'completed'", kids: [kid(s.workoutExercises, "workout_id"), { t: s.workoutSets, sql: "select e.workout_id as k, to_jsonb(x) as r from workout_sets x join workout_exercises e on e.id = x.workout_exercise_id where e.workout_id = any($1::uuid[]) order by x.workout_exercise_id, x.set_number" }] },
   { t: s.userGoals, pk: ["id"] }, { t: s.activityGoals, pk: ["id"] }, { t: s.dailyMovement, pk: day }, { t: s.foodFavorites, pk: ["profile_id", "food_id"] },
   { t: s.meals, pk: ["id"], kids: [kid(s.mealItems, "meal_id")] }, { t: s.mealEntries, pk: ["id"] }, { t: s.dailyNutrition, pk: day }, { t: s.bodyWeights, pk: ["id"] }, { t: s.bodyMeasurements, pk: ["id"] },
-  { t: s.progressPhotos, pk: ["id"], row: "to_jsonb(x) - 'data'" }, { t: s.recoveryLogs, pk: day }, { t: s.sleepRecords, pk: day },
+  { t: s.progressPhotos, pk: ["id"], row: "to_jsonb(x) - 'data'" }, { t: s.recoveryLogs, pk: day }, { t: s.sleepRecords, pk: day }, { t: s.strengthTests, pk: ["profile_id", "exercise_id", "local_date"] },
   { t: s.coachInsights, pk: ["id"] }, { t: s.coachRecommendations, pk: ["id"], kids: [kid(s.coachEvaluations, "recommendation_id")] }, { t: s.coachMessages, pk: ["id"] },
 ];
 const byName = new Map(ROOTS.map((r) => [name(r.t), r]));

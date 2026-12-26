@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from "react";
 import { canon, merge, type Doc, type Docs } from "@/lib/domain/merge";
 import { toActivity, toSleep, type Obj } from "@/lib/domain/garmin-parse";
-import { parseCommit } from "@/lib/domain/commit-parse";
+import { parseCommit, parseTest } from "@/lib/domain/commit-parse";
 import { dayInZone } from "@/lib/domain/dates";
 import { importActivities, type IncomingActivity } from "@/server/activities";
 import { loadContext, sourceId } from "@/server/context";
 import { rebuildRecords } from "@/server/records";
-import { importSessions } from "@/server/strength-import";
+import { importSessions, importTests } from "@/server/strength-import";
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { schema as s } from "@/db";
 import { changes, db, getMeta, setMeta, SCHEMA } from "./db";
@@ -83,7 +83,7 @@ async function syncPhotos(gh: ReturnType<typeof github>, mine: Docs, base: Docs)
   for (const id of had) if (!want.includes(id) && there.has(id)) await gh.remove(`fotos/${id}`, there.get(id)!, "Foto verwijderd");
 }
 
-type Inbox = { activities?: Obj[]; nights?: Obj[]; workouts?: Obj[]; error?: string; at?: string };
+type Inbox = { activities?: Obj[]; nights?: Obj[]; workouts?: Obj[]; strength?: Obj[]; error?: string; at?: string };
 const rows = (v: unknown) => (Array.isArray(v) ? (v as Obj[]).filter((x) => x && typeof x === "object") : []);
 /** Per bron: wat er in de database komt, en de regel die bij Integraties staat. */
 const SOURCES: Record<"garmin" | "commit", (tx: never, ctx: Awaited<ReturnType<typeof loadContext>>, d: Inbox) => Promise<string>> = {
@@ -94,16 +94,19 @@ const SOURCES: Record<"garmin" | "commit", (tx: never, ctx: Awaited<ReturnType<t
   },
   async commit(tx, ctx, d) {
     const all = rows(d.workouts).map(parseCommit), a = await importSessions(tx, ctx, "commit", all.flatMap((x) => (x.session ? [x.session] : []))), b = await importActivities(tx, ctx, "commit", all.flatMap((x) => x.cardio));
-    return `${a.added + b.added} nieuw, ${a.updated + b.updated} bijgewerkt, ${a.duplicates + b.duplicates} mogelijk dubbel`;
+    const tests = await importTests(tx, ctx, rows(d.strength).map(parseTest).filter((x) => x !== null));
+    return `${a.added + b.added} nieuw, ${a.updated + b.updated} bijgewerkt, ${a.duplicates + b.duplicates} mogelijk dubbel${tests ? `, ${tests} krachtmetingen` : ""}`;
   },
 };
+/** Onthoudt per bron welk bestand al gelezen is. Een nieuwe naam laat iedereen het bestand één keer opnieuw lezen, zoals voor de krachtmetingen. */
+const READ = { garmin: "sync:garmin", commit: "sync:commit:2" } as const;
 /** Wat de repo 's nachts ophaalde bij Garmin en COMMIT. */
 async function readInbox(gh: ReturnType<typeof github>) {
   const files = await gh.list("inbox");
   let any = false;
   for (const kind of ["garmin", "commit"] as const) {
     const name = `${kind}.json`, file = files.find((f) => f.name === name);
-    if (!file || file.sha === (await getMeta(`sync:${kind}`))) continue;
+    if (!file || file.sha === (await getMeta(READ[kind]))) continue;
     const raw = await gh.read(`inbox/${name}`);
     if (!raw) continue;
     let d: Inbox;
@@ -114,7 +117,7 @@ async function readInbox(gh: ReturnType<typeof github>) {
       await rebuildRecords(tx as never, ctx.profileId);
       await tx.update(s.activitySources).set(d.error ? { status: "error", lastError: d.error } : { status: "ok", lastError: null, lastSyncAt: new Date(d.at ?? Date.now()), lastResult }).where(eq(s.activitySources.id, source));
     });
-    await setMeta(`sync:${kind}`, file.sha);
+    await setMeta(READ[kind], file.sha);
     any = true;
   }
   return any;

@@ -101,17 +101,20 @@ test("één venster tegelijk", async () => {
 
 test("COMMIT uit de repo wordt een training met sets, en alleen een vollediger versie vervangt hem", async () => {
   const at = `${iso(12)}T17:40:00Z`, set = (reps: number, kg: number) => ({ reps: { value: reps }, weight: { value: kg, unit: "kg" } });
-  const put = (sha: string, chest: unknown[]) => repo.set("inbox/commit.json", { sha, content: Buffer.from(JSON.stringify({ at: new Date().toISOString(), workouts: [{ code: "w1", completedAt: at, timezone: "Europe/Amsterdam", exercises: [["EGYM Chest Press", chest], ["EGYM Abdominal Crunch", [set(15, 35)]]].map(([name, sets]) => ({ name, completedAt: at, source: { code: "fitness_machine" }, attributes: { sets_of_reps_and_weight_or_duration_and_weight: sets } })) }] })).toString("base64") });
+  const tested = (days: number, kg: number) => ({ createdAt: `${iso(days)}T17:50:00Z`, timezone: "Europe/Amsterdam", source: "fitness_machine", strength: { value: kg }, exercise: { label: "EGYM Chest Press" } });
+  const put = (sha: string, chest: unknown[]) => repo.set("inbox/commit.json", { sha, content: Buffer.from(JSON.stringify({ at: new Date().toISOString(), strength: [tested(100, 70), tested(50, 74), tested(12, 77)], workouts: [{ code: "w1", completedAt: at, timezone: "Europe/Amsterdam", exercises: [["EGYM Chest Press", chest], ["EGYM Abdominal Crunch", [set(15, 35)]]].map(([name, sets]) => ({ name, completedAt: at, source: { code: "fitness_machine" }, attributes: { sets_of_reps_and_weight_or_duration_and_weight: sets } })) }] })).toString("base64") });
   const open = async () => { await page.goto(`/#/activiteiten?dag=${iso(12)}`); await expect(page.getByText("COMMIT-training")).toHaveCount(1); await page.getByText("COMMIT-training").click(); await expect(page.getByText("Bron: COMMIT")).toBeVisible(); };
   put("c1", [set(10, 42.5)]); await save(page); await open(); await expect(page.getByText("Chest press (machine)").first()).toBeVisible(); await expect(page.getByText("Abdominal crunch (machine)").first()).toBeVisible(); await expect(page.locator("main")).toContainText("42,5");
   put("c2", [set(10, 42.5), set(9, 47.5)]); await save(page); await open(); await expect(page.locator("main")).toContainText("47,5");
   put("c3", []); await save(page); await open(); await expect(page.locator("main")).toContainText("47,5");
-  await page.goto("/#/instellingen/integraties"); await expect(page.getByText(/0 nieuw, 0 bijgewerkt, 0 mogelijk dubbel$/)).toBeVisible();
+  await page.goto("/#/instellingen/integraties"); await expect(page.getByText(/0 nieuw, 0 bijgewerkt, 0 mogelijk dubbel, 3 krachtmetingen$/)).toBeVisible();
   expect(count("workouts")).toBe(1);
   // Zelf een set verbeteren blijft kunnen, en een nieuwe ophaalronde laat dat staan.
   await open(); await page.getByRole("link", { name: "Sets aanpassen" }).click(); await page.getByLabel("Set 1, gewicht").first().fill("52,5"); await page.getByRole("button", { name: "Klaar" }).click(); await expect(page.locator("main")).toContainText("52,5");
   put("c4", [set(10, 42.5), set(9, 47.5), set(8, 47.5)]); await save(page); await open(); await expect(page.locator("main")).toContainText("52,5");
   await page.goto("/#/analyse"); await page.getByRole("radio", { name: "Kracht" }).click(); await expect(page.getByRole("listitem").filter({ hasText: "Borst" })).toContainText("2 sets");
+  const press = page.getByRole("button", { name: /Chest press/ }); await expect(press).toContainText("77 kg"); await expect(press).toContainText("+10%");
+  await press.click(); await page.getByRole("button", { name: "Toon als tabel" }).click(); await expect(page.getByRole("table")).toContainText("74 kg");
 });
 
 test("back-upbestand, en eerder gemaakte foto's blijven bewaard", async ({ browser }) => {

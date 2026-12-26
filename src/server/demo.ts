@@ -118,6 +118,9 @@ export async function fillDemo() {
     }
     await batch(weights, (r) => tx.insert(s.bodyWeights).values(r)); await batch(sleep, (r) => tx.insert(s.sleepRecords).values(r)); await batch(logs, (r) => tx.insert(s.recoveryLogs).values(r));
     await batch(steps, (r) => tx.insert(s.dailyMovement).values(r)); await batch(entries, (r) => tx.insert(s.mealEntries).values(r)); await batch(goals, (r) => tx.insert(s.dailyNutrition).values(r));
+    // Krachtmetingen zoals EGYM die elke vijf weken doet. De leg extension staat stil, zodat dat signaal te zien is.
+    const tested = [["leg-press", 168, 231], ["lat-pulldown", 92, 113], ["chest-press-machine", 74, 83], ["seated-leg-curl", 71, 90], ["leg-extension", 118, 121]] as const;
+    await tx.insert(s.strengthTests).values(tested.flatMap(([slug, a, b]) => Array.from({ length: 9 }, (_, k) => ({ profileId, exerciseId: exs.get(slug)!.id, localDate: addDays(today, -(8 - k) * 35 - 4), kg: slug === "leg-extension" && k > 4 ? 129 - k : Math.round(a + ((b - a) * k) / 8 + between(-1.5, 1.5)) }))));
     for (let m = 12; m >= 0; m--) {
       const t = 1 - m / 12, localDate = addDays(today, -m * 30 - 2);
       await tx.insert(s.bodyMeasurements).values(([["waist", 84.5, 0.4], ["chest", 99, 3.8], ["arm", 34.2, 1.9], ["thigh", 56.5, 2.4]] as const).map(([kind, a, d]) => ({ profileId, localDate, kind, valueCm: round(a + d * t + between(-0.3, 0.3), 1) })));
