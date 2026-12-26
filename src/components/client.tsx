@@ -12,13 +12,13 @@ import { Button } from "./ui";
 /** Roept een server action aan met laadstatus en foutmelding. */
 export function useAction<I, T>(fn: (input: I) => Promise<Result<T>>, o: { success?: string | ((d: T) => string | undefined); done?: (d: T) => void } = {}) {
   const [pending, start] = useTransition();
-  const run = (input: I) => start(async () => {
+  const run = (input: I, done?: (d: T) => void) => start(async () => {
     let r: Result<T>;
     try { r = await fn(input); } catch { toast.error("Geen verbinding. Je invoer is niet opgeslagen."); return; }
     if (!r.ok) { toast.error(r.error); return; }
     const msg = typeof o.success === "function" ? o.success(r.data) : o.success;
     if (msg) toast.success(msg);
-    o.done?.(r.data);
+    o.done?.(r.data); done?.(r.data);
   });
   return { run, pending };
 }

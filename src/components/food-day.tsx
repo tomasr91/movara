@@ -1,43 +1,39 @@
 "use client";
 import { Plus, Search, Star, Trash2 } from "lucide-react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import type { QuickFood } from "@/lib/domain/quick-foods";
 import { dec, inputNum, int, parseNum } from "@/lib/format";
-import { addEntry, addFreeEntries, addMeal, deleteEntry, saveMeal, toggleFavorite, updateEntry } from "@/server/actions/nutrition";
+import { addEntry, addFreeEntries, deleteEntry, saveMeal, toggleFavorite, updateEntry } from "@/server/actions/nutrition";
 import type { Entry, Food, Meal } from "@/server/nutrition";
 import { Choice, Field, Input, NumberInput, Sheet, useAction } from "./client";
 import { FoodForm } from "./forms/food-form";
-import { Button, Rows, Section } from "./ui";
+import { QuickFoods } from "./quick-foods";
+import { Button, Card, Rows, Section } from "./ui";
 
-type Props = { date: string; entries: Entry[]; foods: Food[]; meals: Meal[]; kcal: boolean };
+type Props = { date: string; entries: Entry[]; foods: Food[]; meals: Meal[]; quick: QuickFood[]; kcal: boolean; children: ReactNode };
 const prot = (n: number) => `${dec(n, n < 10 ? 1 : 0)} g`;
 
+/** Alles over eten op één dag: de stand (`children`), de knoppen en wat er al staat. */
 export function FoodDay(p: Props) {
-  const q = useSearchParams(), path = usePathname(), router = useRouter(), [open, setOpenState] = useState(q.get("toevoegen") === "1"), [edit, setEdit] = useState<Entry | null>(null), [saving, setSaving] = useState(false);
-  const setOpen = (o: boolean) => { setOpenState(o); if (!o && q.get("toevoegen")) { const n = new URLSearchParams(q); n.delete("toevoegen"); router.replace(n.size ? `${path}?${n}` : path, { scroll: false }); } };
-  const quick = useMemo(() => p.foods.filter((f) => f.lastGrams).sort((a, b) => Number(b.favorite) - Number(a.favorite) || b.uses - a.uses).slice(0, 6), [p.foods]);
-  const add = useAction(addEntry, { success: (d) => `${prot(d.protein)} eiwit toegevoegd` }), meal = useAction(addMeal, { success: "Maaltijd toegevoegd" });
+  const q = useSearchParams(), path = usePathname(), router = useRouter(), asked = path === "/" && q.get("toevoegen") === "1", [opened, setOpened] = useState(false), [edit, setEdit] = useState<Entry | null>(null), [saving, setSaving] = useState(false);
+  const setOpen = (o: boolean) => { setOpened(o); if (!o && asked) { const n = new URLSearchParams(q); n.delete("toevoegen"); router.replace(n.size ? `${path}?${n}` : path, { scroll: false }); } };
   return (
-    <>
-      <Button variant="primary" size="lg" className="w-full" onClick={() => setOpen(true)}><Plus />Voeding toevoegen</Button>
-      {(quick.length > 0 || p.meals.length > 0) && <Section title="Snel toevoegen" className="mt-6"><div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
-        {p.meals.map((m) => <Chip key={m.id} name={m.name} sub={`${prot(m.protein)} eiwit`} disabled={meal.pending} onClick={() => meal.run({ mealId: m.id, date: p.date })} />)}
-        {quick.map((f) => <Chip key={f.id} name={f.name} sub={`${dec(f.lastGrams!, 0)} g, ${prot((f.protein * f.lastGrams!) / 100)}`} disabled={add.pending} onClick={() => add.run({ foodId: f.id, grams: f.lastGrams!, date: p.date })} />)}
-      </div></Section>}
-      <Section title="Gegeten" action={p.entries.some((e) => e.foodId) ? <Button variant="ghost" size="sm" onClick={() => setSaving(true)}>Bewaar als maaltijd</Button> : undefined}>
+    <div>
+      <Card>{p.children}<QuickFoods items={p.quick} foods={p.foods} meals={p.meals} entries={p.entries} date={p.date} other={() => setOpen(true)} /></Card>
+      <Section title="Gegeten" className="mt-5" action={p.entries.some((e) => e.foodId) ? <Button variant="ghost" size="sm" onClick={() => setSaving(true)}>Bewaar als maaltijd</Button> : undefined}>
         {p.entries.length ? <Rows>{p.entries.map((e) => <button key={e.id} type="button" onClick={() => setEdit(e)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-raised"><span className="min-w-0"><span className="block truncate font-medium">{e.name}</span><span className="text-sm text-fg-2">{[e.grams && `${dec(e.grams, 0)} g`, p.kcal && e.kcal !== null && `${int(e.kcal)} kcal`, e.origin === "photo" && "schatting"].filter(Boolean).join(", ") || "Losse invoer"}</span></span><span className="figure shrink-0">{prot(e.protein)}</span></button>)}</Rows>
-          : <p className="rounded-2xl border border-dashed border-line-strong px-5 py-8 text-center text-fg-2">Op deze dag staat nog niets.</p>}
+          : <p className="rounded-2xl border border-dashed border-line-strong px-5 py-6 text-center text-fg-2">Op deze dag staat nog niets.</p>}
       </Section>
-      <Sheet open={open} onOpenChange={setOpen} title="Voeding toevoegen"><AddFood {...p} done={() => setOpen(false)} /></Sheet>
+      <Sheet open={opened || asked} onOpenChange={setOpen} title="Voeding toevoegen"><AddFood date={p.date} foods={p.foods} kcal={p.kcal} done={() => setOpen(false)} /></Sheet>
       <Sheet open={!!edit} onOpenChange={(o) => !o && setEdit(null)} title={edit?.name ?? ""}>{edit && <EditEntry key={edit.id} e={edit} done={() => setEdit(null)} />}</Sheet>
       <Sheet open={saving} onOpenChange={setSaving} title="Bewaar als maaltijd" description="Voeg deze producten later in één tik samen toe."><SaveMeal entries={p.entries.filter((e) => e.foodId)} done={() => setSaving(false)} /></Sheet>
-    </>
+    </div>
   );
 }
-const Chip = ({ name, sub, ...x }: { name: string; sub: string } & React.ComponentProps<"button">) => <button type="button" {...x} className="flex h-14 max-w-48 shrink-0 items-center gap-2 rounded-xl border bg-card pl-3 pr-2 text-left hover:bg-raised disabled:opacity-50"><span className="min-w-0"><span className="block truncate text-sm font-medium">{name}</span><span className="block truncate text-2xs text-fg-2">{sub}</span></span><Plus className="size-4 shrink-0 text-accent-text" /></button>;
 
-function AddFood({ date, foods, kcal, done }: Props & { done: () => void }) {
+function AddFood({ date, foods, kcal, done }: Pick<Props, "date" | "foods" | "kcal"> & { done: () => void }) {
   const [tab, setTab] = useState<"zoek" | "los">("zoek"), [q, setQ] = useState(""), [pick, setPick] = useState<Food | null>(null), [create, setCreate] = useState(false);
   const list = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);

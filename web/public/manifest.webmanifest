@@ -7,7 +7,7 @@
     { "src": "./icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Voeding toevoegen", "url": "./#/voeding?toevoegen=1" },
+    { "name": "Voeding toevoegen", "url": "./#/?toevoegen=1" },
     { "name": "Activiteit toevoegen", "url": "./#/activiteiten/nieuw" }
   ]
 }

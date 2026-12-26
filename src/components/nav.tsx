@@ -12,7 +12,7 @@ import { Logo } from "./icons";
 import { Button } from "./ui";
 
 const ITEMS = [
-  { href: "/", label: "Home", icon: House }, { href: "/activiteiten", label: "Activiteiten", icon: Activity }, { href: "/voeding", label: "Voeding", icon: Utensils },
+  { href: "/", label: "Home", icon: House }, { href: "/activiteiten", label: "Activiteiten", icon: Activity },
   { href: "/analyse", label: "Analyse", icon: ChartNoAxesColumn }, { href: "/coach", label: "Coach", icon: MessageCircle },
 ];
 export type NavData = {
@@ -41,7 +41,7 @@ export function Shell({ data, children }: { data: NavData; children: React.React
           {data.active && <ActiveBar active={data.active} />}
           <div className="relative lg:hidden">
             {!data.active && <QuickActions data={data} />}
-            <nav aria-label="Hoofdmenu" className="pb-safe grid grid-cols-5 border-t bg-card">
+            <nav aria-label="Hoofdmenu" className="pb-safe grid grid-cols-4 border-t bg-card">
               {ITEMS.map(({ href, label, icon: I }) => { const on = isActive(path, href); return <Link key={href} href={href} aria-current={on ? "page" : undefined} className={cn("flex h-[60px] flex-col items-center justify-center gap-1 text-2xs font-medium text-fg-3", on && "text-fg")}><I className={cn("size-[22px]", on && "text-accent")} strokeWidth={1.75} />{label}</Link>; })}
             </nav>
           </div>
@@ -81,7 +81,7 @@ function QuickActions({ data, desktop }: { data: NavData; desktop?: boolean }) {
         ? <Button variant="primary" className="w-full"><Plus />Toevoegen</Button>
         : <button type="button" aria-label="Iets toevoegen" className="absolute -top-[68px] right-4 grid size-14 place-items-center rounded-2xl bg-accent text-accent-fg shadow-[0_6px_20px_rgb(0_0_0/0.22)] transition-transform duration-150 active:scale-[0.97]"><Plus className="size-6" /></button>}>
         <div className="-mx-2">
-          {([["Activiteit", Activity, () => go("/activiteiten/nieuw")], ["Eiwit", Utensils, () => go("/voeding?toevoegen=1")], ["Gewicht", ScaleIcon, () => { setOpen(false); setForm("weight"); }], ["Slaap en herstel", MoonStar, () => { setOpen(false); setForm("recovery"); }]] as const).map(([label, I, fn]) => <button key={label} type="button" onClick={fn} className={row}><span className="grid size-9 place-items-center rounded-lg bg-raised"><I className="size-[18px]" strokeWidth={1.75} /></span>{label}</button>)}
+          {([["Activiteit", Activity, () => go("/activiteiten/nieuw")], ["Eiwit", Utensils, () => go("/?toevoegen=1")], ["Gewicht", ScaleIcon, () => { setOpen(false); setForm("weight"); }], ["Slaap en herstel", MoonStar, () => { setOpen(false); setForm("recovery"); }]] as const).map(([label, I, fn]) => <button key={label} type="button" onClick={fn} className={row}><span className="grid size-9 place-items-center rounded-lg bg-raised"><I className="size-[18px]" strokeWidth={1.75} /></span>{label}</button>)}
         </div>
       </Sheet>
       <Sheet open={form === "weight"} onOpenChange={(o) => !o && setForm(null)} title="Gewicht vastleggen"><WeightForm today={data.today} initial={inputNum(data.weight)} done={() => setForm(null)} /></Sheet>

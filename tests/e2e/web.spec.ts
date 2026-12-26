@@ -84,11 +84,11 @@ test("tweede toestel krijgt alles, en wijzigingen aan twee kanten blijven behoud
   // Toestel twee voegt een gewicht toe en gooit een activiteit weg, toestel een voegt eiwit toe.
   await two.getByRole("button", { name: /Gewicht/ }).first().click(); await two.getByRole("dialog").getByLabel("Datum").fill(iso(3)); await two.getByRole("dialog").getByLabel("Gewicht").fill("82"); await two.getByRole("dialog").getByRole("button", { name: "Opslaan" }).click(); await expect(two.getByRole("dialog")).toHaveCount(0);
   await two.goto(`/#/activiteiten?dag=${iso(9)}`); await two.getByText("Garminloop").click(); await two.getByRole("button", { name: /verwijderen/i }).click(); await expect(two).toHaveURL(/activiteiten$/);
-  await page.goto("/#/voeding"); await page.getByRole("button", { name: "Voeding toevoegen" }).first().click(); await page.getByRole("dialog").getByText("Los eiwit", { exact: true }).click(); await page.getByRole("dialog").getByLabel("Eiwit").fill("11"); await page.getByRole("dialog").getByRole("button", { name: "Toevoegen", exact: true }).click(); await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.goto("/#/"); await page.getByRole("button", { name: "Iets anders" }).click(); await page.getByRole("dialog").getByText("Los eiwit", { exact: true }).click(); await page.getByRole("dialog").getByLabel("Eiwit").fill("11"); await page.getByRole("dialog").getByRole("button", { name: "Toevoegen", exact: true }).click(); await expect(page.getByRole("dialog")).toHaveCount(0);
   await save(two); await save(page); await save(two);
   expect(count("body_weights")).toBe(2); expect(count("meal_entries")).toBe(3);
   await page.goto(`/#/activiteiten?dag=${iso(9)}`); await expect(page.getByRole("region", { name: "Maandkalender" })).toBeVisible(); await expect(page.getByText("Garminloop")).toHaveCount(0);
-  await two.goto("/#/voeding"); await expect(two.locator("main").getByText(/^76/).first()).toBeVisible();
+  await two.goto("/#/"); await expect(two.locator("main").getByText(/^76/).first()).toBeVisible();
   const before = commits; await save(page); await save(two); expect(commits).toBe(before);
   await c2.close();
 });

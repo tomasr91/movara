@@ -16,12 +16,12 @@ test.afterAll(async () => { await page.close(); expect(errors).toEqual([]); });
 const f = flows({ page: () => page, prefix: "", inDemo: async () => expect((await (await page.request.get("/api/export")).json()).demo).toBe(true) });
 
 test("dicht zonder wachtwoord, open met wachtwoord", async () => {
-  await page.goto("/voeding"); await expect(page).toHaveURL(/login/);
+  await page.goto("/activiteiten"); await expect(page).toHaveURL(/login/);
   expect((await page.request.get("/api/export")).status()).not.toBe(200);
   await page.getByLabel("Wachtwoord").fill("verkeerd"); await page.getByRole("button", { name: "Inloggen" }).click();
   await expect(page.locator("form [role=alert]")).toBeVisible();
   await page.getByLabel("Wachtwoord").fill(PASSWORD); await page.getByRole("button", { name: "Inloggen" }).click();
-  await expect(page).toHaveURL(/\/voeding$/);
+  await expect(page).toHaveURL(/\/activiteiten$/);
 });
 
 f.basis();

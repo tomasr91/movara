@@ -35,6 +35,15 @@ export const addEntry = action(z.object({ date: day, foodId: z.uuid(), grams }),
   return e;
 }));
 
+/** Een of meer vaste porties in één tik. Geeft de ids terug, zodat het ongedaan te maken is. */
+export const addEntries = action(z.object({ date: day, items: z.array(z.object({ foodId: z.uuid(), grams })).min(1).max(50) }), async (i, ctx) => db.transaction(async (tx) => {
+  const rows = [];
+  for (const x of i.items) rows.push({ profileId: ctx.profileId, localDate: i.date, ...portion(await food(tx, ctx, x.foodId), x.grams) });
+  const made = await tx.insert(s.mealEntries).values(rows).returning({ id: s.mealEntries.id });
+  await stampGoal(tx, ctx, i.date);
+  return { ids: made.map((m) => m.id) };
+}));
+
 /** Losse invoer, bijvoorbeeld "restaurant, 40 gram eiwit" */
 export const addFreeEntries = action(z.object({
   date: day,
@@ -53,6 +62,8 @@ export const updateEntry = action(z.object({ id: z.uuid(), grams }), async (i, c
 });
 
 export const deleteEntry = action(z.object({ id: z.uuid() }), async (i, ctx) => { await db.delete(s.mealEntries).where(and(eq(s.mealEntries.id, i.id), eq(s.mealEntries.profileId, ctx.profileId))); });
+
+export const deleteEntries = action(z.object({ ids: z.array(z.uuid()).min(1).max(50) }), async (i, ctx) => { await db.delete(s.mealEntries).where(and(inArray(s.mealEntries.id, i.ids), eq(s.mealEntries.profileId, ctx.profileId))); });
 
 export const toggleFavorite = action(z.object({ foodId: z.uuid(), on: z.boolean() }), async (i, ctx) => {
   if (i.on) await db.insert(s.foodFavorites).values({ profileId: ctx.profileId, foodId: i.foodId }).onConflictDoNothing();
@@ -86,13 +97,17 @@ export const saveMeal = action(z.object({ name: z.string().trim().min(1, "Geef d
 export const addMeal = action(z.object({ mealId: z.uuid(), date: day }), async (i, ctx) => db.transaction(async (tx) => {
   const m = await tx.query.meals.findFirst({ where: and(eq(s.meals.id, i.mealId), eq(s.meals.profileId, ctx.profileId)), with: { items: { with: { food: true } } } });
   if (!m?.items.length) throw new UserError("Deze maaltijd bestaat niet meer.");
-  await tx.insert(s.mealEntries).values(m.items.map((x) => ({ profileId: ctx.profileId, localDate: i.date, ...portion(x.food, x.grams) })));
+  const made = await tx.insert(s.mealEntries).values(m.items.map((x) => ({ profileId: ctx.profileId, localDate: i.date, ...portion(x.food, x.grams) }))).returning({ id: s.mealEntries.id });
   await stampGoal(tx, ctx, i.date);
+  return { ids: made.map((x) => x.id) };
 }));
 export const deleteMeal = action(z.object({ id: z.uuid() }), async (i, ctx) => { await db.delete(s.meals).where(and(eq(s.meals.id, i.id), eq(s.meals.profileId, ctx.profileId))); });
 
-/** De vaste producten met portie die op Home met één tik toe te voegen zijn. */
-export const saveQuickFoods = action(z.object({ items: z.array(z.object({ foodId: z.uuid(), label: z.string().trim().min(1, "Geef de knop een naam.").max(24), grams })).max(MAX_QUICK_FOODS) }), async (i, ctx) => db.transaction(async (tx) => {
-  for (const x of i.items) await food(tx, ctx, x.foodId);
-  await tx.update(s.userSettings).set({ quickFoods: i.items }).where(eq(s.userSettings.profileId, ctx.profileId));
-}));
+/** Alle knoppen op Home met hun vaste portie, ook die in het uitklapmenu. */
+export const saveQuickFoods = action(z.object({ items: z.array(z.object({
+  foodId: z.uuid(), label: z.string().trim().min(1, "Geef de knop een naam.").max(80), grams, top: z.boolean().optional(), daily: z.boolean().optional(), hidden: z.boolean().optional(),
+})).max(MAX_QUICK_FOODS) }), async (i, ctx) => {
+  const known = i.items.length ? await db.select({ id: s.foods.id }).from(s.foods).where(and(inArray(s.foods.id, i.items.map((x) => x.foodId)), ownOrShared(s.foods.profileId, ctx.profileId))) : [], ids = new Set(known.map((f) => f.id));
+  if (i.items.some((x) => !ids.has(x.foodId))) throw new UserError("Dit product bestaat niet meer.");
+  await db.update(s.userSettings).set({ quickFoods: i.items }).where(eq(s.userSettings.profileId, ctx.profileId));
+});

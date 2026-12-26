@@ -38,7 +38,8 @@ async function render(loc: Loc): Promise<{ title: string; el: ReactNode }> {
     const mod = await m.load(), a: Args = { params: Promise.resolve(m.params), searchParams: Promise.resolve(Object.fromEntries(new URLSearchParams(loc.search))) };
     body = await mod.default(a); title = mod.metadata?.title ?? (await mod.generateMetadata?.(a))?.title ?? "";
   } catch (e) {
-    if (e instanceof RedirectError) { navigate(e.to, { replace: true }); return { title, el: null }; }
+    // Wie intussen al ergens anders is, wordt niet meer doorgestuurd.
+    if (e instanceof RedirectError) { if (getLoc() === loc) navigate(e.to, { replace: true }); return { title, el: null }; }
     if (!(e instanceof NotFoundError)) console.error("[pagina]", e);
     body = e instanceof NotFoundError ? <NotFound /> : <ErrorPage error={e as Error} reset={refresh} />;
   }

@@ -1,29 +1,93 @@
+import { DISH_FOODS, FOODS } from "@/db/reference/foods";
 import { stableId } from "../uuid";
 import { round } from "./strength";
 
-/** Een snelknop op Home: eigen naam, product en vaste portie. */
-export type QuickFood = { foodId: string; label: string; grams: number };
-export const MAX_QUICK_FOODS = 8;
+/**
+ * Een knop op Home: eigen naam, product en vaste portie. `top` staat altijd in beeld, de rest in het uitklapmenu.
+ * `daily` hoort bij wat je elke dag neemt. `hidden` onthoudt dat een standaardknop is geschrapt.
+ */
+export type QuickFood = { foodId: string; label: string; grams: number; top?: boolean; daily?: boolean; hidden?: boolean };
+export const MAX_QUICK_FOODS = 250;
 
 const product = (slug: string) => stableId(`product:${slug}`);
-/** Beginstand tot de gebruiker zelf kiest. */
-export const DEFAULT_QUICK_FOODS: QuickFood[] = [
-  { foodId: product("griekse-yoghurt-0"), label: "Yoghurt", grams: 150 },
-  { foodId: product("magere-kwark"), label: "Kwark", grams: 250 },
-  { foodId: product("whey-eiwitpoeder"), label: "Scoop whey", grams: 30 },
-  { foodId: product("ei"), label: "Ei", grams: 55 },
+/** Bovenaan tot de gebruiker zelf kiest. */
+const TOP: QuickFood[] = [
+  { foodId: product("griekse-yoghurt-0"), label: "Yoghurt", grams: 150, top: true },
+  { foodId: product("magere-kwark"), label: "Kwark", grams: 250, top: true },
+  { foodId: product("whey-eiwitpoeder"), label: "Scoop whey", grams: 30, top: true },
+  { foodId: product("ei"), label: "Ei", grams: 55, top: true },
 ];
 
+const MENU: [group: string, slugs: string][] = [
+  ["Maaltijden", DISH_FOODS.map((d) => d.slug).join(" ")],
+  ["Zuivel", "griekse-yoghurt-0 griekse-yoghurt magere-kwark halfvolle-kwark skyr-naturel skyr-met-smaak eiwityoghurt eiwitpudding huttenkase cottage-cheese magere-yoghurt sojayoghurt-ongezoet halfvolle-melk karnemelk"],
+  ["Shakes en repen", "whey-eiwitpoeder eiwitshake-met-melk caseinepoeder vegan-eiwitpoeder eiwitdrank chocolade-eiwitmelk eiwitreep"],
+  ["Vlees en kip", "kipfilet-gebakken kipreepjes-gebakken kipdijfilet kipschnitzel kipsate-zonder-saus kipshoarma pulled-chicken kalkoenfilet biefstuk rundergehakt-mager hamburger-rund gehaktbal varkenshaas"],
+  ["Vis", "zalm zalm-gerookt tonijn-in-water kabeljauw tilapia garnalen makreel-gerookt forel-gerookt sardines-in-blik haring mosselen-gekookt"],
+  ["Ei, kaas en beleg", "ei omelet kaas-30 kaas-48 mozzarella feta halloumi geitenkaas-zacht parmezaan kipfilet-vleeswaren achterham rosbief rookvlees pindakaas eiwitbrood eiwitwrap"],
+  ["Plantaardig", "tofu tempe vegetarische-stukjes seitan vegaburger falafel edamame kikkererwten linzen-gekookt kidneybonen zwarte-bonen linzenpasta-gekookt hummus"],
+  ["Noten en tussendoor", "ongezouten-gemengde-noten amandelen pinda-s-ongezouten cashewnoten walnoten pistachenoten pompoenpitten edamame-geroosterd hennepzaad beef-jerky biltong"],
+];
+const OWN = "Eigen producten", SEED = new Map(FOODS.map((f) => [f.slug, f]));
+const PLACE = new Map<string, { group: string; at: number }>();
+/** Het hele menu met de standaardportie van elk product. */
+const DEFAULTS: QuickFood[] = MENU.flatMap(([group, slugs]) => slugs.split(" ").map((slug) => {
+  const f = SEED.get(slug);
+  if (!f) throw new Error(`Onbekend product ${slug} in het menu`);
+  PLACE.set(product(slug), { group, at: PLACE.size });
+  return { foodId: product(slug), label: f.name, grams: f.servingG, top: false };
+}));
+const PARTS = new Map(DISH_FOODS.map((d) => [product(d.slug), d.parts]));
+
+const weight = (g: number) => `${String(round(g, 1)).replace(".", ",")} g`;
 const PLURAL: Record<string, string> = { ei: "eieren", schep: "scheppen", schaaltje: "schaaltjes", portie: "porties", stuk: "stuks", snee: "sneeën", plak: "plakken", glas: "glazen", eetlepel: "eetlepels" };
 /** "2 eieren, 110 g" als de hoeveelheid uit hele porties bestaat, anders alleen het gewicht. */
 export function portionText(grams: number, servingG: number | null, label: string | null): string {
-  const weight = `${String(round(grams, 1)).replace(".", ",")} g`, n = servingG ? grams / servingG : 0;
-  if (!label || !Number.isInteger(n) || n < 1 || (n > 1 && !PLURAL[label])) return weight;
-  return `${n} ${n === 1 ? label : PLURAL[label]}, ${weight}`;
+  const n = servingG ? grams / servingG : 0;
+  if (!label || !Number.isInteger(n) || n < 1 || (n > 1 && !PLURAL[label])) return weight(grams);
+  return `${/^\d/.test(label) ? "" : `${n} `}${n === 1 ? label : PLURAL[label]}, ${weight(grams)}`;
 }
 
-/** De snelknoppen voor Home. Producten die niet meer bestaan, vallen weg. */
+export const proteinOf = (food: { protein: number }, grams: number) => round((food.protein * grams) / 100, 1);
+
+/** Waar een samengestelde maaltijd uit bestaat, of null bij een los product. */
+export function dishParts(foodId: string): string | null {
+  return PARTS.get(foodId)?.map((p) => `${p.name.toLowerCase()} ${weight(p.grams)}`).join(", ") ?? null;
+}
+
+/**
+ * Alle knoppen: wat de gebruiker heeft bewaard, aangevuld met het standaardmenu. Producten die niet meer bestaan, vallen weg.
+ * Knoppen van voor het uitklapmenu hebben geen `top` en stonden altijd in beeld.
+ */
 export function quickFoods(saved: QuickFood[] | null, foods: { id: string }[]): QuickFood[] {
-  const known = new Set(foods.map((f) => f.id));
-  return (saved ?? DEFAULT_QUICK_FOODS).filter((q) => known.has(q.foodId));
+  const known = new Set(foods.map((f) => f.id)), mine = (saved ?? TOP).map((q) => ({ ...q, top: q.top ?? true })), has = new Set(mine.map((q) => q.foodId));
+  return [...mine, ...DEFAULTS.filter((q) => !has.has(q.foodId))].filter((q) => known.has(q.foodId));
+}
+
+export type Placed = { item: QuickFood; at: number };
+/** Verdeelt de knoppen over bovenaan en de groepen van het menu. `at` is de plek in de volledige lijst. */
+export function layoutQuickFoods(items: QuickFood[]): { top: Placed[]; groups: { name: string; items: Placed[] }[] } {
+  const shown = items.map((item, at) => ({ item, at })).filter((x) => !x.item.hidden), rest = shown.filter((x) => !x.item.top);
+  const order = (x: Placed) => PLACE.get(x.item.foodId)?.at ?? Infinity;
+  const groups = [OWN, ...MENU.map(([name]) => name)].map((name) => ({ name, items: rest.filter((x) => (PLACE.get(x.item.foodId)?.group ?? OWN) === name).sort((a, b) => (order(a) === order(b) ? a.at - b.at : order(a) - order(b))) }));
+  return { top: shown.filter((x) => x.item.top), groups: groups.filter((g) => g.items.length) };
+}
+
+/** Voegt een knop toe of vervangt hem. Een eerder geschrapte knop voor hetzelfde product komt zo terug. */
+export function putQuickFood(items: QuickFood[], at: number | null, q: QuickFood): QuickFood[] {
+  if (at !== null) return items.map((x, i) => (i === at ? q : x)).filter((x, i) => i === at || !(x.hidden && x.foodId === q.foodId));
+  // Hetzelfde product staat al in het menu: die knop wordt bijgewerkt in plaats van een tweede te maken.
+  const same = items.findIndex((x) => x.foodId === q.foodId && (x.hidden || !x.top));
+  return same < 0 ? [...items, q] : items.map((x, i) => (i === same ? q : x));
+}
+/** Schrapt een knop. Standaardknoppen blijven verborgen bewaard, anders komen ze vanzelf terug. */
+export function dropQuickFood(items: QuickFood[], at: number): QuickFood[] {
+  const id = items[at].foodId, standard = PLACE.has(id) && !items.some((x, i) => i !== at && x.foodId === id);
+  return standard ? items.map((x, i) => (i === at ? { ...x, top: false, daily: false, hidden: true } : x)) : items.filter((_, i) => i !== at);
+}
+
+/** Wat je elke dag neemt en op deze dag nog niet is vastgelegd. */
+export function dailyLeft(items: QuickFood[], eaten: { foodId: string | null }[]): QuickFood[] {
+  const had = new Set(eaten.map((e) => e.foodId));
+  return items.filter((q) => q.daily && !q.hidden && !had.has(q.foodId));
 }

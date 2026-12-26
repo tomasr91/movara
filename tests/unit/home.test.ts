@@ -1,20 +1,36 @@
 import { describe, expect, it } from "vitest";
 import { FOODS } from "@/db/reference/foods";
-import { DEFAULT_QUICK_FOODS, portionText, quickFoods } from "@/lib/domain/quick-foods";
+import { dailyLeft, dishParts, dropQuickFood, layoutQuickFoods, portionText, proteinOf, putQuickFood, quickFoods, type QuickFood } from "@/lib/domain/quick-foods";
 import { topTip } from "@/lib/domain/top-tip";
 import { stableId } from "@/lib/uuid";
 
 const foods = FOODS.map((f) => ({ ...f, id: stableId(`product:${f.slug}`) }));
 describe("snelknoppen", () => {
-  it("kent bij het begin alle vier de producten", () => {
-    expect(quickFoods(null, foods).map((q) => [q.label, foods.find((f) => f.id === q.foodId)!.name, q.grams])).toEqual([["Yoghurt", "Griekse yoghurt 0%", 150], ["Kwark", "Magere kwark", 250], ["Scoop whey", "Whey-eiwitpoeder", 30], ["Ei", "Ei", 55]]);
+  const start = quickFoods(null, foods), id = (slug: string) => stableId(`product:${slug}`), at = (list: QuickFood[], slug: string) => list.findIndex((q) => q.foodId === id(slug));
+  const shown = (list: QuickFood[]) => layoutQuickFoods(list).groups.flatMap((g) => g.items.map((x) => x.item.foodId));
+  it("zet bij het begin vier producten bovenaan en de rest in het menu", () => {
+    const { top, groups } = layoutQuickFoods(start);
+    expect(top.map(({ item: q }) => [q.label, foods.find((f) => f.id === q.foodId)!.name, q.grams])).toEqual([["Yoghurt", "Griekse yoghurt 0%", 150], ["Kwark", "Magere kwark", 250], ["Scoop whey", "Whey-eiwitpoeder", 30], ["Ei", "Ei", 55]]);
+    expect(groups[0].name).toBe("Maaltijden"); expect(shown(start).length).toBeGreaterThan(100); expect(shown(start)).not.toContain(id("ei")); expect(new Set(start.map((q) => q.foodId)).size).toBe(start.length);
   });
-  it("volgt eigen porties en laat verdwenen producten weg", () => {
-    const kwark = { ...DEFAULT_QUICK_FOODS[1], grams: 500 };
-    expect(quickFoods([kwark, { foodId: stableId("weg"), label: "Weg", grams: 10 }], foods)).toEqual([kwark]); expect(quickFoods([], foods)).toEqual([]);
+  it("houdt eerder bewaarde knoppen bovenaan en laat verdwenen producten weg", () => {
+    const list = quickFoods([{ foodId: id("magere-kwark"), label: "Kwark", grams: 500 }, { foodId: stableId("weg"), label: "Weg", grams: 10 }], foods);
+    expect(layoutQuickFoods(list).top.map((x) => [x.item.label, x.item.grams])).toEqual([["Kwark", 500]]); expect(shown(list)).toContain(id("ei"));
+  });
+  it("laat geschrapte producten weg, ook na opnieuw laden, tot je ze zelf terugzet", () => {
+    const cut = quickFoods(dropQuickFood(start, at(start, "tilapia")), foods); expect(shown(cut)).not.toContain(id("tilapia"));
+    const back = putQuickFood(cut, null, { foodId: id("tilapia"), label: "Tilapia", grams: 200, top: true }); expect(back).toHaveLength(cut.length); expect(layoutQuickFoods(back).top.at(-1)!.item.label).toBe("Tilapia");
+    const own = { foodId: "eigen", label: "Eigen", grams: 10, top: false }, mine = putQuickFood(start, null, own); expect(layoutQuickFoods(mine).groups[0]).toMatchObject({ name: "Eigen producten" }); expect(dropQuickFood(mine, mine.length - 1)).toEqual(start);
+  });
+  it("biedt alleen de dagelijkse dingen aan die op de dag nog ontbreken", () => {
+    const list = start.map((q) => (q.foodId === id("griekse-yoghurt-0") || q.foodId === id("amandelen") ? { ...q, daily: true } : q));
+    expect(dailyLeft(list, []).map((q) => q.label)).toEqual(["Yoghurt", "Amandelen"]); expect(dailyLeft(list, [{ foodId: id("amandelen") }, { foodId: null }]).map((q) => q.label)).toEqual(["Yoghurt"]); expect(dailyLeft(start, [])).toEqual([]);
+  });
+  it("rekent maaltijden uit hun onderdelen", () => {
+    const f = foods.find((x) => x.slug === "brood-met-ei")!; expect(f.servingG).toBe(180); expect(proteinOf(f, 180)).toBeCloseTo(0.7 * 11 + 1.1 * 12.5, 0); expect(dishParts(f.id)).toBe("volkorenbrood 70 g, gekookt ei 110 g"); expect(dishParts(id("ei"))).toBeNull();
   });
   it("noemt alleen hele porties bij naam", () => {
-    expect(portionText(55, 55, "ei")).toBe("1 ei, 55 g"); expect(portionText(110, 55, "ei")).toBe("2 eieren, 110 g"); expect(portionText(80, 55, "ei")).toBe("80 g"); expect(portionText(32.5, null, null)).toBe("32,5 g");
+    expect(portionText(55, 55, "ei")).toBe("1 ei, 55 g"); expect(portionText(110, 55, "ei")).toBe("2 eieren, 110 g"); expect(portionText(180, 180, "2 sneeën")).toBe("2 sneeën, 180 g"); expect(portionText(80, 55, "ei")).toBe("80 g"); expect(portionText(32.5, null, null)).toBe("32,5 g");
   });
 });
 describe("beste tip", () => {
@@ -24,6 +40,6 @@ describe("beste tip", () => {
     expect(topTip([i("neutral", 10, "x"), i("positive", 25, "goed")], has).title).toBe("goed");
   });
   it("geeft zonder inzichten de eerstvolgende stap", () => {
-    expect(topTip([], { weight: false }).href).toBe("/analyse/lichaam"); expect(topTip([], has).href).toBe("/voeding");
+    expect(topTip([], { weight: false }).href).toBe("/analyse/lichaam"); expect(topTip([], has).href).toBe("/");
   });
 });

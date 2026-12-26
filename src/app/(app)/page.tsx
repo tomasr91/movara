@@ -1,30 +1,24 @@
-import { Settings, Target } from "lucide-react";
+import { ChevronLeft, ChevronRight, Settings, Target } from "lucide-react";
 import Link from "next/link";
 import { DemoButton } from "@/components/demo-button";
+import { FoodDay } from "@/components/food-day";
 import { Mark } from "@/components/icons";
-import { ToneIcon } from "@/components/insight";
 import { MuscleWeek } from "@/components/muscle-week";
-import { QuickFoods } from "@/components/quick-foods";
-import { Card, Empty, Lane, LinkButton, More } from "@/components/ui";
+import { Card, Empty, KeyValues, Lane, LinkButton, More } from "@/components/ui";
 import { inLastDays, totals } from "@/lib/domain/activity-stats";
-import { isoWeek } from "@/lib/domain/dates";
+import { addDays, isDay, isoWeek } from "@/lib/domain/dates";
 import { muscleAttention, WEEK_DAYS } from "@/lib/domain/muscle-attention";
 import { quickFoods } from "@/lib/domain/quick-foods";
-import { topTip } from "@/lib/domain/top-tip";
-import { weekTip } from "@/lib/domain/week-tip";
-import { dateLong, duration, int } from "@/lib/format";
-import { ensureInsights } from "@/server/coach";
+import { dateLong, dateRelative, dec, duration, int } from "@/lib/format";
 import { getContext } from "@/server/context";
-import { foodLibrary } from "@/server/nutrition";
-import { coachData, latestInsights, nutritionDays } from "@/server/queries";
+import { dayEntries, foodLibrary, mealList } from "@/server/nutrition";
+import { coachData, nutritionDays } from "@/server/queries";
 
-export default async function Home() {
-  const ctx = await getContext(), { today, profileId } = ctx;
-  await ensureInsights(ctx);
-  const [d, days, foods, insights] = await Promise.all([coachData(ctx), nutritionDays(ctx), foodLibrary(profileId), latestInsights(profileId)]), acts = d.activities;
-  const proteinToday = days.find((x) => x.date === today)?.protein ?? 0, goal = ctx.protein.grams, week = totals(inLastDays(acts, today, WEEK_DAYS));
-  const quick = quickFoods(ctx.settings.quickFoods, foods), tip = topTip(insights, { weight: !!ctx.weight }, weekTip(acts, d.lifts, today));
-  const fresh = !acts.length && !ctx.weight && !days.length;
+export default async function Home({ searchParams }: { searchParams: Promise<{ dag?: string }> }) {
+  const ctx = await getContext(), { today, profileId } = ctx, q = await searchParams, date = isDay(q.dag) && q.dag <= today ? q.dag : today, href = (d: string) => (d === today ? "/" : `/?dag=${d}`);
+  const [d, days, foods, meals, entries] = await Promise.all([coachData(ctx), nutritionDays(ctx), foodLibrary(profileId), mealList(profileId), dayEntries(profileId, date)]), acts = d.activities;
+  const goal = days.find((x) => x.date === date)?.goal ?? ctx.protein.grams, sum = (k: "protein" | "kcal" | "carbs" | "fat") => entries.reduce((n, e) => n + (e[k] ?? 0), 0), protein = sum("protein");
+  const cals = ctx.settings.trackCalories, cg = ctx.settings.calorieGoal, week = totals(inLastDays(acts, today, WEEK_DAYS)), fresh = !acts.length && !ctx.weight && !days.length;
   return (
     <>
       <header className="mb-5 flex items-center justify-between">
@@ -35,18 +29,19 @@ export default async function Home() {
       {fresh && <div className="mb-6"><Empty title="Begin met je eerste gegevens" text="Leg een activiteit vast of bekijk eerst hoe Movara eruitziet met demo-gegevens." action={<div className="flex flex-wrap justify-center gap-2"><LinkButton href="/activiteiten/nieuw" variant="primary">Activiteit toevoegen</LinkButton>{!ctx.isDemo && <DemoButton />}</div>} /></div>}
 
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <FoodDay date={date} entries={entries} foods={foods} meals={meals} quick={quickFoods(ctx.settings.quickFoods, foods)} kcal={cals}>
+          <div className="-mx-2 -mt-2 mb-2 flex items-center justify-between">
+            <LinkButton href={href(addDays(date, -1))} variant="ghost" size="icon" aria-label="Vorige dag" scroll={false}><ChevronLeft /></LinkButton>
+            <h2 className="font-semibold first-letter:uppercase">{date >= addDays(today, -1) ? dateRelative(date, today) : dateLong(date)}</h2>
+            <LinkButton href={href(addDays(date, 1))} variant="ghost" size="icon" aria-label="Volgende dag" className={date >= today ? "invisible" : ""} scroll={false}><ChevronRight /></LinkButton>
+          </div>
+          <div className="mb-3 flex items-end justify-between"><p><span className="figure text-[2.5rem] leading-none" data-testid="eiwit">{int(protein)}</span><Link href="/instellingen#eiwit" className="ml-1.5 text-fg-2">van {goal} g eiwit</Link></p><p className="text-sm text-fg-2">{protein >= goal ? "Doel gehaald" : `Nog ${int(goal - protein)} g`}</p></div>
+          <Lane label="Eiwit" value={protein} target={goal} className="mb-4" />
+          {cals && <div className="mb-4 border-t pt-3"><KeyValues rows={[{ label: "Energie", value: `${int(sum("kcal"))}${cg ? ` van ${int(cg)}` : ""} kcal` }, { label: "Koolhydraten", value: `${dec(sum("carbs"), 0)} g` }, { label: "Vet", value: `${dec(sum("fat"), 0)} g` }]} />{entries.some((e) => e.kcal === null) && <p className="mt-2 text-2xs text-fg-3">Niet van alle producten zijn deze waarden bekend.</p>}</div>}
+        </FoodDay>
         <Card>
-          <div className="mb-2 flex items-baseline justify-between"><h2><Link href="/voeding" className="font-semibold">Eiwit vandaag</Link></h2><span className="figure"><span className="text-xl">{int(proteinToday)}</span><span className="text-fg-2"> van {goal} g</span></span></div>
-          <Lane label="Eiwit vandaag" value={proteinToday} target={goal} className="mb-4" />
-          <QuickFoods items={quick} foods={foods} date={today} />
-        </Card>
-        <Card className="lg:row-span-2">
           <div className="mb-3 flex items-start justify-between"><div><h2 className="font-semibold">Afgelopen 7 dagen</h2><p className="text-sm text-fg-2">{week.count ? `${week.count}× gesport, ${duration(week.seconds)}` : "Nog niet gesport"}</p></div><More href="/analyse">Meer</More></div>
           <MuscleWeek {...muscleAttention(acts, d.lifts, today, WEEK_DAYS)} />
-        </Card>
-        <Card>
-          <div className="flex items-center justify-between"><h2 className="text-sm font-medium text-fg-2">Beste tip van de coach</h2><More href="/coach">Alles</More></div>
-          <Link href={tip.href} className="mt-1 flex gap-3"><ToneIcon tone={tip.tone} /><span><span className="block text-lg font-semibold leading-snug">{tip.title}</span><span className="mt-1 block text-fg-2">{tip.why}</span><span className="mt-2 block font-medium">{tip.step}</span></span></Link>
         </Card>
       </div>
     </>
