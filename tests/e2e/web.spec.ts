@@ -64,7 +64,7 @@ test("terugknop en scrollstand", async () => {
 test("bewaren in een privé-repo, en een openbare wordt geweigerd", async () => {
   secret = false; await link(page); await expect(page.getByText(/repo is openbaar/)).toBeVisible();
   secret = true; await link(page); await expect(page.getByText("Gekoppeld", { exact: true })).toBeVisible();
-  expect(count("activities")).toBeGreaterThanOrEqual(5); expect(count("workouts")).toBe(2); expect(JSON.stringify(saved())).not.toContain(TOKEN);
+  expect(count("activities")).toBeGreaterThanOrEqual(5); expect(count("workouts")).toBe(0); expect(JSON.stringify(saved())).not.toContain(TOKEN);
 });
 
 test("Garmin uit de repo komt binnen, één keer", async () => {
@@ -107,7 +107,10 @@ test("COMMIT uit de repo wordt een training met sets, en alleen een vollediger v
   put("c2", [set(10, 42.5), set(9, 47.5)]); await save(page); await open(); await expect(page.locator("main")).toContainText("47,5");
   put("c3", []); await save(page); await open(); await expect(page.locator("main")).toContainText("47,5");
   await page.goto("/#/instellingen/integraties"); await expect(page.getByText(/0 nieuw, 0 bijgewerkt, 0 mogelijk dubbel$/)).toBeVisible();
-  expect(count("workouts")).toBe(3);
+  expect(count("workouts")).toBe(1);
+  // Zelf een set verbeteren blijft kunnen, en een nieuwe ophaalronde laat dat staan.
+  await open(); await page.getByRole("link", { name: "Sets aanpassen" }).click(); await page.getByLabel("Set 1, gewicht").first().fill("52,5"); await page.getByRole("button", { name: "Klaar" }).click(); await expect(page.locator("main")).toContainText("52,5");
+  put("c4", [set(10, 42.5), set(9, 47.5), set(8, 47.5)]); await save(page); await open(); await expect(page.locator("main")).toContainText("52,5");
 });
 
 test("voortgangsfoto en back-upbestand", async ({ browser }) => {

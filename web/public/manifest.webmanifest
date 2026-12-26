@@ -7,7 +7,6 @@
     { "src": "./icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Training", "url": "./#/training" },
     { "name": "Voeding toevoegen", "url": "./#/voeding?toevoegen=1" },
     { "name": "Activiteit toevoegen", "url": "./#/activiteiten/nieuw" }
   ]

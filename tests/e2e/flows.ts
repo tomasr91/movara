@@ -17,10 +17,10 @@ export function flows(o: { page: () => Page; prefix: string; inDemo?: () => Prom
       }
     });
 
-    async function addActivity(sport: string, date: string, duration: string, km?: string) {
+    async function addActivity(sport: string, date: string, duration: string, km?: string, time = "08:00") {
       await go("/activiteiten/nieuw");
       await page.getByLabel("Sport", { exact: true }).selectOption({ label: sport });
-      await page.getByLabel("Datum").fill(date); await page.getByLabel("Starttijd").fill("08:00"); await page.getByLabel("Duur").fill(duration);
+      await page.getByLabel("Datum").fill(date); await page.getByLabel("Starttijd").fill(time); await page.getByLabel("Duur").fill(duration);
       if (km) await page.getByLabel("Afstand").fill(km);
       await page.getByRole("button", { name: "Activiteit opslaan" }).click();
       await expect(page).toHaveURL(/activiteiten\/[0-9a-f-]{36}$/);
@@ -47,24 +47,11 @@ export function flows(o: { page: () => Page; prefix: string; inDemo?: () => Prom
       await go("/activiteiten/dashboard?periode=alles"); await expect(page.getByText("3 sportmomenten, alle gegevens")).toBeVisible();
     });
 
-    async function train(kg: string, reps: string) {
-      await go("/training"); await expect(page.locator("main")).not.toContainText(/schema/i); await page.getByRole("button", { name: "Start training" }).click(); await page.waitForURL(/sessie/);
-      await page.getByRole("button", { name: "Oefening toevoegen" }).click(); await page.getByLabel("Oefening zoeken").fill("bench press"); await sheet().getByRole("button", { name: /^Bench press/ }).first().click();
-      for (const n of [1, 2]) {
-        await page.getByLabel(`Set ${n}, gewicht`).fill(kg); await page.getByLabel(`Set ${n}, herhalingen`).fill(reps);
-        await page.getByRole("button", { name: `Set ${n} afvinken` }).click();
-      }
-      await expect(page.getByText("2 van 3 sets")).toBeVisible();
-    }
-    test("training uitvoeren, sets overleven herladen, volume en record kloppen", async () => {
-      await train("60", "10"); await expect(page.getByLabel("Rusttijd")).toBeVisible();
-      await page.waitForTimeout(1500); await page.reload(); await expect(page.getByText("2 van 3 sets")).toBeVisible();
-      await page.getByRole("button", { name: "Afronden" }).click(); await expect(sheet().getByText("1.200 kg")).toBeVisible();
-      await sheet().getByLabel("Duur").fill("45"); await page.getByRole("button", { name: "Opslaan en afronden" }).click(); await expect(page).toHaveURL(/activiteiten\//);
-      await expect(page.locator("dl")).toContainText("1.200");
-      await train("70", "8"); await page.getByRole("button", { name: "Afronden" }).click(); await sheet().getByLabel("Duur").fill("40"); await page.getByRole("button", { name: "Opslaan en afronden" }).click(); await expect(page).toHaveURL(/activiteiten\//);
-      // Epley: 70 × (1 + 8/30) = 88,7. De eerste training was de nulmeting.
-      await expect(page.getByText(/88,7/).first()).toBeVisible();
+    test("krachttraining toevoegen kan, trainen in de app niet", async () => {
+      await addActivity("Krachttraining", iso(), "45:00", undefined, "00:05"); await addActivity("Krachttraining", iso(), "40:00", undefined, "04:00");
+      for (const p of ["/", "/training"]) { await go(p); await expect(page.locator("main h1").first()).toBeVisible(); await expect(page.locator("main")).not.toContainText(/schema|start training/i); }
+      await expect(page.locator("main")).toContainText("2 trainingen");
+      await page.getByRole("button", { name: "Iets toevoegen" }).click(); await expect(sheet().getByRole("button", { name: "Activiteit" })).toBeVisible(); await expect(sheet()).not.toContainText(/start/i); await page.keyboard.press("Escape");
     });
 
     test("eiwit wordt opgeteld", async () => {
@@ -81,7 +68,7 @@ export function flows(o: { page: () => Page; prefix: string; inDemo?: () => Prom
       for (const n of ["Yoghurt", "Kwark", "Scoop whey", "Ei"]) await expect(page.getByRole("button", { name: new RegExp(`^${n} toevoegen`) })).toBeVisible();
       await expect(page.getByText("Beste tip van de coach")).toBeVisible();
       await kwark.click(); await expect(kwark).toHaveText("Kwark"); await expect(page.getByText("Kwark toegevoegd")).toBeVisible(); await expect(page.locator("main").getByText("90", { exact: true })).toBeVisible();
-      await page.getByRole("button", { name: "Ongedaan maken" }).last().click(); await expect(page.locator("main").getByText("65", { exact: true })).toBeVisible();
+      await page.locator("li").filter({ hasText: "Kwark toegevoegd" }).getByRole("button", { name: "Ongedaan maken" }).click(); await expect(page.locator("main").getByText("65", { exact: true })).toBeVisible();
       await page.getByRole("button", { name: "Aanpassen" }).click(); await sheet().getByRole("button", { name: /^Kwark/ }).click();
       await sheet().getByRole("button", { name: /Wijzigen/ }).click(); await sheet().getByLabel("Product zoeken").fill("volle kwark"); await sheet().getByRole("button", { name: /^Volle kwark/ }).click();
       await sheet().getByLabel("Standaardportie").fill("200"); await sheet().getByRole("button", { name: "Opslaan" }).click(); await expect(sheet().getByText("Volle kwark, 200 g")).toBeVisible();
@@ -89,7 +76,7 @@ export function flows(o: { page: () => Page; prefix: string; inDemo?: () => Prom
       await sheet().getByLabel("Naam").fill("Eigen skyr"); await sheet().getByLabel("Eiwit").fill("11"); await sheet().getByLabel("Portie").fill("180"); await sheet().getByRole("button", { name: "Opslaan" }).click();
       await expect(sheet().getByText("Eigen skyr").first()).toBeVisible(); await sheet().getByLabel("Naam op de knop").fill("Skyr"); await sheet().getByLabel("Standaardportie").fill("180"); await sheet().getByRole("button", { name: "Opslaan" }).click();
       await expect(sheet().getByText(/Eigen skyr, /)).toBeVisible(); await page.keyboard.press("Escape");
-// Volle kwark 7,5 en eigen skyr 11 per 100 gram, boven op 65.
+      // Volle kwark 7,5 en eigen skyr 11 per 100 gram, boven op 65.
       await page.reload();
       for (const [name, total] of [["Kwark", "80"], ["Skyr", "85"]]) {
         await page.getByRole("button", { name: `${name} toevoegen` }).click(); await expect(page.locator("main").getByText(total, { exact: true })).toBeVisible();

@@ -11,14 +11,6 @@ import { sourceId } from "../context";
 import { exerciseLibrary, ownOrShared } from "../queries";
 import { rebuildRecords } from "../records";
 
-/** Start een lege training. Oefeningen kies je onderweg. */
-export const startWorkout = action(z.object({}), async (_, ctx) => {
-  const [busy] = await db.select({ id: s.workouts.id }).from(s.workouts).where(and(eq(s.workouts.profileId, ctx.profileId), eq(s.workouts.status, "active")));
-  if (busy) return { id: busy.id, resumed: true };
-  const [w] = await db.insert(s.workouts).values({ profileId: ctx.profileId, name: "Krachttraining", startedAt: new Date() }).returning({ id: s.workouts.id });
-  return { id: w.id, resumed: false };
-});
-
 const SessionInput = z.object({
   id: z.uuid(), client: z.string().max(64), revision: z.number().int().min(0), notes: z.string().max(2000), paused: z.boolean(), pausedSeconds: z.number().int().min(0).max(172_800),
   exercises: z.array(z.object({

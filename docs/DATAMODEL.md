@@ -67,3 +67,5 @@ Alle tabellen hebben row level security aan, zonder policies. De Data API van Su
 `user_settings.quick_foods` bewaart de snelknoppen op Home als lijst van product, naam en gram. Leeg betekent de beginstand uit `src/lib/domain/quick-foods.ts`.
 
 Trainingsschema's zijn sinds 26 december 2026 uit de app gehaald, misschien voor later. De tabellen `workout_plans` en `workout_plan_exercises` en de gegevens erin blijven staan. De schermen en acties staan nog in commit 3c2c630.
+
+Een training starten kan sinds dezelfde dag ook niet meer in de app; sets komen uit COMMIT. `finishWorkout` en de actieve stand van het sessiescherm blijven alleen om een training die nog openstond af te ronden.

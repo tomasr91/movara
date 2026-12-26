@@ -1,12 +1,11 @@
 "use client";
-import { Activity, ChartNoAxesColumn, House, MessageCircle, MoonStar, Play, Plus, Scale as ScaleIcon, Settings, Target, Timer, Utensils } from "lucide-react";
+import { Activity, ChartNoAxesColumn, House, MessageCircle, MoonStar, Plus, Scale as ScaleIcon, Settings, Target, Timer, Utensils } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
 import { clock, inputNum } from "@/lib/format";
-import { startWorkout } from "@/server/actions/training";
-import { Sheet, useAction } from "./client";
+import { Sheet } from "./client";
 import { DemoBar } from "./demo-bar";
 import { RecoveryForm, WeightForm } from "./forms/body-forms";
 import { Logo } from "./icons";
@@ -70,23 +69,17 @@ function ActiveBar({ active }: { active: NonNullable<NavData["active"]> }) {
   );
 }
 
-/** Prominente actieknop: training starten staat altijd bovenaan. */
+/** Prominente actieknop om iets vast te leggen. */
 function QuickActions({ data, desktop }: { data: NavData; desktop?: boolean }) {
   const [open, setOpen] = useState(false), [form, setForm] = useState<"weight" | "recovery" | null>(null), router = useRouter();
-  const start = useAction(startWorkout, { done: (d) => { setOpen(false); router.push(`/training/sessie/${d.id}`); } });
   const go = (href: string) => { setOpen(false); router.push(href); };
   if (desktop && data.active) return null;
   const row = "flex min-h-12 w-full items-center gap-3 rounded-[10px] px-2 text-left font-medium hover:bg-raised disabled:opacity-50";
   return (
     <>
-      <Sheet open={open} onOpenChange={setOpen} title="Wat ga je doen?" trigger={desktop
-        ? <Button variant="primary" className="w-full"><Plus />Start of voeg toe</Button>
-        : <button type="button" aria-label="Training starten of iets toevoegen" className="absolute -top-[68px] right-4 grid size-14 place-items-center rounded-2xl bg-accent text-accent-fg shadow-[0_6px_20px_rgb(0_0_0/0.22)] transition-transform duration-150 active:scale-[0.97]"><Plus className="size-6" /></button>}>
-        <h3 className="mb-1 text-sm font-medium text-fg-2">Training starten</h3>
-        <div className="-mx-2">
-          <button type="button" disabled={start.pending} onClick={() => start.run({})} className={row}><span className="grid size-9 place-items-center rounded-lg bg-raised"><Play className="size-4" /></span>Krachttraining</button>
-        </div>
-        <h3 className="mb-1 mt-4 text-sm font-medium text-fg-2">Vastleggen</h3>
+      <Sheet open={open} onOpenChange={setOpen} title="Toevoegen" trigger={desktop
+        ? <Button variant="primary" className="w-full"><Plus />Toevoegen</Button>
+        : <button type="button" aria-label="Iets toevoegen" className="absolute -top-[68px] right-4 grid size-14 place-items-center rounded-2xl bg-accent text-accent-fg shadow-[0_6px_20px_rgb(0_0_0/0.22)] transition-transform duration-150 active:scale-[0.97]"><Plus className="size-6" /></button>}>
         <div className="-mx-2">
           {([["Activiteit", Activity, () => go("/activiteiten/nieuw")], ["Eiwit", Utensils, () => go("/voeding?toevoegen=1")], ["Gewicht", ScaleIcon, () => { setOpen(false); setForm("weight"); }], ["Slaap en herstel", MoonStar, () => { setOpen(false); setForm("recovery"); }]] as const).map(([label, I, fn]) => <button key={label} type="button" onClick={fn} className={row}><span className="grid size-9 place-items-center rounded-lg bg-raised"><I className="size-[18px]" strokeWidth={1.75} /></span>{label}</button>)}
         </div>

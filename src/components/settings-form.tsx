@@ -27,7 +27,6 @@ export function SettingsForm({ initial, weight, perKgDefault, aiMissing }: { ini
         {v.trackCalories && num("calorieGoal", "Caloriedoel, optioneel", "kcal")}
       </Card></Section></div>
       <Section title="Training"><Card className="space-y-4">
-        {num("defaultRestSeconds", "Rusttijd tussen sets", "sec", "0 zet de timer uit.")}
         <div className="grid grid-cols-2 gap-3">{num("walkMinMinutes", "Wandeling telt vanaf", "min")}{num("walkMinKm", "of vanaf", "km", "0 telt alles mee")}</div>
         {num("longWalkKm", "Lange wandeling vanaf", "km", "Een geïmporteerde wandeling vanaf deze afstand wordt als lange wandeling opgeslagen.")}
         <p className="text-sm text-fg-2">Kortere wandelingen worden bewaard als dagelijkse beweging en tellen niet als sportmoment. Bestaande wandelingen worden bij een wijziging opnieuw beoordeeld.</p>
