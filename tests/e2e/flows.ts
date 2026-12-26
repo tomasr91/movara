@@ -128,6 +128,15 @@ export function flows(o: { page: () => Page; prefix: string; inDemo?: () => Prom
       await go("/"); await page.getByRole("button", { name: "van 180 g eiwit" }).click(); await sheet().getByLabel("Gewicht").fill("80,5"); await sheet().getByRole("button", { name: "Opslaan" }).click(); await expect(page.getByRole("button", { name: "van 160 g eiwit" })).toBeVisible();
     });
 
+    test("een venster blijft boven het toetsenbord", async () => {
+      await page.setViewportSize({ width: 412, height: 840 }); await go("/lichaam"); await page.getByRole("button", { name: /Gewicht/ }).first().click();
+      const save = sheet().getByRole("button", { name: "Opslaan" }), bottom = async () => { const b = (await save.boundingBox())!; return b.y + b.height; };
+      // Een echt toetsenbord is er in de test niet: alleen het zichtbare deel wordt kleiner, net als op Android.
+      const keyboard = (h: number) => page.evaluate((h) => { const v = window.visualViewport!; Object.defineProperty(v, "height", { configurable: true, get: () => window.innerHeight - h }); v.dispatchEvent(new Event("resize")); }, h);
+      expect(await bottom()).toBeGreaterThan(700); await keyboard(390); await expect.poll(bottom).toBeLessThan(450); expect((await sheet().boundingBox())!.y).toBeGreaterThanOrEqual(0);
+      await keyboard(0); await expect.poll(bottom).toBeGreaterThan(700); await page.keyboard.press("Escape"); await expect(sheet()).toHaveCount(0);
+    });
+
     test("grafieken komen uit de database, met vergelijking", async () => {
       // Op Home staan de cijfers alleen in beeld zolang je een spier ingedrukt houdt.
       await go("/"); const figure = page.getByRole("img", { name: /^Aandacht per spiergroep/ }), tip = page.getByRole("tooltip"); await expect(figure).toBeVisible(); await expect(tip).toHaveCount(0);
