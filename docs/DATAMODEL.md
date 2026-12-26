@@ -69,3 +69,5 @@ Alle tabellen hebben row level security aan, zonder policies. De Data API van Su
 Trainingsschema's zijn sinds 26 december 2026 uit de app gehaald, misschien voor later. De tabellen `workout_plans` en `workout_plan_exercises` en de gegevens erin blijven staan. De schermen en acties staan nog in commit 3c2c630.
 
 Een training starten kan sinds dezelfde dag ook niet meer in de app; sets komen uit COMMIT. `finishWorkout` en de actieve stand van het sessiescherm blijven alleen om een training die nog openstond af te ronden.
+
+Analyse bestaat sinds 26 december 2026 uit Overzicht (spierfiguur met aandacht per spiergroep, `src/lib/domain/muscle-attention.ts`) en Lichaam. De pagina's Kracht, Spiergroepen, Hardlopen, Herstel en Weekrapport staan nog in commit f28ac08.

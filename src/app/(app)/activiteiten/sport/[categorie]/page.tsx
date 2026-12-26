@@ -16,8 +16,7 @@ export default async function SportPage({ params, searchParams }: { params: Prom
   const c = (await params).categorie as Category;
   if (!CATEGORIES.includes(c)) notFound();
   const ctx = await getContext(), { today } = ctx, all = (await sportActivities(ctx.profileId)).filter((a) => a.category === c), period = parsePeriod((await searchParams).periode), color = `var(--c-${c})`;
-  const deep = c === "run" ? "/analyse/hardlopen" : c === "strength" ? "/analyse/kracht" : null;
-  const head = <PageHeader title={CATEGORY_LABEL[c]} back={{ href: "/activiteiten/dashboard", label: "Sportdashboard" }} actions={deep ? <LinkButton href={deep}>Analyse</LinkButton> : undefined} />;
+  const head = <PageHeader title={CATEGORY_LABEL[c]} back={{ href: "/activiteiten/dashboard", label: "Sportdashboard" }} />;
   if (!all.length) return <>{head}<Empty title="Nog niets vastgelegd" text={`Zodra je ${CATEGORY_LABEL[c].toLowerCase()} toevoegt, zie je hier je ontwikkeling.`} action={<LinkButton href="/activiteiten/nieuw" variant="primary">Toevoegen</LinkButton>} /></>;
   const bs = buckets(period, today, all.at(-1)!.date), rows = all.filter((a) => a.date >= bs[0].start), m = totals(inMonth(all, today)), y = totals(inYear(all, today)), dist = all.some((a) => a.distanceM), longest = all.reduce((b, a) => ((dist ? (a.distanceM ?? 0) > (b.distanceM ?? 0) : a.durationS > b.durationS) ? a : b));
   const bars = (metric: "count" | "hours" | "km", title: string) => { const s = series(rows, bs, metric).map((p) => ({ key: p.key, label: p.label, long: p.long, value: p.total })); return <ChartCard title={title} sub={PERIOD_DESCRIPTION[period]} table={{ head: ["Periode", title], rows: s.map((p) => [p.long, dec(p.value)]) }}><SimpleBars data={s} unit={metric as Unit} color={color} /></ChartCard>; };

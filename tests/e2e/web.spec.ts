@@ -111,6 +111,7 @@ test("COMMIT uit de repo wordt een training met sets, en alleen een vollediger v
   // Zelf een set verbeteren blijft kunnen, en een nieuwe ophaalronde laat dat staan.
   await open(); await page.getByRole("link", { name: "Sets aanpassen" }).click(); await page.getByLabel("Set 1, gewicht").first().fill("52,5"); await page.getByRole("button", { name: "Klaar" }).click(); await expect(page.locator("main")).toContainText("52,5");
   put("c4", [set(10, 42.5), set(9, 47.5), set(8, 47.5)]); await save(page); await open(); await expect(page.locator("main")).toContainText("52,5");
+  await page.goto("/#/analyse"); await page.getByRole("radio", { name: "Kracht" }).click(); await expect(page.getByRole("listitem").filter({ hasText: "Borst" })).toContainText("2 sets");
 });
 
 test("voortgangsfoto en back-upbestand", async ({ browser }) => {

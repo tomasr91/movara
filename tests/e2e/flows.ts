@@ -11,7 +11,7 @@ export function flows(o: { page: () => Page; prefix: string; inDemo?: () => Prom
   const basis = () => {
     test("lege app toont een begin, geen cijfers", async () => {
       await go("/"); await expect(page.getByText("Begin met je eerste gegevens")).toBeVisible();
-      for (const p of ["/activiteiten", "/activiteiten/dashboard", "/activiteiten/kalender", "/training", "/training/oefeningen", "/voeding/maaltijden", "/voeding/historie", "/analyse", "/analyse/kracht", "/analyse/spiergroepen", "/analyse/hardlopen", "/analyse/lichaam", "/analyse/herstel", "/analyse/week", "/coach", "/coach/chat?vraag=x", "/coach/adviezen", "/doelen", "/instellingen", "/instellingen/integraties", "/instellingen/gegevens"]) {
+      for (const p of ["/activiteiten", "/activiteiten/dashboard", "/activiteiten/kalender", "/training", "/training/oefeningen", "/voeding/maaltijden", "/voeding/historie", "/analyse", "/analyse/lichaam", "/coach", "/coach/chat?vraag=x", "/coach/adviezen", "/doelen", "/instellingen", "/instellingen/integraties", "/instellingen/gegevens"]) {
         await go(p); await expect(page.locator("main h1").first()).toBeVisible(); await expect(page.getByText(/^(Niet gevonden|Deze pagina laadt niet)$/), p).toHaveCount(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${p} loopt buiten beeld`).toBeLessThanOrEqual(0);
       }
@@ -95,7 +95,10 @@ export function flows(o: { page: () => Page; prefix: string; inDemo?: () => Prom
 
     test("grafieken komen uit de database, met vergelijking", async () => {
       await go("/activiteiten/dashboard"); await expect(page.locator(".recharts-surface").first()).toBeVisible();
-      await go("/analyse/week"); await expect(page.locator("main")).toContainText(/hardlo|km/i);
+      await go("/analyse"); await expect(page.getByRole("img", { name: /^Aandacht per spiergroep/ })).toBeVisible(); await expect(page.getByRole("navigation", { name: "Onderdelen" }).getByRole("link")).toHaveText(["Overzicht", "Lichaam"]);
+      // 30 minuten hardlopen vandaag en 90 minuten fietsen gisteren: 30 × 1 + 90 × 1 voor de quadriceps.
+      await expect(page.getByRole("listitem").filter({ hasText: "Quadriceps" })).toContainText("2:00 u");
+      await page.getByRole("radio", { name: "Kracht" }).click(); await expect(page.getByText("2 krachttrainingen zonder sets tellen niet mee.")).toBeVisible();
     });
 
     test("doel toevoegen en verwijderen", async () => {

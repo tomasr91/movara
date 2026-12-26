@@ -44,7 +44,7 @@ export default async function Home() {
             <Link href={tip.href} className="mt-1 flex gap-3"><ToneIcon tone={tip.tone} /><span><span className="block text-lg font-semibold leading-snug">{tip.title}</span><span className="mt-1 block text-fg-2">{tip.why}</span><span className="mt-2 block font-medium">{tip.step}</span></span></Link>
           </Card>
           <Card>
-            <div className="flex items-center justify-between"><h2 className="text-sm font-medium text-fg-2">Deze week</h2><More href="/analyse/week">Weekrapport</More></div>
+            <div className="flex items-center justify-between"><h2 className="text-sm font-medium text-fg-2">Deze week</h2><More href="/activiteiten/dashboard">Meer</More></div>
             <p className="display text-[1.375rem] leading-tight">{week.count ? `${week.count}× gesport` : "Nog niet gesport"}</p>
             {week.count > 0 && <p className="text-fg-2">{duration(week.seconds)}</p>}
           </Card>

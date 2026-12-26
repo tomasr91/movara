@@ -1,0 +1,51 @@
+import { addDays } from "./dates";
+import { muscleStats } from "./strength";
+import { MUSCLE_IDS, type ActivityRow, type LiftSession, type MuscleId } from "./types";
+
+type Share = Partial<Record<MuscleId, number>>;
+/**
+ * Hoe zwaar een spiergroep meedoet per minuut, van 0 tot 1. Ruwe schatting op basis van welke spieren het meeste werk
+ * doen, bedoeld om te vergelijken en niet om te meten.
+ */
+const BY_CATEGORY: Partial<Record<ActivityRow["category"], Share>> = {
+  run: { calves: 1, quads: 1, hamstrings: 0.75, glutes: 0.75, abs: 0.25 },
+  walk: { calves: 0.5, glutes: 0.5, quads: 0.4, hamstrings: 0.4 },
+  ride: { quads: 1, glutes: 0.75, hamstrings: 0.5, calves: 0.5 },
+  swim: { back: 1, shoulders: 1, chest: 0.5, triceps: 0.5, abs: 0.5, biceps: 0.25, quads: 0.25, glutes: 0.25 },
+};
+/** Bij "Overig" zegt het icoon om wat voor sport het gaat. Een groepsles of onbekende sport is niet toe te wijzen. */
+const BY_ICON: Record<string, Share> = {
+  ball: { quads: 1, hamstrings: 0.75, calves: 0.75, glutes: 0.75, abs: 0.25 },
+  racket: { quads: 0.75, calves: 0.75, shoulders: 0.75, glutes: 0.5, hamstrings: 0.5, abs: 0.5, back: 0.25, biceps: 0.25, triceps: 0.25 },
+  yoga: { abs: 0.5, back: 0.5, shoulders: 0.25, glutes: 0.25, hamstrings: 0.25 },
+};
+export const ATTENTION_DAYS = 28;
+
+export type Attention = {
+  /** Aantal activiteiten dat meetelt, en dat niet aan spieren toe te wijzen is. */
+  counted: number; skipped: number;
+  /** Kracht: sets. Cardio: seconden. Van meeste naar minste aandacht; `level` is de verhouding tot de meeste, van 0 tot 1. */
+  muscles: { id: MuscleId; value: number; level: number }[];
+};
+function rank(counted: number, skipped: number, value: Record<MuscleId, number>): Attention {
+  const max = Math.max(...MUSCLE_IDS.map((m) => value[m]));
+  return { counted, skipped, muscles: MUSCLE_IDS.map((id) => ({ id, value: value[id], level: max ? value[id] / max : 0 })).sort((a, b) => b.value - a.value) };
+}
+
+/** Hoeveel aandacht elke spiergroep kreeg in de laatste vier weken, vandaag meegerekend. */
+export function muscleAttention(activities: ActivityRow[], lifts: LiftSession[], today: string): { cardio: Attention; strength: Attention } {
+  const recent = (d: string) => d > addDays(today, -ATTENTION_DAYS) && d <= today, acts = activities.filter((a) => recent(a.date));
+  const seconds = Object.fromEntries(MUSCLE_IDS.map((m) => [m, 0])) as Record<MuscleId, number>, cardio = acts.filter((a) => a.category !== "strength");
+  let counted = 0;
+  for (const a of cardio) {
+    const share = BY_CATEGORY[a.category] ?? BY_ICON[a.icon];
+    if (!share) continue;
+    counted++;
+    for (const m of MUSCLE_IDS) seconds[m] += a.durationS * (share[m] ?? 0);
+  }
+  const l = lifts.filter((x) => recent(x.date)), stats = muscleStats(l), withSets = new Set(l.map((x) => x.activityId));
+  return {
+    cardio: rank(counted, cardio.length - counted, seconds),
+    strength: rank(withSets.size, acts.filter((a) => a.category === "strength" && !withSets.has(a.id)).length, Object.fromEntries(MUSCLE_IDS.map((m) => [m, stats[m].sets])) as Record<MuscleId, number>),
+  };
+}
