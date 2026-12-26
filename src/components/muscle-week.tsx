@@ -2,13 +2,12 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import type { Attention } from "@/lib/domain/muscle-attention";
 import { MUSCLE_LABEL, type MuscleId } from "@/lib/domain/types";
+import { cn } from "@/lib/cn";
 import { BodyMap } from "./body-map";
-import { Choice } from "./client";
 import { amount, skippedText, type Tab } from "./muscle-attention";
 
 type View = Tab | "both";
 const TABS = [{ value: "cardio", label: "Cardio" }, { value: "strength", label: "Kracht" }] as const;
-const VIEWS: { value: View; label: string }[] = [{ value: "both", label: "Samen" }, ...TABS];
 const EMPTY = { both: "Nog niets in deze dagen.", cardio: "Nog geen cardio in deze dagen.", strength: "Nog geen sets in deze dagen. Die komen binnen via COMMIT." };
 /** De spier onder de vinger, of anders de dichtstbijzijnde: sommige vlakken zijn smaller dan een vingertop. */
 function muscleAt(x: number, y: number): MuscleId | null {
@@ -19,7 +18,7 @@ function muscleAt(x: number, y: number): MuscleId | null {
   return null;
 }
 
-/** Rustig spierfiguur voor Home: cardio en kracht samen, of één van beide. De cijfers staan alleen in beeld zolang je een spier ingedrukt houdt, of met de muis aanwijst. */
+/** Rustig spierfiguur voor Home: cardio en kracht samen, of één van beide als je die knop indrukt. De cijfers staan alleen in beeld zolang je een spier ingedrukt houdt, of met de muis aanwijst. */
 export function MuscleWeek(p: Record<View, Attention>) {
   const [tab, setTab] = useState<View>("both"), [tip, setTip] = useState<{ id: MuscleId; x: number; y: number } | null>(null);
   const box = useRef<HTMLDivElement>(null), timer = useRef<number | undefined>(undefined), d = p[tab];
@@ -42,7 +41,7 @@ export function MuscleWeek(p: Record<View, Attention>) {
           <div className="space-y-1.5 text-sm">{TABS.map((t) => { const m = row(t.value, tip.id); return <div key={t.value} className="grid grid-cols-[3.25rem_1fr_3.75rem] items-center gap-2"><span className="text-fg-2">{t.label}</span><span aria-hidden className="h-2 overflow-hidden rounded-[4px] bg-track"><span className="block h-full rounded-[4px] bg-accent" style={{ width: `${m.level * 100}%` }} /></span><span className="figure text-right">{amount(t.value, m.value)}</span></div>; })}</div>
         </div>}
       </div>
-      <Choice label="Soort training" className="mt-4" value={tab} onChange={setTab} options={VIEWS} />
+      <div role="group" aria-label="Alleen tonen" className="mt-4 grid grid-cols-2 gap-2">{TABS.map((t) => <button key={t.value} type="button" aria-pressed={tab === t.value} onClick={() => setTab(tab === t.value ? "both" : t.value)} className={cn("h-10 rounded-[10px] border border-line-strong text-sm font-medium text-fg-2 transition-colors duration-150 hover:bg-raised", tab === t.value && "border-fg bg-fg text-card hover:bg-fg")}>{t.label}</button>)}</div>
       <p className="mt-2 text-center text-2xs text-fg-3">{d.counted ? "Houd een spier ingedrukt voor de cijfers." : EMPTY[tab]}{TABS.filter((t) => (tab === "both" || tab === t.value) && p[t.value].skipped).map((t) => ` ${skippedText(t.value, p[t.value].skipped)}`)}</p>
       {d.counted > 0 && <ul className="sr-only">{d.muscles.map((m) => <li key={m.id}>{MUSCLE_LABEL[m.id]}: {TABS.filter((t) => (tab === "both" || tab === t.value) && row(t.value, m.id).value).map((t) => `${amount(t.value, row(t.value, m.id).value)} ${t.label.toLowerCase()}`).join(", ") || "niets"}</li>)}</ul>}
     </div>
