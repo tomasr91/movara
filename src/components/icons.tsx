@@ -36,6 +36,8 @@ function Racket({ className, strokeWidth = 1.75 }: { className?: string; strokeW
 const ICONS: Record<string, LucideIcon | typeof Runner> = {
   strength: Dumbbell, home: House, run: Runner, mountain: Mountain, walk: Footprints, hike: Backpack, bike: Bike, swim: Waves, ball: Volleyball, racket: Racket, yoga: Flower2, group: Users, activity: Activity,
 };
+/** Cardio en kracht als twee kleuren, gelijk in kalender en grafiek. */
+export const mixVar = (k: "cardio" | "strength") => (k === "strength" ? "var(--c-strength)" : "var(--c-run)");
 export const catVar = (c: Category) => `var(--c-${c})`;
 
 export function SportIcon({ icon, category, className }: { icon: string; category: Category; className?: string }) {

@@ -11,7 +11,7 @@ export function flows(o: { page: () => Page; prefix: string; inDemo?: () => Prom
   const basis = () => {
     test("lege app toont een begin, geen cijfers", async () => {
       await go("/"); await expect(page.getByText("Begin met je eerste gegevens")).toBeVisible();
-      for (const p of ["/activiteiten", "/activiteiten/dashboard", "/activiteiten/kalender", "/training", "/training/oefeningen", "/voeding/maaltijden", "/voeding/historie", "/analyse", "/analyse/lichaam", "/coach", "/coach/chat?vraag=x", "/coach/adviezen", "/doelen", "/instellingen", "/instellingen/integraties", "/instellingen/gegevens"]) {
+      for (const p of ["/activiteiten", "/voeding/maaltijden", "/voeding/historie", "/analyse", "/analyse/lichaam", "/coach", "/coach/chat?vraag=x", "/coach/adviezen", "/doelen", "/instellingen", "/instellingen/integraties", "/instellingen/gegevens"]) {
         await go(p); await expect(page.locator("main h1").first()).toBeVisible(); await expect(page.getByText(/^(Niet gevonden|Deze pagina laadt niet)$/), p).toHaveCount(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${p} loopt buiten beeld`).toBeLessThanOrEqual(0);
       }
@@ -38,19 +38,19 @@ export function flows(o: { page: () => Page; prefix: string; inDemo?: () => Prom
       await addActivity("Hardlopen", iso(), "30:00", "6"); await addActivity("Hardlopen", iso(400), "35:00", "6"); await addActivity("Fietsen", iso(1), "1:30:00", "40");
     });
 
-    test("filters op sport en periode", async () => {
-      await go("/activiteiten"); const rows = page.locator('main a[href*="/activiteiten/"][href*="-"]');
-      await expect(rows).toHaveCount(3);
-      await page.getByLabel("Sport", { exact: true }).selectOption("run"); await expect(rows).toHaveCount(2);
-      await go(`/activiteiten?van=${iso(30)}`); await expect(rows).toHaveCount(2);
-      await go(`/activiteiten?van=${iso(30)}&sport=ride`); await expect(rows).toHaveCount(1);
-      await go("/activiteiten/dashboard?periode=alles"); await expect(page.getByText("3 sportmomenten, alle gegevens")).toBeVisible();
+    test("kalender opent een dag, met gemiddelde en trend eronder", async () => {
+      await go("/activiteiten"); const rows = page.locator('main a[href*="/activiteiten/"][href*="-"]:not([href*="nieuw"])');
+      await expect(rows).toHaveCount(1); await expect(page.getByRole("navigation", { name: "Onderdelen" })).toHaveCount(0);
+      await go(`/activiteiten?dag=${iso(400)}`); await expect(rows).toHaveCount(1); await page.getByRole("link", { name: "Vorige maand" }).click(); await expect(rows).toHaveCount(0);
+      await go(`/activiteiten?dag=${iso(1)}`); await expect(rows).toHaveCount(1); await expect(rows).toContainText("Fietsen"); await rows.click(); await page.getByRole("link", { name: "Activiteiten", exact: true }).first().click(); 
+      await go("/activiteiten"); await expect(page.locator("dt").getByText(/maand$/)).toHaveText(["Deze maand", "Vorige maand"]); await expect(page.locator(".recharts-surface").first()).toBeVisible();
+      await page.getByRole("button", { name: "Toon als tabel" }).click(); await expect(page.getByRole("row")).toHaveCount(7);
     });
 
     test("krachttraining toevoegen kan, trainen in de app niet", async () => {
       await addActivity("Krachttraining", iso(), "45:00", undefined, "00:05"); await addActivity("Krachttraining", iso(), "40:00", undefined, "04:00");
-      for (const p of ["/", "/training"]) { await go(p); await expect(page.locator("main h1").first()).toBeVisible(); await expect(page.locator("main")).not.toContainText(/schema|start training/i); }
-      await expect(page.locator("main")).toContainText("2 trainingen");
+      for (const p of ["/", "/activiteiten"]) { await go(p); await expect(page.locator("main h1").first()).toBeVisible(); await expect(page.locator("main")).not.toContainText(/schema|start training/i); }
+      await expect(page.locator('main a[href*="/activiteiten/"][href*="-"]:not([href*="nieuw"])')).toHaveCount(3);
       await page.getByRole("button", { name: "Iets toevoegen" }).click(); await expect(sheet().getByRole("button", { name: "Activiteit" })).toBeVisible(); await expect(sheet()).not.toContainText(/start/i); await page.keyboard.press("Escape");
     });
 
@@ -94,7 +94,6 @@ export function flows(o: { page: () => Page; prefix: string; inDemo?: () => Prom
     });
 
     test("grafieken komen uit de database, met vergelijking", async () => {
-      await go("/activiteiten/dashboard"); await expect(page.locator(".recharts-surface").first()).toBeVisible();
       // Op Home staan de cijfers alleen in beeld zolang je een spier ingedrukt houdt.
       await go("/"); const figure = page.getByRole("img", { name: /^Aandacht per spiergroep/ }), tip = page.getByRole("tooltip"); await expect(figure).toBeVisible(); await expect(tip).toHaveCount(0);
       const thigh = (await figure.locator('[data-muscle="quads"]').first().boundingBox())!, at = { clientX: thigh.x + thigh.width / 2, clientY: thigh.y + thigh.height / 2, pointerType: "touch", pointerId: 1, isPrimary: true, bubbles: true };
@@ -131,7 +130,7 @@ export function flows(o: { page: () => Page; prefix: string; inDemo?: () => Prom
       await go("/coach/adviezen"); await expect(page.getByText("Loopt nu")).toBeVisible(); await page.getByRole("button", { name: "Stoppen" }).first().click(); await expect(page.getByText("Loopt nu")).toHaveCount(0);
       await o.inDemo?.();
       await go("/instellingen/gegevens"); await page.getByRole("main").getByRole("button", { name: "Naar mijn gegevens" }).click(); await expect(page.getByText("Demo-gegevens.")).toHaveCount(0);
-      await go("/activiteiten?sport=ride"); await expect(page.locator('main a[href*="/activiteiten/"][href*="-"]')).toHaveCount(1);
+      await go(`/activiteiten?dag=${iso(1)}`); await expect(page.locator('main a[href*="/activiteiten/"][href*="-"]:not([href*="nieuw"])')).toHaveCount(1);
     });
 
     test("wissen vraagt bevestiging en laat een lege app achter", async () => {

@@ -1,8 +1,7 @@
-import { addDays, addMonths, daysInMonth, diffDays, findBucket, monthStart, weekStart, type Bucket } from "./dates";
+import { addDays, addMonths, diffDays, monthStart, weekStart } from "./dates";
 import { CATEGORIES, type ActivityRow, type Category, type PaceUnit } from "./types";
 
 const between = (rows: ActivityRow[], a: string, b: string) => rows.filter((r) => r.date >= a && r.date <= b);
-const zero = () => Object.fromEntries(CATEGORIES.map((c) => [c, 0])) as Record<Category, number>;
 
 export type Totals = {
   count: number; seconds: number; meters: number; days: number; volumeKg: number;
@@ -33,59 +32,20 @@ export function averagePerWeek(rows: ActivityRow[], from: string, today: string)
   return rows.filter((r) => r.date >= start && r.date <= today).length / weeks;
 }
 
-export type SeriesPoint = { key: string; label: string; long: string; total: number } & Record<Category, number>;
-export type SeriesMetric = "count" | "hours" | "km";
-
-export function series(rows: ActivityRow[], bs: Bucket[], metric: SeriesMetric): SeriesPoint[] {
-  const points = new Map(bs.map((b) => [b.key, { key: b.key, label: b.label, long: b.long, total: 0, ...zero() } as SeriesPoint]));
-  for (const r of rows) {
-    const b = findBucket(bs, r.date);
-    if (!b) continue;
-    const v = metric === "count" ? 1 : metric === "hours" ? r.durationS / 3600 : (r.distanceM ?? 0) / 1000;
-    const p = points.get(b.key)!;
-    p[r.category] += v; p.total += v;
-  }
-  return [...points.values()].map((p) => {
-    for (const c of CATEGORIES) p[c] = Math.round(p[c] * 100) / 100;
-    p.total = Math.round(p.total * 100) / 100;
-    return p;
-  });
-}
-
-export type MonthComparison = {
-  metric: "count" | "hours" | "km"; current: number; previous: number; average3: number; lastYear: number | null;
-};
+/** Sportmomenten per week in één maand: totaal, en verdeeld over kracht en al het andere (cardio). Niet afgerond. */
+export type WeekMix = { total: number; cardio: number; strength: number };
 /**
- * Vergelijkt de lopende maand eerlijk: van elke andere maand tellen alleen de
- * dagen tot en met dezelfde dag van de maand mee.
+ * Gemiddeld per week voor de laatste `n` maanden, oudste eerst. De lopende maand telt tot en met vandaag, de eerste maand
+ * vanaf de eerste activiteit. `value` is null voor maanden waarin nog niets werd bijgehouden.
  */
-export function compareMonths(rows: ActivityRow[], today: string): MonthComparison[] {
-  const day = Number(today.slice(8));
-  const upTo = (offset: number) => {
-    const s = addMonths(monthStart(today), offset);
-    return totals(between(rows, s, addDays(s, Math.min(day, daysInMonth(s)) - 1)));
-  };
-  const cur = upTo(0), prev = [upTo(-1), upTo(-2), upTo(-3)], ly = upTo(-12);
-  const hasLastYear = rows.some((r) => r.date <= addDays(addMonths(monthStart(today), -11), -1));
-  const pick = { count: (t: Totals) => t.count, hours: (t: Totals) => t.seconds / 3600, km: (t: Totals) => t.meters / 1000 };
-  return (["count", "hours", "km"] as const).map((metric) => ({
-    metric, current: pick[metric](cur), previous: pick[metric](prev[0]),
-    average3: prev.reduce((n, t) => n + pick[metric](t), 0) / 3, lastYear: hasLastYear ? pick[metric](ly) : null,
-  }));
-}
-
-/** Per sport: hoe vaak deze week, deze maand en dit jaar. */
-export function frequency(rows: ActivityRow[], today: string) {
-  const w = inWeek(rows, today), m = inMonth(rows, today), y = inYear(rows, today);
-  const types = new Map<string, { typeId: string; name: string; icon: string; category: Category; week: number; month: number; year: number; all: number }>();
-  for (const r of rows) {
-    const t = types.get(r.typeId) ?? { typeId: r.typeId, name: r.typeName, icon: r.icon, category: r.category, week: 0, month: 0, year: 0, all: 0 };
-    t.all++; types.set(r.typeId, t);
-  }
-  for (const r of w) types.get(r.typeId)!.week++;
-  for (const r of m) types.get(r.typeId)!.month++;
-  for (const r of y) types.get(r.typeId)!.year++;
-  return [...types.values()].sort((a, b) => b.year - a.year || b.all - a.all);
+export function monthTrend(rows: ActivityRow[], today: string, n: number): { month: string; value: WeekMix | null }[] {
+  const first = rows.reduce((m, r) => (r.date < m ? r.date : m), today);
+  return Array.from({ length: n }, (_, i) => {
+    const month = addMonths(monthStart(today), i + 1 - n), last = addDays(addMonths(month, 1), -1), end = last < today ? last : today;
+    if (!rows.length || end < first) return { month, value: null };
+    const total = averagePerWeek(rows, month, end), inside = between(rows, month, end), share = inside.length ? inside.filter((r) => r.category === "strength").length / inside.length : 0;
+    return { month, value: { total, strength: total * share, cardio: total * (1 - share) } };
+  });
 }
 
 /** Seconden per km, of per 100 m bij zwemmen. */

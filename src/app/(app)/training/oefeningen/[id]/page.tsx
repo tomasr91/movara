@@ -19,7 +19,7 @@ export default async function ExercisePage({ params }: { params: Promise<{ id: s
   const sug = last ? suggest(h, { repMin: last.repMin ?? 8, repMax: last.repMax ?? 12, targetRir: last.targetRir }) : null, alts = e.alternatives.map((s) => lib.find((x) => x.slug === s)).filter((x) => !!x);
   return (
     <>
-      <PageHeader title={e.name} back={{ href: "/training/oefeningen", label: "Oefeningen" }} sub={`${e.equipment}, ${e.compound ? "samengestelde oefening" : "isolatieoefening"}`} />
+      <PageHeader title={e.name} back={{ href: "/activiteiten", label: "Activiteiten" }} sub={`${e.equipment}, ${e.compound ? "samengestelde oefening" : "isolatieoefening"}`} />
       <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr] lg:items-start">
         <Card><div className="mx-auto max-w-60"><BodyMap level={exerciseLevel(e)} /></div><dl className="mt-4 space-y-1 text-sm"><div className="flex gap-2"><dt className="flex w-20 items-center gap-1.5 text-fg-2"><span className="size-2.5 rounded-[3px] bg-accent" />Primair</dt><dd className="font-medium">{e.primary.map((m) => MUSCLE_LABEL[m]).join(", ")}</dd></div>{e.secondary.length > 0 && <div className="flex gap-2"><dt className="flex w-20 items-center gap-1.5 text-fg-2"><span className="size-2.5 rounded-[3px] bg-accent opacity-45" />Helpt mee</dt><dd>{e.secondary.map((m) => MUSCLE_LABEL[m]).join(", ")}</dd></div>}</dl></Card>
         <Card><h2 className="mb-3 font-semibold">Uitvoering</h2>{e.instructions.length ? <ol className="space-y-3">{e.instructions.map((s, i) => <li key={i} className="flex gap-3"><span className="figure grid size-6 shrink-0 place-items-center rounded-md bg-raised text-sm">{i + 1}</span><span>{s}</span></li>)}</ol> : <p className="text-fg-2">Eigen oefening zonder beschrijving.</p>}

@@ -111,7 +111,7 @@ export function SessionView(p: Props) {
     setPicker(null); setMenu(null);
   };
   const pause = () => update((x) => (x.pausedAt ? { ...x, pausedSeconds: x.pausedSeconds + (Date.now() - Date.parse(x.pausedAt)) / 1000, pausedAt: null } : { ...x, pausedAt: new Date().toISOString() }));
-  const leave = async () => { setBusy(true); if (await flush()) router.push(p.activityId ? `/activiteiten/${p.activityId}` : "/training"); else { toast.error("Nog niet opgeslagen. Controleer je verbinding."); setBusy(false); } };
+  const leave = async () => { setBusy(true); if (await flush()) router.push(p.activityId ? `/activiteiten/${p.activityId}` : "/activiteiten"); else { toast.error("Nog niet opgeslagen. Controleer je verbinding."); setBusy(false); } };
   const complete = async (durationS: number) => {
     setBusy(true);
     if (!(await flush())) { toast.error("Nog niet opgeslagen. Je sets staan veilig op dit apparaat, probeer het zo weer."); setBusy(false); return; }
@@ -121,7 +121,7 @@ export function SessionView(p: Props) {
       clear(); toast.success("Training opgeslagen"); router.push(`/activiteiten/${r.data.activityId}`);
     } catch { toast.error("Geen verbinding. Probeer het zo weer."); setBusy(false); }
   };
-  const drop = async () => { setBusy(true); clear(); const r = await discardWorkout({ id: s.id }).catch(() => null); if (r?.ok) { router.push("/training"); router.refresh(); } else { setBusy(false); toast.error("Verwijderen is niet gelukt."); } };
+  const drop = async () => { setBusy(true); clear(); const r = await discardWorkout({ id: s.id }).catch(() => null); if (r?.ok) { router.push("/activiteiten"); router.refresh(); } else { setBusy(false); toast.error("Verwijderen is niet gelukt."); } };
   const m = s.exercises.find((e) => e.id === menu), mi = s.exercises.findIndex((e) => e.id === menu);
   const move = (d: -1 | 1) => update((x) => { const n = [...x.exercises]; [n[mi], n[mi + d]] = [n[mi + d], n[mi]]; return { ...x, exercises: n }; });
   const row = "flex min-h-12 w-full items-center gap-3 rounded-[10px] px-2 text-left font-medium hover:bg-raised disabled:opacity-40 [&_svg]:size-5";

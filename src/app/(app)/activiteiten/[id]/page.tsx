@@ -27,7 +27,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
   const splits = m?.splits ?? [], slow = Math.max(...splits.map((x) => x.seconds / x.km)), fast = Math.min(...splits.map((x) => x.seconds / x.km));
   return (
     <>
-      <PageHeader back={{ href: "/activiteiten", label: "Activiteiten" }} title={a.title ?? a.type.name} sub={<span className="first-letter:uppercase inline-block">{dateLong(a.localDate)}, {timeInZone(a.startedAt, a.timezone)} uur</span>} actions={<><SportIcon icon={a.type.icon} category={category} /></>} />
+      <PageHeader back={{ href: a.localDate === ctx.today ? "/activiteiten" : `/activiteiten?dag=${a.localDate}`, label: "Activiteiten" }} title={a.title ?? a.type.name} sub={<span className="first-letter:uppercase inline-block">{dateLong(a.localDate)}, {timeInZone(a.startedAt, a.timezone)} uur</span>} actions={<><SportIcon icon={a.type.icon} category={category} /></>} />
       <Stats>
         {a.distanceM ? <Stat label="Afstand" value={km(a.distanceM)} /> : null}
         <Stat label="Duur" value={duration(a.durationS)} />

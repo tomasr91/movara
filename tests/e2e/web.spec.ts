@@ -53,12 +53,12 @@ f.basis();
 test("werkt offline en houdt de gegevens vast", async () => {
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
   await ctx.setOffline(true); await page.goto("/#/activiteiten"); await page.reload();
-  await expect(page.locator('main a[href*="/activiteiten/"][href*="-"]')).toHaveCount(5); await ctx.setOffline(false);
+  await expect(page.locator('main a[href*="/activiteiten/"][href*="-"]:not([href*="nieuw"])')).toHaveCount(3); await ctx.setOffline(false);
 });
 
 test("terugknop en scrollstand", async () => {
-  await page.goto("/#/coach"); await page.goto("/#/activiteiten"); await page.locator('main a[href*="/activiteiten/"][href*="-"]').first().click(); await expect(page).toHaveURL(/activiteiten\/0/);
-  await page.goBack(); await expect(page.getByTestId("aantal")).toBeVisible(); await page.goBack(); await expect(page.getByRole("heading", { name: "Coach" })).toBeVisible();
+  await page.goto("/#/coach"); await page.goto("/#/activiteiten"); await page.locator('main a[href*="/activiteiten/"][href*="-"]:not([href*="nieuw"])').first().click(); await expect(page).toHaveURL(/activiteiten\/0/);
+  await page.goBack(); await expect(page.getByRole("region", { name: "Maandkalender" })).toBeVisible(); await page.goBack(); await expect(page.getByRole("heading", { name: "Coach" })).toBeVisible();
 });
 
 test("bewaren in een privé-repo, en een openbare wordt geweigerd", async () => {
@@ -70,7 +70,7 @@ test("bewaren in een privé-repo, en een openbare wordt geweigerd", async () => 
 test("Garmin uit de repo komt binnen, één keer", async () => {
   const raw = { at: new Date().toISOString(), activities: [{ activityId: 77, activityName: "Garminloop", startTimeGMT: `${iso(9)} 07:00:00`, duration: 1800, distance: 5000, activityType: { typeKey: "running" } }], nights: [{ calendarDate: iso(1), values: { sleepTimeSeconds: 27000 } }] };
   repo.set("inbox/garmin.json", { sha: "g1", content: Buffer.from(JSON.stringify(raw)).toString("base64") });
-  await save(page); await save(page); await page.goto("/#/activiteiten"); await expect(page.getByText("Garminloop")).toHaveCount(1);
+  await save(page); await save(page); await page.goto(`/#/activiteiten?dag=${iso(9)}`); await expect(page.getByText("Garminloop")).toHaveCount(1);
   await page.goto("/#/instellingen/integraties"); await expect(page.getByText(/1 nieuw, 0 bijgewerkt/)).toBeVisible();
 });
 
@@ -79,30 +79,30 @@ test("tweede toestel krijgt alles, en wijzigingen aan twee kanten blijven behoud
   const c2 = await browser.newContext(); await services(c2); const two = watch(await c2.newPage());
   await two.goto("/"); await expect(two.getByText("Begin met je eerste gegevens")).toBeVisible({ timeout: 30_000 });
   await link(two); await expect(two.getByText("Gekoppeld", { exact: true })).toBeVisible({ timeout: 20_000 });
-  await two.goto("/#/activiteiten"); await expect(two.getByText("Garminloop")).toBeVisible(); await expect(two.locator('main a[href*="/activiteiten/"][href*="-"]')).toHaveCount(6);
+  await two.goto("/#/activiteiten"); await expect(two.locator('main a[href*="/activiteiten/"][href*="-"]:not([href*="nieuw"])')).toHaveCount(3); await two.goto(`/#/activiteiten?dag=${iso(9)}`); await expect(two.getByText("Garminloop")).toBeVisible();
   await two.goto("/#/analyse/lichaam"); await expect(two.getByText("80,5").first()).toBeVisible();
   // Toestel twee voegt een gewicht toe en gooit een activiteit weg, toestel een voegt eiwit toe.
   await two.getByRole("button", { name: /Gewicht/ }).first().click(); await two.getByRole("dialog").getByLabel("Datum").fill(iso(3)); await two.getByRole("dialog").getByLabel("Gewicht").fill("82"); await two.getByRole("dialog").getByRole("button", { name: "Opslaan" }).click(); await expect(two.getByRole("dialog")).toHaveCount(0);
-  await two.goto("/#/activiteiten"); await two.getByText("Garminloop").click(); await two.getByRole("button", { name: /verwijderen/i }).click(); await expect(two).toHaveURL(/activiteiten$/);
+  await two.goto(`/#/activiteiten?dag=${iso(9)}`); await two.getByText("Garminloop").click(); await two.getByRole("button", { name: /verwijderen/i }).click(); await expect(two).toHaveURL(/activiteiten$/);
   await page.goto("/#/voeding"); await page.getByRole("button", { name: "Voeding toevoegen" }).first().click(); await page.getByRole("dialog").getByText("Los eiwit", { exact: true }).click(); await page.getByRole("dialog").getByLabel("Eiwit").fill("11"); await page.getByRole("dialog").getByRole("button", { name: "Toevoegen", exact: true }).click(); await expect(page.getByRole("dialog")).toHaveCount(0);
   await save(two); await save(page); await save(two);
   expect(count("body_weights")).toBe(2); expect(count("meal_entries")).toBe(3);
-  await page.goto("/#/activiteiten"); await expect(page.getByTestId("aantal")).toBeVisible(); await expect(page.getByText("Garminloop")).toHaveCount(0);
+  await page.goto(`/#/activiteiten?dag=${iso(9)}`); await expect(page.getByRole("region", { name: "Maandkalender" })).toBeVisible(); await expect(page.getByText("Garminloop")).toHaveCount(0);
   await two.goto("/#/voeding"); await expect(two.locator("main").getByText(/^76/).first()).toBeVisible();
   const before = commits; await save(page); await save(two); expect(commits).toBe(before);
   await c2.close();
 });
 
 test("één venster tegelijk", async () => {
-  const other = watch(await ctx.newPage()); await other.goto("/#/activiteiten"); await expect(other.getByTestId("aantal")).toBeVisible({ timeout: 15_000 });
+  const other = watch(await ctx.newPage()); await other.goto("/#/activiteiten"); await expect(other.getByRole("region", { name: "Maandkalender" })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("Movara staat ergens anders open")).toBeVisible(); await other.close();
-  await page.getByRole("button", { name: "Hier verdergaan" }).click(); await page.goto("/#/activiteiten"); await expect(page.getByTestId("aantal")).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Hier verdergaan" }).click(); await page.goto("/#/activiteiten"); await expect(page.getByRole("region", { name: "Maandkalender" })).toBeVisible({ timeout: 15_000 });
 });
 
 test("COMMIT uit de repo wordt een training met sets, en alleen een vollediger versie vervangt hem", async () => {
   const at = `${iso(12)}T17:40:00Z`, set = (reps: number, kg: number) => ({ reps: { value: reps }, weight: { value: kg, unit: "kg" } });
   const put = (sha: string, chest: unknown[]) => repo.set("inbox/commit.json", { sha, content: Buffer.from(JSON.stringify({ at: new Date().toISOString(), workouts: [{ code: "w1", completedAt: at, timezone: "Europe/Amsterdam", exercises: [["EGYM Chest Press", chest], ["EGYM Abdominal Crunch", [set(15, 35)]]].map(([name, sets]) => ({ name, completedAt: at, source: { code: "fitness_machine" }, attributes: { sets_of_reps_and_weight_or_duration_and_weight: sets } })) }] })).toString("base64") });
-  const open = async () => { await page.goto("/#/activiteiten"); await expect(page.getByText("COMMIT-training")).toHaveCount(1); await page.getByText("COMMIT-training").click(); await expect(page.getByText("Bron: COMMIT")).toBeVisible(); };
+  const open = async () => { await page.goto(`/#/activiteiten?dag=${iso(12)}`); await expect(page.getByText("COMMIT-training")).toHaveCount(1); await page.getByText("COMMIT-training").click(); await expect(page.getByText("Bron: COMMIT")).toBeVisible(); };
   put("c1", [set(10, 42.5)]); await save(page); await open(); await expect(page.getByText("Chest press (machine)").first()).toBeVisible(); await expect(page.getByText("Abdominal crunch (machine)").first()).toBeVisible(); await expect(page.locator("main")).toContainText("42,5");
   put("c2", [set(10, 42.5), set(9, 47.5)]); await save(page); await open(); await expect(page.locator("main")).toContainText("47,5");
   put("c3", []); await save(page); await open(); await expect(page.locator("main")).toContainText("47,5");

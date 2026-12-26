@@ -1,14 +1,11 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { Table2, X } from "lucide-react";
-import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Area, Bar, BarChart, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { cn } from "@/lib/cn";
-import { CATEGORIES, CATEGORY_LABEL, type Category } from "@/lib/domain/types";
-import { clock, dateRelative, dateShort, dec, duration, km } from "@/lib/format";
-import { Sheet } from "./client";
-import { catVar, Dot, SportIcon } from "./icons";
+import { clock, dateShort, dec, duration } from "@/lib/format";
+import { mixVar } from "./icons";
 import { Card } from "./ui";
 
 /* Alleen gegevens, geen functies: grafieken krijgen hun eenheid als naam mee. */
@@ -31,21 +28,6 @@ function ticks(lo: number, hi: number, u: Unit, n = 4): number[] {
 }
 const axis = { stroke: "var(--fg-3)", fontSize: 12, tickLine: false, axisLine: false } as const;
 
-export type DrillRow = { id: string; date: string; name: string; typeName: string; category: Category; icon: string; durationS: number; distanceM: number | null };
-export type Drill = { title: string; rows: DrillRow[] } | null;
-export function DrillSheet({ drill, today, onClose }: { drill: Drill; today: string; onClose: () => void }) {
-  return (
-    <Sheet open={!!drill} onOpenChange={(o) => !o && onClose()} title={drill?.title ?? ""} description={drill ? `${drill.rows.length} ${drill.rows.length === 1 ? "activiteit" : "activiteiten"}` : undefined}>
-      {drill && !drill.rows.length && <p className="py-6 text-center text-fg-2">Geen activiteiten in deze periode.</p>}
-      <ul className="-mx-2">{drill?.rows.map((r) => (
-        <li key={r.id}><Link href={`/activiteiten/${r.id}`} className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-raised">
-          <SportIcon icon={r.icon} category={r.category} /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{r.name}</span><span className="text-sm text-fg-2">{dateRelative(r.date, today)}</span></span>
-          <span className="figure text-right text-sm">{duration(r.durationS)}{r.distanceM ? <span className="block text-fg-2">{km(r.distanceM)}</span> : null}</span>
-        </Link></li>))}</ul>
-    </Sheet>
-  );
-}
-
 export type TableData = { head: string[]; rows: (string | number)[][] };
 /** Kader voor elke grafiek: titel, optioneel een cijfer, en een tabelweergave. */
 export function ChartCard({ title, sub, table, children, className, value }: { title: string; sub?: string; table?: TableData; children: ReactNode; className?: string; value?: ReactNode }) {
@@ -64,7 +46,9 @@ export function ChartCard({ title, sub, table, children, className, value }: { t
   );
 }
 export const NoData = ({ children = "Nog geen gegevens in deze periode." }: { children?: ReactNode }) => <div className="grid h-40 place-items-center rounded-xl bg-raised/60 px-6 text-center text-sm text-fg-2">{children}</div>;
-export const Legend = ({ items }: { items: Category[] }) => <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-fg-2">{items.map((c) => <li key={c} className="inline-flex items-center gap-1.5"><Dot category={c} />{CATEGORY_LABEL[c]}</li>)}</ul>;
+const MIX = [{ key: "cardio", label: "Cardio" }, { key: "strength", label: "Kracht" }] as const;
+/** Kleuruitleg bij cardio en kracht. `daily` voegt korte dagelijkse beweging toe, die niet als sport telt. */
+export const MixLegend = ({ daily }: { daily?: boolean }) => <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-fg-2">{[...MIX.map((m) => ({ label: m.label, color: mixVar(m.key) })), ...(daily ? [{ label: "Dagelijkse beweging", color: "var(--line-strong)" }] : [])].map((x) => <li key={x.label} className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-[3px]" style={{ background: x.color }} />{x.label}</li>)}</ul>;
 
 const Tip = ({ title, rows, hint }: { title: string; rows: { label: string; value: string; color?: string }[]; hint?: string }) => (
   <div className="rounded-[10px] border bg-card px-3 py-2 text-sm shadow-[0_4px_16px_rgb(0_0_0/0.12)]">
@@ -74,25 +58,22 @@ const Tip = ({ title, rows, hint }: { title: string; rows: { label: string; valu
   </div>
 );
 
-type StackPoint = { key: string; label: string; long: string; total: number } & Partial<Record<Category, number>>;
-/** Gestapelde staven per sport. Klikken opent de onderliggende activiteiten. */
-export function SportBars({ data, unit, drill, today, height = 220 }: { data: StackPoint[]; unit: Unit; drill?: (DrillRow & { bucket: string })[]; today: string; height?: number }) {
-  const [open, setOpen] = useState<Drill>(null), used = CATEGORIES.filter((c) => data.some((d) => (d[c] ?? 0) > 0));
-  if (!used.length) return <NoData />;
-  const pick = (i: number | string | null | undefined) => { const p = data[Number(i)]; if (p && drill && i !== null && i !== undefined) setOpen({ title: p.long, rows: drill.filter((r) => r.bucket === p.key) }); };
+/** Sportmomenten per week, gestapeld naar cardio en kracht. */
+export function MixBars({ data, height = 190 }: { data: { label: string; long: string; cardio: number; strength: number; total: number }[]; height?: number }) {
+  if (!data.some((d) => d.total > 0)) return <NoData />;
+  const yt = ticks(0, Math.max(...data.map((d) => d.total)), "count");
   return (
     <>
-      <div style={{ height }} role="img" aria-label={`Staafdiagram met ${data.length} periodes. Gebruik de tabelweergave voor alle waarden.`}>
+      <div style={{ height }} role="img" aria-label={`Staafdiagram met ${data.length} maanden. Gebruik de tabelweergave voor alle waarden.`}>
         <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 340, height }}>
-          <BarChart data={data} margin={{ top: 4, right: 0, left: -18, bottom: 0 }} onClick={(e) => pick(e?.activeTooltipIndex)} className={drill ? "cursor-pointer" : ""} barCategoryGap="22%">
-            <CartesianGrid vertical={false} stroke="var(--grid)" /><XAxis dataKey="label" {...axis} minTickGap={14} /><YAxis {...axis} width={48} tickFormatter={(v) => tick(v, unit)} allowDecimals={unit !== "count"} />
-            <Tooltip cursor={{ fill: "var(--raised)" }} isAnimationActive={false} content={({ active, payload }) => { const p = payload?.[0]?.payload as StackPoint | undefined; return active && p ? <Tip title={p.long} rows={[...used.filter((c) => (p[c] ?? 0) > 0).map((c) => ({ label: CATEGORY_LABEL[c], value: fmt(p[c]!, unit), color: catVar(c) })), ...(used.length > 1 ? [{ label: "Totaal", value: fmt(p.total, unit) }] : [])]} hint={drill && p.total ? "Tik voor de activiteiten" : undefined} /> : null; }} />
-            {used.map((c) => <Bar key={c} dataKey={c} stackId="a" fill={catVar(c)} maxBarSize={24} stroke="var(--card)" strokeWidth={2} radius={3} isAnimationActive={false} />)}
+          <BarChart data={data} margin={{ top: 4, right: 0, left: -18, bottom: 0 }} barCategoryGap="22%">
+            <CartesianGrid vertical={false} stroke="var(--grid)" /><XAxis dataKey="label" {...axis} interval={0} /><YAxis {...axis} width={48} ticks={yt} domain={[0, yt.at(-1)!]} tickFormatter={(v) => tick(v, "count")} />
+            <Tooltip cursor={{ fill: "var(--raised)" }} isAnimationActive={false} content={({ active, payload }) => { const p = payload?.[0]?.payload as (typeof data)[number] | undefined; return active && p?.total ? <Tip title={p.long} rows={[...MIX.map((m) => ({ label: m.label, value: fmt(p[m.key], "count"), color: mixVar(m.key) })), { label: "Totaal", value: fmt(p.total, "count") }]} hint="gemiddeld per week" /> : null; }} />
+            {MIX.map((m) => <Bar key={m.key} dataKey={m.key} stackId="a" fill={mixVar(m.key)} maxBarSize={28} stroke="var(--card)" strokeWidth={2} radius={3} isAnimationActive={false} />)}
           </BarChart>
         </ResponsiveContainer>
       </div>
-      {used.length > 1 && <Legend items={used} />}
-      <DrillSheet drill={open} today={today} onClose={() => setOpen(null)} />
+      <MixLegend />
     </>
   );
 }
@@ -138,22 +119,6 @@ export function Trend({ data, unit, color = "var(--accent)", target, reversed, h
         </ComposedChart>
       </ResponsiveContainer>
     </div>
-  );
-}
-
-/** Sportverdeling: gerangschikte balken met één getal per rij. */
-export function ShareList({ items, today }: { items: { id: string; name: string; category: Category; count: number; rows: DrillRow[] }[]; today: string }) {
-  const [open, setOpen] = useState<Drill>(null), total = items.reduce((n, i) => n + i.count, 0), max = Math.max(1, ...items.map((i) => i.count));
-  if (!total) return <NoData />;
-  return (
-    <>
-      <ul className="-mx-2 space-y-0.5">{items.map((i) => (
-        <li key={i.id}><button type="button" onClick={() => setOpen({ title: i.name, rows: i.rows })} className="grid w-full grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 rounded-lg px-2 py-1.5 text-left hover:bg-raised">
-          <span className="truncate">{i.name}</span><span className="figure text-sm">{i.count}<span className="ml-2 inline-block w-9 text-right font-normal text-fg-2">{Math.round((i.count / total) * 100)}%</span></span>
-          <span className="col-span-2 h-2 overflow-hidden rounded-[3px] bg-track"><span className="block h-full rounded-r-[3px]" style={{ width: `${(i.count / max) * 100}%`, background: catVar(i.category) }} /></span>
-        </button></li>))}</ul>
-      <DrillSheet drill={open} today={today} onClose={() => setOpen(null)} />
-    </>
   );
 }
 

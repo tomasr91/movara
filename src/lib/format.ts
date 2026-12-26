@@ -28,6 +28,7 @@ const df = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("nl-NL", {
 export const dateLong = (d: string) => df({ weekday: "long", day: "numeric", month: "long" }).format(at(d));
 export const dateFull = (d: string) => df({ day: "numeric", month: "long", year: "numeric" }).format(at(d));
 export const dateShort = (d: string) => df({ day: "numeric", month: "short" }).format(at(d));
+export const monthShort = (d: string) => df({ month: "short" }).format(at(d));
 export const monthLong = (d: string) => df({ month: "long", year: "numeric" }).format(at(d));
 export function dateRelative(d: string, today: string) {
   const n = Math.round((Date.parse(today) - Date.parse(d)) / 86_400_000);

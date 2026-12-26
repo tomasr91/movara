@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareMonths, isDuplicate, runRecords, series, totals, walkCounts } from "@/lib/domain/activity-stats";
+import { isDuplicate, monthTrend, runRecords, totals, walkCounts } from "@/lib/domain/activity-stats";
 import { correlate, movingAverage, proteinGoal, weeklySlope } from "@/lib/domain/body";
 import { addDays, addMonths, buckets, dayInZone, isoWeek, weekStart, zonedToUtc } from "@/lib/domain/dates";
 import { analyse, answer, improvements, judge, metric, QUESTIONS, type CoachData } from "@/lib/domain/insights";
@@ -84,13 +84,13 @@ describe("activiteiten", () => {
   const rows = [act("2026-12-01"), act("2026-12-24", { category: "strength", distanceM: null, durationS: 3600 }), act("2026-11-20"), act("2026-11-28")];
   it("telt aantal, tijd en afstand apart", () => {
     expect(totals(rows)).toMatchObject({ count: 4, seconds: 9000, meters: 15000, days: 4 });
-    const s = series(rows, buckets("jaar", "2026-12-25"), "count");
-    expect(s.at(-1)).toMatchObject({ run: 1, strength: 1, total: 2 });
-    expect(s.reduce((n, p) => n + p.total, 0)).toBe(4);
   });
-  it("vergelijkt maanden tot dezelfde dag", () => {
-    const [count] = compareMonths(rows, "2026-12-25");
-    expect(count).toMatchObject({ current: 2, previous: 1, lastYear: null });
+  it("rekent het gemiddelde per week per maand uit", () => {
+    const day = (d: string, category: ActivityRow["category"] = "run") => act(d, { category }), t = monthTrend([day("2026-12-01"), day("2026-12-14", "strength"), day("2026-12-20"), day("2026-11-17"), day("2026-11-30", "strength")], "2026-12-14", 3);
+    expect(t.map((x) => x.month)).toEqual(["2026-10-01", "2026-11-01", "2026-12-01"]);
+    // Oktober is van voor de eerste activiteit, november telt vanaf de 17e (twee weken), december tot en met de 14e.
+    expect(t[0].value).toBeNull(); expect(t[1].value).toEqual({ total: 1, cardio: 0.5, strength: 0.5 }); expect(t[2].value).toEqual({ total: 1, cardio: 0.5, strength: 0.5 });
+    expect(monthTrend([], "2026-12-14", 1)[0].value).toBeNull();
   });
   it("herkent dubbelen op overlap en afstand", () => {
     const a = { id: "a", category: "run" as const, startedAt: new Date("2026-12-01T08:00:00Z"), durationS: 1800, distanceM: 5000 };

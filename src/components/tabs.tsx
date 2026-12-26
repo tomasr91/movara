@@ -1,7 +1,5 @@
 import { SectionTabs } from "./client";
 
-export const ActivityTabs = () => <SectionTabs tabs={[{ href: "/activiteiten", label: "Overzicht" }, { href: "/activiteiten/dashboard", label: "Dashboard" }, { href: "/activiteiten/kalender", label: "Kalender" }, { href: "/training", label: "Kracht" }]} />;
-export const TrainingTabs = () => <SectionTabs tabs={[{ href: "/training", label: "Trainingen" }, { href: "/training/oefeningen", label: "Oefeningen" }, { href: "/activiteiten", label: "Alle activiteiten" }]} />;
 export const FoodTabs = () => <SectionTabs tabs={[{ href: "/voeding", label: "Dag" }, { href: "/voeding/maaltijden", label: "Maaltijden" }, { href: "/voeding/historie", label: "Historie" }]} />;
 export const AnalyseTabs = () => <SectionTabs tabs={[{ href: "/analyse", label: "Overzicht" }, { href: "/analyse/lichaam", label: "Lichaam" }]} />;
 export const CoachTabs = () => <SectionTabs tabs={[{ href: "/coach", label: "Inzichten" }, { href: "/coach/chat", label: "Vragen" }, { href: "/coach/adviezen", label: "Adviezen" }]} />;

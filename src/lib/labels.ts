@@ -27,7 +27,6 @@ export function headline(a: ActivityRow): string {
 }
 export const nameOf = (a: Pick<ActivityRow, "title" | "typeName">) => a.title || a.typeName;
 export const durationText = duration;
-export const toDrill = (a: ActivityRow) => ({ id: a.id, date: a.date, name: nameOf(a), typeName: a.typeName, category: a.category, icon: a.icon, durationS: a.durationS, distanceM: a.distanceM });
 
 const MEASURES: Record<string, string> = { waist: "Taille", chest: "Borst", arm: "Arm", thigh: "Bovenbeen" };
 export const measurementName = (k: string) => MEASURES[k] ?? k;

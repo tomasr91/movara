@@ -2,13 +2,11 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema as s } from "@/db";
-import { slugify } from "@/db/reference/foods";
 import { dayInZone } from "@/lib/domain/dates";
-import { MUSCLE_IDS } from "@/lib/domain/types";
 import { action, UserError } from "../action";
 import { findDuplicate, preferOver } from "../activities";
 import { sourceId } from "../context";
-import { exerciseLibrary, ownOrShared } from "../queries";
+import { ownOrShared } from "../queries";
 import { rebuildRecords } from "../records";
 
 const SessionInput = z.object({
@@ -71,16 +69,4 @@ export const finishWorkout = action(z.object({ id: z.uuid(), durationS: z.number
 
 export const discardWorkout = action(z.object({ id: z.uuid() }), async (i, ctx) => {
   await db.delete(s.workouts).where(and(eq(s.workouts.id, i.id), eq(s.workouts.profileId, ctx.profileId), eq(s.workouts.status, "active")));
-});
-
-export const addExercise = action(z.object({
-  name: z.string().trim().min(2, "Geef de oefening een naam.").max(60), equipment: z.string().trim().max(40).default("Overig"), bodyweight: z.boolean(), primary: z.array(z.enum(MUSCLE_IDS)).min(1, "Kies minstens één primaire spiergroep.").max(4), secondary: z.array(z.enum(MUSCLE_IDS)).max(6),
-}), async (i, ctx) => {
-  const slug = `eigen-${slugify(i.name)}`;
-  if ((await exerciseLibrary(ctx.profileId)).some((e) => e.slug === slug || e.name.toLowerCase() === i.name.toLowerCase())) throw new UserError("Deze oefening bestaat al.");
-  return db.transaction(async (tx) => {
-    const [e] = await tx.insert(s.exercises).values({ profileId: ctx.profileId, slug, name: i.name, equipment: i.equipment || "Overig", loadType: i.bodyweight ? "bodyweight" : "weight", isCompound: i.primary.length + i.secondary.length > 1 }).returning({ id: s.exercises.id });
-    await tx.insert(s.exerciseMuscleGroups).values([...i.primary.map((m) => ({ exerciseId: e.id, muscleId: m as string, role: "primary" })), ...i.secondary.filter((m) => !i.primary.includes(m)).map((m) => ({ exerciseId: e.id, muscleId: m as string, role: "secondary" }))]);
-    return e;
-  });
 });

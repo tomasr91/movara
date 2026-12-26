@@ -31,13 +31,13 @@ test("import herkent dubbelen en weigert een verkeerd token", async () => {
   expect((await post("fout", {})).status()).toBe(401);
   const run = (id: string, start: string) => ({ source: "apple_health", activities: [{ id, sport: "running", start, duration_s: 1800, distance_m: 5000 }], weights: [{ date: iso(5), kg: 81 }] }), at = `${iso(5)}T07:00:00Z`;
   expect((await post(TOKEN, run("a1", at))).ok()).toBe(true); expect((await post(TOKEN, run("a1", at))).ok()).toBe(true);
-  await page.goto("/activiteiten?sport=run"); await expect(page.locator('main a[href*="/activiteiten/"][href*="-"]')).toHaveCount(3);
+  await page.goto(`/activiteiten?dag=${iso(5)}`); await expect(page.locator('main a[href*="/activiteiten/"][href*="-"]:not([href*="nieuw"])')).toHaveCount(1);
   expect((await post(TOKEN, { activities: [{ id: "x", sport: "running", start: "gisteren", duration_s: 1 }] })).status()).toBe(422);
 });
 
 test("garmin synchroniseren tegen de nagebootste server", async () => {
   await page.goto("/instellingen/integraties"); await page.getByRole("button", { name: "Synchroniseren" }).click();
-  await expect(page.getByText("Gekoppeld")).toBeVisible(); await page.goto("/activiteiten"); await expect(page.getByText("Garminloop")).toBeVisible();
+  await expect(page.getByText("Gekoppeld")).toBeVisible(); await page.goto(`/activiteiten?dag=${iso(3)}`); await expect(page.getByText("Garminloop")).toBeVisible();
   expect((await page.request.get("/api/cron", { headers: { authorization: "Bearer fout" } })).status()).toBe(401);
   expect((await page.request.get("/api/cron", { headers: { authorization: `Bearer ${TOKEN}` } })).ok()).toBe(true);
 });
