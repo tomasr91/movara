@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { heatmap, isDuplicate, monthTrend, runRecords, totals, walkCounts } from "@/lib/domain/activity-stats";
+import { heatmap, isDuplicate, moments, monthTrend, runRecords, totals, walkCounts } from "@/lib/domain/activity-stats";
 import { correlate, movingAverage, proteinGoal, weeklySlope } from "@/lib/domain/body";
 import { addDays, addMonths, buckets, dayInZone, isoWeek, weekStart, zonedToUtc } from "@/lib/domain/dates";
 import { analyse, answer, improvements, judge, metric, QUESTIONS, type CoachData } from "@/lib/domain/insights";
@@ -91,6 +91,12 @@ describe("activiteiten", () => {
     // Oktober is van voor de eerste activiteit, november telt vanaf de 17e (twee weken), december tot en met de 14e.
     expect(t[0].value).toBeNull(); expect(t[1].value).toEqual({ total: 1, cardio: 0.5, strength: 0.5 }); expect(t[2].value).toEqual({ total: 1, cardio: 0.5, strength: 0.5 });
     expect(monthTrend([], "2026-12-14", 1)[0].value).toBeNull();
+  });
+  it("telt infietsen en kracht vlak na elkaar als één sportmoment", () => {
+    const at = (time: string, durationS: number, category: ActivityRow["category"], d = "2026-12-19") => act(d, { startedAt: `${d}T${time}Z`, durationS, category });
+    const rows = [at("12:46:00", 1000, "strength"), at("12:30:00", 900, "ride"), at("13:05:00", 600, "ride"), at("18:00:00", 1800, "run"), at("12:30:00", 900, "ride", "2026-12-18")], m = moments(rows);
+    expect(m.map((x) => [x.date, x.category])).toEqual([["2026-12-18", "ride"], ["2026-12-19", "strength"], ["2026-12-19", "run"]]);
+    expect(monthTrend(rows, "2026-12-24", 1)[0].value).toMatchObject({ total: 3, strength: 1 });
   });
   it("zet elke dag in de heatmap, met fietsen naar werk apart van cardio", () => {
     const day = (d: string, o: Partial<ActivityRow> = {}, countsAsSport = true) => ({ ...act(d, o), countsAsSport }), work = { typeId: stableId("sport:woon-werk-elektrisch"), category: "ride" as const };

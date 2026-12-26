@@ -5,7 +5,7 @@ import { FoodDay } from "@/components/food-day";
 import { Mark } from "@/components/icons";
 import { MuscleWeek } from "@/components/muscle-week";
 import { Card, Empty, KeyValues, Lane, LinkButton, More } from "@/components/ui";
-import { inLastDays, totals } from "@/lib/domain/activity-stats";
+import { inLastDays, moments, totals } from "@/lib/domain/activity-stats";
 import { addDays, isDay, isoWeek } from "@/lib/domain/dates";
 import { muscleAttention, WEEK_DAYS } from "@/lib/domain/muscle-attention";
 import { quickFoods } from "@/lib/domain/quick-foods";
@@ -18,7 +18,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const ctx = await getContext(), { today, profileId } = ctx, q = await searchParams, date = isDay(q.dag) && q.dag <= today ? q.dag : today, href = (d: string) => (d === today ? "/" : `/?dag=${d}`);
   const [d, days, foods, meals, entries] = await Promise.all([coachData(ctx), nutritionDays(ctx), foodLibrary(profileId, ctx.settings.quickFoods), mealList(profileId), dayEntries(profileId, date)]), acts = d.activities;
   const goal = days.find((x) => x.date === date)?.goal ?? ctx.protein.grams, sum = (k: "protein" | "kcal" | "carbs" | "fat") => entries.reduce((n, e) => n + (e[k] ?? 0), 0), protein = sum("protein");
-  const cals = ctx.settings.trackCalories, cg = ctx.settings.calorieGoal, week = totals(inLastDays(acts, today, WEEK_DAYS)), fresh = !acts.length && !ctx.weight && !days.length;
+  const cals = ctx.settings.trackCalories, cg = ctx.settings.calorieGoal, last7 = inLastDays(acts, today, WEEK_DAYS), week = { count: moments(last7).length, seconds: totals(last7).seconds }, fresh = !acts.length && !ctx.weight && !days.length;
   return (
     <>
       <header className="mb-5 flex items-center justify-between">

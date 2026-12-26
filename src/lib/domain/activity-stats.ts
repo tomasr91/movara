@@ -33,14 +33,30 @@ export function averagePerWeek(rows: ActivityRow[], from: string, today: string)
   return rows.filter((r) => r.date >= start && r.date <= today).length / weeks;
 }
 
+const GAP = 30 * 60_000;
+/**
+ * Eén keer sporten kan uit meer activiteiten bestaan, zoals infietsen en daarna krachttraining. Wat binnen een half uur op
+ * elkaar volgt is samen één sportmoment, en dat heet kracht als er kracht bij zat.
+ */
+export function moments(rows: ActivityRow[]): ActivityRow[] {
+  const out: ActivityRow[] = [];
+  let end = -Infinity;
+  for (const r of [...rows].sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt))) {
+    const start = Date.parse(r.startedAt), stop = start + r.durationS * 1000, last = out.at(-1);
+    if (last && last.date === r.date && start - end <= GAP) { if (r.category === "strength" && last.category !== "strength") out[out.length - 1] = { ...last, category: "strength" }; end = Math.max(end, stop); }
+    else { out.push(r); end = stop; }
+  }
+  return out;
+}
+
 /** Sportmomenten per week in één maand: totaal, en verdeeld over kracht en al het andere (cardio). Niet afgerond. */
 export type WeekMix = { total: number; cardio: number; strength: number };
 /**
  * Gemiddeld per week voor de laatste `n` maanden, oudste eerst. De lopende maand telt tot en met vandaag, de eerste maand
  * vanaf de eerste activiteit. `value` is null voor maanden waarin nog niets werd bijgehouden.
  */
-export function monthTrend(rows: ActivityRow[], today: string, n: number): { month: string; value: WeekMix | null }[] {
-  const first = rows.reduce((m, r) => (r.date < m ? r.date : m), today);
+export function monthTrend(all: ActivityRow[], today: string, n: number): { month: string; value: WeekMix | null }[] {
+  const rows = moments(all), first = rows.reduce((m, r) => (r.date < m ? r.date : m), today);
   return Array.from({ length: n }, (_, i) => {
     const month = addMonths(monthStart(today), i + 1 - n), last = addDays(addMonths(month, 1), -1), end = last < today ? last : today;
     if (!rows.length || end < first) return { month, value: null };

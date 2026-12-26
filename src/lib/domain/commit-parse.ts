@@ -80,8 +80,8 @@ export function parseCommit(w: Obj): { session: IncomingSession | null; cardio: 
   const lifts = exercises.filter((x) => x.sets.length && x.label).sort((x, y) => (x.end ?? 0) - (y.end ?? 0) || x.i - y.i);
   let session: IncomingSession | null = null;
   if (lifts.length) {
-    // EGYM geeft geen begintijd. De duur is een schatting: van het eerste tot het laatste apparaat, en minstens de tijd voor alle sets.
-    const n = lifts.reduce((t, x) => t + x.sets.length, 0), ends = lifts.map((x) => x.end).filter((x): x is number => x !== null), last = Math.max(end, ...ends), first = ends.length ? Math.min(...ends) - PER_SET * 1000 : last;
+    // EGYM geeft geen begintijd. De duur is een schatting: van het eerste tot het laatste krachtapparaat (cardio telt apart), en minstens de tijd voor alle sets.
+    const n = lifts.reduce((t, x) => t + x.sets.length, 0), ends = lifts.map((x) => x.end).filter((x): x is number => x !== null), last = ends.length ? Math.max(...ends) : end, first = ends.length ? Math.min(...ends) - PER_SET * 1000 : last;
     const durationS = Math.min(MAX, Math.max(60, n * PER_SET, Math.round((last - first) / 1000))), kcal = Math.round(lifts.reduce((t, x) => t + x.kcal, 0));
     const by = new Map<string, IncomingSession["exercises"][number]>();
     for (const x of lifts) { const m = machine(x.label), at = by.get(m.slug); if (at) at.sets.push(...x.sets); else by.set(m.slug, { machine: m, sets: [...x.sets] }); }

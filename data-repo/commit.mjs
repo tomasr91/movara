@@ -31,7 +31,8 @@ try {
     if (!Array.isArray(d?.workouts)) throw new Known("COMMIT antwoordde anders dan verwacht bij de trainingen.");
     for (const w of d.workouts) {
       // Wat COMMIT uit Garmin of een andere app overnam, slaan we over.
-      const exercises = (Array.isArray(w?.exercises) ? w.exercises : []).filter((e) => e?.source?.code !== "connected_app");
+      // De beschrijving van elk apparaat (tekst, plaatjes) is veel en heeft Movara niet nodig.
+      const exercises = (Array.isArray(w?.exercises) ? w.exercises : []).filter((e) => e?.source?.code !== "connected_app").map(({ exercise, ...e }) => e);
       if (w?.code && exercises.length) seen.set(w.code, { ...w, exercises });
     }
   }

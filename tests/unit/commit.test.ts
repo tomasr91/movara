@@ -10,7 +10,7 @@ describe("trainingen uit COMMIT", () => {
     const { session, cardio } = parseCommit({ ...base, exercises: [lift("EGYM Leg Press", "2026-06-01T17:10:00Z", [set(10, 80), set(8, 90)]), lift("EGYM Chest Press", "2026-06-01T17:05:00Z", [set(12, 40)]), lift("EGYM Leg Press", "2026-06-01T17:30:00Z", [set(6, 95)])] });
     expect(cardio).toEqual([]);
     expect(session!.exercises).toEqual([{ machine: { slug: "chest-press-machine" }, sets: [{ reps: 12, weightKg: 40 }] }, { machine: { slug: "leg-press" }, sets: [{ reps: 10, weightKg: 80 }, { reps: 8, weightKg: 90 }, { reps: 6, weightKg: 95 }] }]);
-    expect(session).toMatchObject({ externalId: "w1", title: "COMMIT-training", calories: 60, durationS: 2175, startedAt: new Date("2026-06-01T17:03:45Z") });
+    expect(session).toMatchObject({ externalId: "w1", title: "COMMIT-training", calories: 60, durationS: 1575, startedAt: new Date("2026-06-01T17:03:45Z") });
   });
   it("rekent ponden om en leest een tijd zonder zone in de zone van de training", () => {
     const { session } = parseCommit({ ...base, completedAt: "2026-06-01T19:40:00", exercises: [lift("Leg Curl", "2026-06-01T19:40:00", [set(10, 100, "lb")])] });
