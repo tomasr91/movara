@@ -2,7 +2,6 @@ import { BodyActions, DeleteWeight } from "@/components/body-client";
 import { ChartCard, Trend } from "@/components/charts";
 import { PeriodFilter } from "@/components/filters";
 import { measurementName } from "@/lib/labels";
-import { AnalyseTabs } from "@/components/tabs";
 import { Empty, PageHeader, Rows, Section, Stat, Stats } from "@/components/ui";
 import { movingAverage, weeklySlope, weightVerdict } from "@/lib/domain/body";
 import { addDays, buckets, monthStart, parsePeriod, weekStart } from "@/lib/domain/dates";
@@ -19,7 +18,7 @@ export default async function Body({ searchParams }: { searchParams: Promise<{ p
   const months = [...new Set(w.map((p) => monthStart(p.date)))].slice(-7).map((m) => ({ m, v: mean(m, `${m.slice(0, 7)}-31`)! })), kinds = [...ms.keys()].filter((k) => !["waist", "chest", "arm", "thigh"].includes(k));
   return (
     <>
-      <PageHeader title="Lichaam" /><AnalyseTabs />
+      <PageHeader title="Lichaam" />
       <BodyActions today={today} weight={inputNum(w.at(-1)?.value)} extra={kinds} />
       {!w.length ? <Empty title="Nog geen gewicht" text="Weeg jezelf een paar keer per week, liefst 's ochtends. Movara kijkt naar het gemiddelde, niet naar losse uitschieters." /> : <>
         <Stats><Stat label="Laatste meting" value={dec(w.at(-1)!.value)} unit="kg" note={dateRelative(w.at(-1)!.date, today)} />{wk !== null && <Stat label="Deze week" value={dec(wk)} unit="kg" note={pw !== null ? `${signed(wk - pw)} kg t.o.v. vorige week` : "gemiddeld"} />}{slope && <Stat label="Trend" value={signed(slope.perWeek, 2)} unit="kg/week" note="laatste 5 weken" />}</Stats>

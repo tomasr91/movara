@@ -188,14 +188,14 @@ const PRODUCTS: FoodSeed[] = RAW.trim().split("\n").map((l) => {
 });
 
 const bySlug = new Map(PRODUCTS.map((p) => [p.slug, p]));
-export const DISH_FOODS: (FoodSeed & { parts: { name: string; grams: number }[] })[] = DISHES.trim().split("\n").map((l) => {
+export const DISH_FOODS: FoodSeed[] = DISHES.trim().split("\n").map((l) => {
   const [name, label, list] = l.split("|"), parts = list.split(",").map((x) => {
     const [slug, g] = x.split(":"), food = bySlug.get(slug);
     if (!food) throw new Error(`Onbekend product ${slug} in ${name}`);
     return { food, grams: +g };
   });
   const total = parts.reduce((n, x) => n + x.grams, 0), per100 = (k: "protein" | "kcal" | "carbs" | "fat") => Math.round((parts.reduce((n, x) => n + x.food[k] * x.grams, 0) / total) * 100) / 100;
-  return { slug: slugify(name), name, protein: per100("protein"), kcal: per100("kcal"), carbs: per100("carbs"), fat: per100("fat"), servingG: total, servingLabel: label, parts: parts.map((x) => ({ name: x.food.name, grams: x.grams })) };
+  return { slug: slugify(name), name, protein: per100("protein"), kcal: per100("kcal"), carbs: per100("carbs"), fat: per100("fat"), servingG: total, servingLabel: label };
 });
 
-export const FOODS: FoodSeed[] = [...PRODUCTS, ...DISH_FOODS.map((d) => ({ slug: d.slug, name: d.name, protein: d.protein, kcal: d.kcal, carbs: d.carbs, fat: d.fat, servingG: d.servingG, servingLabel: d.servingLabel }))];
+export const FOODS: FoodSeed[] = [...PRODUCTS, ...DISH_FOODS];

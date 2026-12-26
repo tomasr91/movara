@@ -3,7 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema as s, type Tx } from "@/db";
 import { isDay } from "@/lib/domain/dates";
-import { MAX_QUICK_FOODS } from "@/lib/domain/quick-foods";
+import { DEFAULT_QUICK_FOODS, MAX_QUICK_FOODS, putQuickFood } from "@/lib/domain/quick-foods";
 import { round } from "@/lib/domain/strength";
 import { action, UserError } from "../action";
 import type { Ctx } from "../context";
@@ -29,9 +29,32 @@ async function food(tx: Tx, ctx: Ctx, id: string) {
   return f;
 }
 
-export const addEntry = action(z.object({ date: day, foodId: z.uuid(), grams }), async (i, ctx) => db.transaction(async (tx) => {
-  const [e] = await tx.insert(s.mealEntries).values({ profileId: ctx.profileId, localDate: i.date, ...portion(await food(tx, ctx, i.foodId), i.grams) }).returning({ id: s.mealEntries.id, protein: s.mealEntries.protein });
+/** Zet een product met deze portie als knop bovenaan op Home. */
+async function addButton(tx: Tx, ctx: Ctx, f: { id: string; name: string }, g: number) {
+  const list = ctx.settings.quickFoods ?? DEFAULT_QUICK_FOODS;
+  if (list.length >= MAX_QUICK_FOODS) throw new UserError("Je hebt het maximale aantal knoppen. Haal er eerst een weg.");
+  await tx.update(s.userSettings).set({ quickFoods: putQuickFood(list, null, { foodId: f.id, label: f.name, grams: g, top: true }) }).where(eq(s.userSettings.profileId, ctx.profileId));
+}
+
+export const addEntry = action(z.object({ date: day, foodId: z.uuid(), grams, button: z.boolean() }), async (i, ctx) => db.transaction(async (tx) => {
+  const f = await food(tx, ctx, i.foodId);
+  const [e] = await tx.insert(s.mealEntries).values({ profileId: ctx.profileId, localDate: i.date, ...portion(f, i.grams) }).returning({ id: s.mealEntries.id, protein: s.mealEntries.protein });
   await stampGoal(tx, ctx, i.date);
+  if (i.button) await addButton(tx, ctx, f, i.grams);
+  return e;
+}));
+
+/** Nieuw product op het moment van eten: product, invoer op de dag en desgewenst een knop, in één keer. */
+export const addNewFood = action(z.object({
+  date: day, name: z.string().trim().min(2, "Geef het product een naam.").max(80), grams, protein: z.number("Vul het eiwit in.").min(0), kcal: z.number().min(0).nullable(), per: z.enum(["portion", "100"]), button: z.boolean(),
+}), async (i, ctx) => db.transaction(async (tx) => {
+  const per100 = (v: number) => (i.per === "100" ? v : (v / i.grams) * 100), protein = per100(i.protein), kcal = i.kcal === null ? null : per100(i.kcal);
+  if (protein > 100) throw new UserError("Er kan niet meer eiwit in zitten dan de portie weegt.");
+  if (kcal !== null && kcal > 950) throw new UserError("Per 100 gram kan dit niet boven 950 kcal liggen.");
+  const [f] = await tx.insert(s.foods).values({ profileId: ctx.profileId, name: i.name, protein, kcal, servingG: i.grams, servingLabel: "portie" }).returning();
+  const [e] = await tx.insert(s.mealEntries).values({ profileId: ctx.profileId, localDate: i.date, ...portion(f, i.grams) }).returning({ id: s.mealEntries.id, protein: s.mealEntries.protein });
+  await stampGoal(tx, ctx, i.date);
+  if (i.button) await addButton(tx, ctx, f, i.grams);
   return e;
 }));
 
@@ -105,7 +128,7 @@ export const deleteMeal = action(z.object({ id: z.uuid() }), async (i, ctx) => {
 
 /** Alle knoppen op Home met hun vaste portie, ook die in het uitklapmenu. */
 export const saveQuickFoods = action(z.object({ items: z.array(z.object({
-  foodId: z.uuid(), label: z.string().trim().min(1, "Geef de knop een naam.").max(80), grams, top: z.boolean().optional(), daily: z.boolean().optional(), hidden: z.boolean().optional(),
+  foodId: z.uuid(), label: z.string().trim().min(1, "Geef de knop een naam.").max(80), grams, top: z.boolean().optional(), daily: z.boolean().optional(), hidden: z.boolean().optional(), mine: z.boolean().optional(),
 })).max(MAX_QUICK_FOODS) }), async (i, ctx) => {
   const known = i.items.length ? await db.select({ id: s.foods.id }).from(s.foods).where(and(inArray(s.foods.id, i.items.map((x) => x.foodId)), ownOrShared(s.foods.profileId, ctx.profileId))) : [], ids = new Set(known.map((f) => f.id));
   if (i.items.some((x) => !ids.has(x.foodId))) throw new UserError("Dit product bestaat niet meer.");

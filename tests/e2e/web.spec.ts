@@ -80,7 +80,7 @@ test("tweede toestel krijgt alles, en wijzigingen aan twee kanten blijven behoud
   await two.goto("/"); await expect(two.getByText("Begin met je eerste gegevens")).toBeVisible({ timeout: 30_000 });
   await link(two); await expect(two.getByText("Gekoppeld", { exact: true })).toBeVisible({ timeout: 20_000 });
   await two.goto("/#/activiteiten"); await expect(two.locator('main a[href*="/activiteiten/"][href*="-"]:not([href*="nieuw"])')).toHaveCount(3); await two.goto(`/#/activiteiten?dag=${iso(9)}`); await expect(two.getByText("Garminloop")).toBeVisible();
-  await two.goto("/#/analyse/lichaam"); await expect(two.getByText("80,5").first()).toBeVisible();
+  await two.goto("/#/lichaam"); await expect(two.getByText("80,5").first()).toBeVisible();
   // Toestel twee voegt een gewicht toe en gooit een activiteit weg, toestel een voegt eiwit toe.
   await two.getByRole("button", { name: /Gewicht/ }).first().click(); await two.getByRole("dialog").getByLabel("Datum").fill(iso(3)); await two.getByRole("dialog").getByLabel("Gewicht").fill("82"); await two.getByRole("dialog").getByRole("button", { name: "Opslaan" }).click(); await expect(two.getByRole("dialog")).toHaveCount(0);
   await two.goto(`/#/activiteiten?dag=${iso(9)}`); await two.getByText("Garminloop").click(); await two.getByRole("button", { name: /verwijderen/i }).click(); await expect(two).toHaveURL(/activiteiten$/);
@@ -116,7 +116,7 @@ test("COMMIT uit de repo wordt een training met sets, en alleen een vollediger v
 
 test("back-upbestand, en eerder gemaakte foto's blijven bewaard", async ({ browser }) => {
   test.setTimeout(60_000);
-  await page.goto("/#/analyse/lichaam"); await expect(page.getByRole("button", { name: "Maten", exact: true })).toBeVisible(); await expect(page.locator("main").getByText(/foto/i)).toHaveCount(0);
+  await page.goto("/#/lichaam"); await expect(page.getByRole("button", { name: "Maten", exact: true })).toBeVisible(); await expect(page.locator("main").getByText(/foto/i)).toHaveCount(0);
   await save(page);
   const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Downloaden" }).click()]), dump = JSON.parse((await import("node:fs")).readFileSync(await d.path(), "utf8"));
   const [csv] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Sets" }).click()]); expect(csv.suggestedFilename()).toMatch(/sets.*\.csv$/);
