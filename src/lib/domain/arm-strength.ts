@@ -37,5 +37,5 @@ export function strengthRows(d: CoachData): StrengthRows {
   return { arms: machines.length || used.size ? arms : [], machines };
 }
 
-/** In een paar tekens hoe het gaat: het verschil, "Start" bij je eerste metingen of "Nog niet". */
-export const armWord = (a: ArmRow, pct: (n: number) => string) => (!a.trend ? "Nog niet" : a.trend.change === null ? "Start" : Math.abs(a.trend.change) < SAME ? "Gelijk" : pct(a.trend.change));
+/** In een paar tekens hoe het gaat: het verschil, "Nieuw" bij je eerste metingen of "Nog niet". */
+export const armWord = (a: ArmRow, pct: (n: number) => string) => (!a.trend ? "Nog niet" : a.trend.change === null ? "Nieuw" : Math.abs(a.trend.change) < SAME ? "Gelijk" : pct(a.trend.change));

@@ -32,7 +32,7 @@ export function StrengthTrends({ rows }: { rows: StrengthRows }) {
     <Card>
       {rows.arms.length > 0 && <div className={cn(rows.machines.length > 0 && "mb-3 border-b pb-3")}><h2 className="mb-1.5 text-base">Armen en schouders</h2>
         <ul>{rows.arms.map((a) => <Row key={a.muscle} name={a.name} t={a.trend} word={armWord(a, pct)} top={top} open={open === a.trend?.id} toggle={toggle} fromSets={a.fromSets} />)}</ul></div>}
-      {rows.machines.length > 0 && <><h2 className="mb-1.5 text-base">Sterker per apparaat <span className="text-sm font-normal text-fg-2">in 3 maanden</span></h2>
+      {rows.machines.length > 0 && <><h2 className="text-base">Sterker per apparaat</h2><p className="mb-1.5 text-sm text-fg-2">Vergeleken met 3 maanden geleden</p>
         <ul>{rows.machines.map((t) => <Row key={t.id} name={t.name} t={t} word={change(t.change)} top={top} open={open === t.id} toggle={toggle} />)}</ul></>}
     </Card>
   );

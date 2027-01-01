@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FitnessGoal, type Aim } from "./fitness-goal";
 import type { StrengthRows } from "@/lib/domain/arm-strength";
-import { enoughWord, type Attention, type CardioSource, type MuscleSource } from "@/lib/domain/muscle-attention";
+import { enoughWord, setsPerWeek, type Attention, type CardioSource, type MuscleSource, type SetWeek } from "@/lib/domain/muscle-attention";
 import { enoughSets } from "@/lib/domain/strength";
 import { MUSCLE_LABEL, type MuscleId } from "@/lib/domain/types";
 import { dateShort, dec, duration } from "@/lib/format";
@@ -24,13 +24,14 @@ type Sources = Record<MuscleId, MuscleSource[]>;
 export function SetsPerMuscle({ data, from }: { data: Attention; from: Sources }) {
   const used = data.muscles.filter((m) => m.value), none = data.muscles.filter((m) => !m.value).map((m) => MUSCLE_LABEL[m.id].toLowerCase()), skipped = data.skipped > 0 && skippedText("strength", data.skipped);
   const rows = used.map((m) => ({ id: m.id, name: MUSCLE_LABEL[m.id], level: m.level, value: dec(m.value), enough: enoughSets(m.id), sum: `${dec(m.value * 4)} sets in vier weken, dus ${dec(m.value)} per week. Genoeg is ${enoughSets(m.id)}.`, sources: from[m.id] }));
-  return <><h2 className="mb-1.5 text-base">Sets per spier <span className="text-sm font-normal text-fg-2">per week</span></h2><MuscleRows rows={rows} />{(none.length > 0 || skipped) && <p className="mt-2 text-sm text-fg-2">{none.length > 0 && `Niets: ${none.join(", ")}. `}{skipped}</p>}</>;
+  return <><h2 className="text-base">Sets per spier</h2><p className="mb-1.5 text-sm text-fg-2">Gemiddeld per week, laatste 4 weken</p><MuscleRows rows={rows} />{(none.length > 0 || skipped) && <p className="mt-2 text-sm text-fg-2">{none.length > 0 && `Niets: ${none.join(", ")}. `}{skipped}</p>}</>;
 }
-/** Kracht op Analyse: eerst of elke spier genoeg sets krijgt, dan hoe sterk je bent per apparaat. */
-export function StrengthPart({ data, rows, from }: { data: Attention; from: Sources; rows: StrengthRows }) {
+/** Kracht op Analyse: eerst hoeveel sets je per week doet, dan of elke spier genoeg sets krijgt, dan hoe sterk je bent per apparaat. */
+export function StrengthPart({ data, rows, from, weeks }: { data: Attention; from: Sources; rows: StrengthRows; weeks: SetWeek[] }) {
   const skipped = data.skipped > 0 && skippedText("strength", data.skipped);
   return (
     <div className="space-y-3">
+      {weeks.some((w) => w.sets) && <ChartCard title="Sets per week" sub="Gemiddeld, laatste 4 weken" value={dec(setsPerWeek(weeks.slice(-4)))} table={{ head: ["Week tot en met", "Sets"], rows: [...weeks].reverse().map((w) => [dateShort(w.to), w.sets]) }}><SimpleBars data={weeks.map((w) => ({ key: w.to, label: dateShort(w.to), long: `${dateShort(w.from)} tot en met ${dateShort(w.to)}`, value: w.sets }))} unit="sets" color="var(--c-strength)" height={170} /></ChartCard>}
       {data.counted ? <Card><SetsPerMuscle data={data} from={from} /></Card>
         : <Nothing text={`In de laatste vier weken staan er nog geen sets. Die komen binnen via COMMIT.${skipped ? ` ${skipped}` : ""}`} href="/instellingen/integraties" label="COMMIT koppelen" />}
       {rows.arms.length + rows.machines.length > 0 && <StrengthTrends rows={rows} />}

@@ -1,11 +1,9 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { cn } from "@/lib/cn";
-import { armWord, type StrengthRows } from "@/lib/domain/arm-strength";
 import { WEEK_MINUTES, type FitnessPoint } from "@/lib/domain/fitness";
-import { SAME } from "@/lib/domain/strength-tests";
-import { dateRelative, dec, pct } from "@/lib/format";
+import { setsPerWeek, type SetWeek } from "@/lib/domain/muscle-attention";
+import { dateRelative, dateShort, dec } from "@/lib/format";
 import { WeighButton } from "./body-client";
 import { Card } from "./ui";
 
@@ -13,23 +11,22 @@ const Big = ({ value, children }: { value: string; children?: ReactNode }) => <p
 const Head = ({ title }: { title: string }) => <div className="flex items-center justify-between"><h2 className="text-base">{title}</h2><ChevronRight aria-hidden className="size-5 text-fg-3" strokeWidth={1.75} /></div>;
 const Tile = ({ href, title, children }: { href: string; title: string; children: ReactNode }) => <Link href={href} data-testid="onderdeel" className="block rounded-2xl border bg-card p-4 transition-colors duration-150 hover:bg-raised"><Head title={title} />{children}</Link>;
 
-const HALF = 32;
-/** Een balkje per apparaat, omhoog is sterker. De namen staan op de pagina erachter. */
-function Changes({ changes }: { changes: number[] }) {
-  const top = Math.max(0.05, ...changes.map(Math.abs));
+/** Sets per week, met het getal boven elke balk en de laatste dag eronder. */
+function SetBars({ weeks }: { weeks: SetWeek[] }) {
+  const top = Math.max(1, ...weeks.map((w) => w.sets));
   return (
-    <div role="img" aria-label={`Verschil per apparaat met 3 maanden geleden: ${changes.map((c) => (Math.abs(c) < SAME ? "gelijk" : pct(c))).join(", ")}`} className="relative mt-3 flex gap-2" style={{ height: HALF * 2 }}>
-      <span className="absolute inset-x-0 top-1/2 h-px bg-line-strong" />
-      {changes.map((c, i) => { const same = Math.abs(c) < SAME, h = same ? 3 : (Math.abs(c) / top) * HALF; return <span key={i} className="relative max-w-10 flex-1"><span className="absolute inset-x-0 rounded-[4px]" style={{ height: h, top: same ? HALF - 1.5 : c > 0 ? HALF - h : HALF, background: same ? "var(--enough-none)" : c > 0 ? "var(--good)" : "var(--enough-low)" }} /></span>; })}
-    </div>
+    <ol className="mt-3 flex gap-2">{weeks.map((w) => (
+      <li key={w.to} data-testid="week-sets" className="flex flex-1 flex-col text-center">
+        <span className="flex h-24 flex-col justify-end"><span className="figure text-sm leading-tight">{w.sets}<span className="sr-only"> sets</span></span><span aria-hidden className="mt-1 rounded-[4px]" style={{ height: Math.max(3, (w.sets / top) * 72), background: w.sets ? "var(--c-strength)" : "var(--enough-none)" }} /></span>
+        <span className="mt-1.5 whitespace-nowrap text-2xs text-fg-2">t/m {dateShort(w.to)}</span>
+      </li>))}</ol>
   );
 }
-export function StrengthTile({ rows, text }: { rows: StrengthRows; /** Zonder krachtmetingen. */ text: string }) {
-  const changes = rows.machines.flatMap((t) => t.change ?? []).sort((a, b) => b - a);
+/** Hoeveel je deed in de afgelopen vier weken. Sets per spier en hoe sterk je bent staan op de pagina erachter. */
+export function StrengthTile({ weeks, text }: { weeks: SetWeek[]; /** Zonder sets. */ text: string }) {
   return (
     <Tile href="/analyse?deel=kracht" title="Kracht">
-      {rows.arms.length > 0 && <dl data-testid="armen" className="mt-2 grid grid-cols-3 gap-2">{rows.arms.map((a) => { const c = a.trend?.change ?? null; return <div key={a.muscle} className="flex flex-col-reverse rounded-[10px] bg-raised px-3 py-2"><dt className="text-2xs text-fg-2">{a.label}</dt><dd className={cn("figure whitespace-nowrap text-lg leading-tight", c === null || Math.abs(c) < SAME ? "text-fg-2" : c > 0 && "text-good")}>{armWord(a, pct)}</dd></div>; })}</dl>}
-      {changes.length ? <div className={cn(rows.arms.length > 0 && "mt-4")}><Big value={`${changes.filter((c) => c >= SAME).length} van ${changes.length}`}>apparaten sterker</Big><Changes changes={changes} /><p className="mt-2 text-2xs text-fg-2">Elk balkje is een apparaat, tegenover 3 maanden geleden</p></div> : !rows.arms.length && <p className="mt-1 text-fg-2">{text}</p>}
+      {weeks.some((w) => w.sets) ? <><Big value={dec(setsPerWeek(weeks))}>sets per week, laatste {weeks.length} weken</Big><SetBars weeks={weeks} /></> : <p className="mt-1 text-fg-2">{text}</p>}
     </Tile>
   );
 }
