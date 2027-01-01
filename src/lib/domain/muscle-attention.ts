@@ -26,6 +26,8 @@ export const WEEK_DAYS = 7;
 
 /** Genoeg per week: 4 sets waar de nadruk ligt en 2 elders (`enoughSets`), 20 minuten zwaar meedoen bij cardio, of een mengsel. Een vuistregel. */
 const ENOUGH_MINUTES = 20;
+/** Je buik werkt bij lopen alleen mee. Zonder nadruk is dat genoeg: met een week volgens je doel moet elke spier groen kunnen worden. */
+const enoughSeconds = (m: MuscleId, focus: MuscleId[]) => (!focus.length && m === "abs" ? ENOUGH_MINUTES / 2 : ENOUGH_MINUTES) * 60;
 
 export type SetWeek = { from: string; to: string; sets: number };
 /** Sets per zeven dagen over alle oefeningen samen, van oud naar nieuw. De laatste loopt tot en met vandaag, net als bij `cardioWeeks`. */
@@ -82,7 +84,7 @@ export function muscleAttention(activities: ActivityRow[], lifts: LiftSession[],
   }
   const l = lifts.filter((x) => recent(x.date)), stats = muscleStats(l), withSets = new Set(l.map((x) => x.activityId));
   const sets = Object.fromEntries(MUSCLE_IDS.map((m) => [m, stats[m].sets])) as Record<MuscleId, number>;
-  const weeks = days / 7, c = rank(counted, cardio.length - counted, (m) => seconds[m] / weeks, () => ENOUGH_MINUTES * 60), k = rank(withSets.size, acts.filter((a) => a.category === "strength" && !withSets.has(a.id)).length, (m) => sets[m] / weeks, (m) => enoughSets(m, focus));
+  const weeks = days / 7, c = rank(counted, cardio.length - counted, (m) => seconds[m] / weeks, (m) => enoughSeconds(m, focus)), k = rank(withSets.size, acts.filter((a) => a.category === "strength" && !withSets.has(a.id)).length, (m) => sets[m] / weeks, (m) => enoughSets(m, focus));
   // Samen: het deel dat kracht dekt plus het deel dat cardio dekt.
-  return { cardio: c, strength: k, both: rank(c.counted + k.counted, c.skipped + k.skipped, (m) => sets[m] / weeks / enoughSets(m, focus) + seconds[m] / weeks / (ENOUGH_MINUTES * 60), () => 1) };
+  return { cardio: c, strength: k, both: rank(c.counted + k.counted, c.skipped + k.skipped, (m) => sets[m] / weeks / enoughSets(m, focus) + seconds[m] / weeks / enoughSeconds(m, focus), () => 1) };
 }

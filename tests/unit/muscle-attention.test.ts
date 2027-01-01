@@ -1,7 +1,7 @@
 import { AIMS } from "@/lib/domain/aims";
 import { expect, it } from "vitest";
 import { allGreen, enoughWord, muscleAttention, muscleSources, setsPerWeek, setWeeks } from "@/lib/domain/muscle-attention";
-import type { ActivityRow, LiftSession } from "@/lib/domain/types";
+import type { ActivityRow, LiftSession, MuscleId } from "@/lib/domain/types";
 
 const today = "2026-12-26";
 const act = (id: string, category: ActivityRow["category"], date: string, minutes: number, icon = category as string) => ({ id, category, date, icon, durationS: minutes * 60 }) as ActivityRow;
@@ -34,6 +34,12 @@ it("telt sets, half voor helpende spieren, en meldt training zonder sets", () =>
   const { strength, cardio } = muscleAttention([act("k", "strength", today, 60), act("z", "strength", today, 30)], [lift("k", today, 4), lift("oud", "2026-10-01", 9)], today, AIMS.focus);
   expect(strength).toMatchObject({ counted: 1, skipped: 1 }); expect(of(strength, "chest")).toMatchObject({ value: 1, level: 0.25 }); expect(of(strength, "triceps")).toMatchObject({ value: 0.5, level: 0.125 }); expect(of(strength, "quads").level).toBe(0);
   expect(cardio.counted).toBe(0); expect(cardio.muscles.every((m) => m.level === 0)).toBe(true);
+});
+it("kleurt zonder nadruk alles groen na een week volgens het doel: twee keer gym met twee rondjes en twee korte loops", () => {
+  const ROUND: [MuscleId, MuscleId[]][] = [["chest", ["triceps", "shoulders"]], ["quads", []], ["back", ["biceps"]], ["quads", ["glutes", "hamstrings"]], ["back", ["biceps"]], ["hamstrings", []], ["lower_back", ["glutes"]]];
+  const gym = (date: string, sets: number) => ROUND.map(([p, secondary]) => ({ ...lift(`g${date}`, date, sets), primary: [p], secondary })), runs = [act("r1", "run", today, 20), act("r2", "run", "2026-12-24", 20)], week = (lifts: LiftSession[], focus: MuscleId[] = []) => muscleAttention(runs, lifts, today, focus, 7).both;
+  const both = [...gym("2026-12-23", 2), ...gym("2026-12-26", 2)];
+  expect(allGreen(week(both))).toBe(true); expect(allGreen(week(gym("2026-12-26", 2)))).toBe(false); expect(allGreen(week([...gym("2026-12-23", 1), ...gym("2026-12-26", 1)]))).toBe(false); expect(of(week(both, AIMS.focus), "abs").level).toBe(0.5);
 });
 it("geeft elke stand een woord", () => { expect([1, 0.99, 0].map(enoughWord)).toEqual(["Genoeg", "Te weinig", "Niets"]); });
 it("legt een balk uit met precies de sets en minuten die erin zitten", () => {
