@@ -1,15 +1,15 @@
 import { MUSCLE_IDS, MUSCLE_LABEL, type MuscleId } from "./types";
 
-/** Spier en gewicht in kg, vet als percentage. Leeg: geen doel. */
-export type BodyAim = { muscle: number | null; fat: number | null; weight: number | null };
+/** Spier in kg, vet als percentage. Leeg: geen doel. Je gewicht is bewust geen doel: dat volgt uit deze twee. */
+export type BodyAim = { muscle: number | null; fat: number | null };
 export type BodyAimId = keyof BodyAim;
 /** Zo heten ze in `user_goals`. */
-export const BODY_KIND = { muscle: "muscle_mass", fat: "body_fat", weight: "body_weight" } as const satisfies Record<BodyAimId, string>;
+export const BODY_KIND = { muscle: "muscle_mass", fat: "body_fat" } as const satisfies Record<BodyAimId, string>;
 export const BODY_AIMS = Object.keys(BODY_KIND) as BodyAimId[];
 /** Uit de lopende doelen van `user_goals`. */
 export function toBodyAim(goals: { kind: unknown; target: unknown }[]): BodyAim {
   const of = (id: BodyAimId) => { const t = goals.find((g) => g.kind === BODY_KIND[id])?.target; return typeof t === "number" ? t : null; };
-  return { muscle: of("muscle"), fat: of("fat"), weight: of("weight") };
+  return { muscle: of("muscle"), fat: of("fat") };
 }
 
 /**
@@ -25,7 +25,7 @@ export type Aims = {
   /** Waar je lichaam heen mag. */ body: BodyAim;
 };
 /** Zolang je zelf niets kiest. Tien herhalingen is een standaardrondje EGYM: langer bezig zijn houdt anderen op. */
-export const AIMS: Aims = { focus: ["shoulders", "biceps", "triceps"], strength: 2, cardio: 1, minutes: 60, maxReps: 10, vo2max: null, body: { muscle: null, fat: null, weight: null } };
+export const AIMS: Aims = { focus: ["shoulders", "biceps", "triceps"], strength: 2, cardio: 1, minutes: 60, maxReps: 10, vo2max: null, body: { muscle: null, fat: null } };
 
 /** Vanaf zoveel sets per week is een spier genoeg getraind om te groeien: ongeveer het minimum waarbij groei aantoonbaar is. */
 const ENOUGH_SETS = 4;

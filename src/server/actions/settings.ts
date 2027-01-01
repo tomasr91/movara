@@ -50,8 +50,8 @@ export const saveFitnessGoal = action(z.object({ target: z.number("Vul een doel 
   if (old) await db.update(s.userGoals).set(i).where(mine);
   else await db.insert(s.userGoals).values({ ...i, kind: "vo2max", startValue: fitnessLine(await sportActivities(ctx.profileId), ctx.today).at(-1)?.value ?? null, profileId: ctx.profileId });
 });
-const BODY_RANGE = { muscle: [20, 120, "Kies een spiermassa tussen 20 en 120 kg."], fat: [3, 60, "Kies een vetpercentage tussen 3 en 60."], weight: [30, 250, "Kies een gewicht tussen 30 en 250 kg."] } as const;
-/** Een doel voor spier, vet of gewicht. Leeg haalt het weg. De voortgang telt vanaf het moment dat je het doel zet. */
+const BODY_RANGE = { muscle: [20, 120, "Kies een spiermassa tussen 20 en 120 kg."], fat: [3, 60, "Kies een vetpercentage tussen 3 en 60."] } as const;
+/** Een doel voor spier of vet. Leeg haalt het weg. De voortgang telt vanaf het moment dat je het doel zet. */
 export const saveBodyGoal = action(z.object({ id: z.enum(BODY_AIMS), target: z.number().nullable() }).superRefine((v, c) => { const [lo, hi, message] = BODY_RANGE[v.id]; if (v.target !== null && (v.target < lo || v.target > hi)) c.addIssue({ code: "custom", message }); }), async ({ id, target }, ctx) => {
   const kind = BODY_KIND[id], startValue = target === null ? null : bodyNow(await weightPoints(ctx.profileId), id);
   await db.transaction(async (tx) => {

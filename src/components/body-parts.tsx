@@ -22,7 +22,7 @@ const tableOf = (points: Points, unit: Unit, digits: number) => ({ head: ["Datum
 /** Het verloop van je gewicht, je spier of je vet. De knoppen staan er zodra de weegschaal meer geeft dan gewicht. */
 export function BodyChart({ weight, rows, aim }: { weight: Points; rows: BodyRow[]; aim: BodyAim }) {
   const [pick, setPick] = useState<"weight" | "muscle" | "fat">("weight"), extra = (["muscle", "fat"] as const).flatMap((id) => rows.find((r) => r.id === id) ?? []), row = extra.find((r) => r.id === pick);
-  const p = row ? PART[row.id] : { name: "Gewicht", unit: "kg" as Unit, digits: 1 }, points = row?.points ?? weight, now = row?.now ?? weight.at(-1)?.raw, target = aim[row ? pick : "weight"];
+  const p = row ? PART[row.id] : { name: "Gewicht", unit: "kg" as Unit, digits: 1 }, points = row?.points ?? weight, now = row?.now ?? weight.at(-1)?.raw, target = pick === "weight" ? null : aim[pick];
   return (
     <div data-testid="verloop">
       {extra.length > 0 && <Choice label="Verloop van" className="mb-3" value={row ? pick : "weight"} onChange={setPick} options={[{ value: "weight", label: "Gewicht" }, ...extra.map((r) => ({ value: r.id as "muscle" | "fat", label: PART[r.id].name }))]} />}
@@ -30,13 +30,12 @@ export function BodyChart({ weight, rows, aim }: { weight: Points; rows: BodyRow
     </div>
   );
 }
-const GOAL_ROW = { muscle: PART.muscle, fat: PART.fat, weight: { name: "Gewicht", unit: "kg" as Unit, digits: 1, color: "var(--accent)" } };
 /** Hoe ver je bent, van waar je begon tot je doel. */
 export function BodyGoals({ goals }: { goals: BodyGoal[] }) {
   return (
     <Card className="mb-3" data-testid="lichaamsdoel">
       <h3 className="mb-2 leading-snug">Op weg naar je doel</h3>
-      <ul className="space-y-2.5">{goals.map((g) => { const p = GOAL_ROW[g.id], at = `${(g.share ?? 0) * 100}%`; return (
+      <ul className="space-y-2.5">{goals.map((g) => { const p = PART[g.id], at = `${(g.share ?? 0) * 100}%`; return (
         <li key={g.id} className="grid grid-cols-[4rem_1fr_5rem] items-center gap-3">
           <span className="font-medium">{p.name}</span>
           <span role="img" aria-label={g.share === null ? "Nog geen beginpunt" : `${Math.round(g.share * 100)}% van de weg`} className="relative mx-1.5 h-1.5 rounded-full bg-raised"><span className="absolute inset-y-0 left-0 rounded-full" style={{ width: at, background: p.color }} />{g.share !== null && <span className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: at, background: p.color }} />}</span>

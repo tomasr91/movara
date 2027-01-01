@@ -157,15 +157,17 @@ function muscles(d: CoachData): Insight | null {
 }
 
 function weight(d: CoachData): Insight | null {
+  // Met een doel voor spier of vet zegt je gewicht op zich niets: dat kan gelijk blijven terwijl het goed gaat.
+  if (d.aims.body.muscle !== null || d.aims.body.fat !== null) return null;
   const pts = d.weights.filter((w) => w.date > addDays(d.today, -35));
   const s = weeklySlope(pts);
   if (!s) return null;
-  const cur = movingAverage(pts).at(-1)!.value, want = d.aims.body.weight, v = weightVerdict(d.goal, cur, s.perWeek, want);
+  const cur = movingAverage(pts).at(-1)!.value, v = weightVerdict(d.goal, cur, s.perWeek);
   if (!v) return null;
   const change = `${s.perWeek >= 0 ? "+" : "−"}${n1(Math.abs(s.perWeek), 2)} kg per week`;
   const base = {
     topic: "gewicht" as const,
-    evidence: [{ label: "Trend", value: change }, { label: "Gemiddelde laatste 7 dagen", value: `${n1(cur)} kg` }, { label: "Doel", value: want === null ? GOAL_LABEL[d.goal] : `${n1(want)} kg` }],
+    evidence: [{ label: "Trend", value: change }, { label: "Gemiddelde laatste 7 dagen", value: `${n1(cur)} kg` }, { label: "Doel", value: GOAL_LABEL[d.goal] }],
     confidence: (s.n >= 12 ? "high" : s.n >= 8 ? "medium" : "low") as Confidence,
     confidenceReason: `Gebaseerd op ${s.n} wegingen in ${s.days} dagen. Vocht en maaginhoud geven dagelijks ruis.`, metric: "weight_slope",
   };
@@ -177,7 +179,7 @@ function weight(d: CoachData): Insight | null {
   return {
     ...base, key: `weight_${v}`, tone: "attention", priority: 70,
     title: flat ? "Je gewicht beweegt niet" : less ? "Je gewicht stijgt sneller dan bij je doel past" : "Je gewicht daalt sneller dan bij je doel past",
-    observation: `Je doel is ${want === null ? GOAL_LABEL[d.goal].toLowerCase() : `${n1(want)} kg`}, maar je gewicht verandert met ${change}.`,
+    observation: `Je doel is ${GOAL_LABEL[d.goal].toLowerCase()}, maar je gewicht verandert met ${change}.`,
     cause: less ? "Je eet waarschijnlijk meer energie dan dit doel vraagt." : "Je eet waarschijnlijk minder energie dan dit doel vraagt.",
     nextStep: less ? "Eet ongeveer 200 kcal per dag minder, met hetzelfde eiwit, en beoordeel na drie weken." : "Eet ongeveer 200 kcal per dag extra, vooral rond je training, en beoordeel na drie weken.",
   };

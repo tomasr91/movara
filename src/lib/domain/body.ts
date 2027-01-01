@@ -30,10 +30,8 @@ export function weeklySlope(points: DayValue[]): { perWeek: number; n: number; d
 const WEIGHT_BAND: Record<Goal, [number, number] | null> = {
   muscle: [0.001, 0.005], strength: [-0.001, 0.005], fat_loss: [-0.01, -0.0025], maintain: [-0.002, 0.002], endurance: null,
 };
-/** Met een eigen doelgewicht telt de kant die je op wilt. Afvallen mag tot 1% per week, want sneller kost mogelijk spier. */
-const LOSE: [number, number] = [-0.01, 0.001], GAIN: [number, number] = [-0.001, 0.005], STAY: [number, number] = [-0.002, 0.002], THERE_KG = 0.5;
-export function weightVerdict(goal: Goal, weight: number, perWeek: number, target: number | null = null): "ok" | "below" | "above" | null {
-  const band = target === null ? WEIGHT_BAND[goal] : Math.abs(weight - target) <= THERE_KG ? STAY : weight > target ? LOSE : GAIN;
+export function weightVerdict(goal: Goal, weight: number, perWeek: number): "ok" | "below" | "above" | null {
+  const band = WEIGHT_BAND[goal];
   if (!band) return null;
   const r = perWeek / weight;
   return r < band[0] ? "below" : r > band[1] ? "above" : "ok";
@@ -70,8 +68,7 @@ export function bodySplit(points: BodyPoint[]): { date: string; muscle: number; 
 /** Hoe ver je bent met een doel voor je lichaam. `now` is het gemiddelde over zeven dagen, `share` het deel van de weg sinds je het doel zette. */
 export type BodyGoal = { id: BodyAimId; now: number; target: number; share: number | null; reached: boolean };
 export function bodyNow(points: BodyPoint[], id: BodyAimId): number | null {
-  const value = (p: BodyPoint) => (id === "weight" ? p.value : PART[id](p));
-  return movingAverage(points.flatMap((p) => { const v = value(p); return v === null ? [] : [{ date: p.date, value: v }]; })).at(-1)?.value ?? null;
+  return movingAverage(points.flatMap((p) => { const v = PART[id](p); return v === null ? [] : [{ date: p.date, value: v }]; })).at(-1)?.value ?? null;
 }
 export function bodyGoals(points: BodyPoint[], goals: { kind: string; target: number; startValue: number | null }[]): BodyGoal[] {
   return BODY_AIMS.flatMap((id) => {
