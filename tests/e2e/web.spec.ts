@@ -80,7 +80,7 @@ test("de weegschaal komt binnen uit de hulpapp, elke dag één keer", async () =
   put("w1", list); await save(page); expect(count("body_weights")).toBe(before + 2); expect(JSON.stringify(saved())).toContain("88.4"); expect(JSON.stringify(saved())).not.toContain("89.9");
   await page.goto("/#/instellingen/integraties"); await expect(page.getByText("2 dagen met een meting")).toBeVisible();
   put("w2", [...list, { ...at(19, "06:00"), kg: 88.2, fat: 21.2 }]); await save(page); expect(count("body_weights")).toBe(before + 3);
-  await page.goto("/#/instellingen/integraties"); await expect(page.getByText("1 dag met een meting")).toBeVisible();
+  await page.goto("/#/instellingen/integraties"); await expect(page.getByText("1 dag met een meting")).toBeVisible(); await expect(page.getByRole("button", { name: "Opnieuw koppelen" })).toBeVisible();
 });
 
 test("Garmin uit de repo komt binnen, één keer", async () => {
