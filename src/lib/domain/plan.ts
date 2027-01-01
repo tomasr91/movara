@@ -7,6 +7,7 @@ import { BLOCKS, calmTip, fit, heavier, judge, rest, runRest, tipsFor, type Sign
 import { lastEasyPace, nextMinutes } from "./run-analysis";
 import type { LooseExercise } from "./loose-sets";
 import { muscleNames, setsPerTraining } from "./aims";
+import { racePlan } from "./race-plan";
 import { workSets } from "./strength";
 import type { LiftSession, MuscleId } from "./types";
 import { CARDIO_MIN_S } from "./week-goal";
@@ -111,7 +112,7 @@ export function gymPlan(all: CoachData, signals: Signal[] = [], mine: LooseExerc
   // Je eigen oefeningen, per spier de laatst gedane vooraan. Zonder eigen oefening staat er een voorstel, tenzij EGYM die spier al heeft.
   const ours = mine.map((m): Extra & { muscle?: MuscleId } => { const h = known.find((x) => x.at(-1)!.id === m.exerciseId), l = d.lifts.find((x) => x.exerciseId === m.exerciseId), advice = h ? advise(h) : null, primary = l?.primary ?? []; return { slug: l?.exerciseSlug ?? "", name: m.name, times: advice?.times ?? (today.easy ? 1 : setsPerTraining(primary, focus)), mine: m, /* Na je eerste set van vandaag gaat dit advies al over de volgende keer. */ advice: m.today.length ? null : advice, done: false, muscle: primary[0] }; });
   const egym = new Set(j.all.filter((h) => !own.has(h.at(-1)!.id)).map((h) => h.at(-1)!.primary[0])), chosen = new Set<Extra>();
-  const wanted = (home: boolean) => EXTRAS.filter((e) => !!e.home === home && (!focus.length || focus.includes(e.muscle))).flatMap((e): Extra[] => { const m = ours.find((x) => x.muscle === e.muscle && (!e.home || x.mine?.home)); if (m) chosen.add(m); return m ? [m] : egym.has(e.muscle) ? [] : [{ slug: e.slug, name: e.name, times: today.easy ? 1 : 2, mine: null, advice: null, done: false }]; });
+  const wanted = (home: boolean) => EXTRAS.filter((e) => d.extras !== false && !!e.home === home && (!focus.length || focus.includes(e.muscle))).flatMap((e): Extra[] => { const m = ours.find((x) => x.muscle === e.muscle && (!e.home || x.mine?.home)); if (m) chosen.add(m); return m ? [m] : egym.has(e.muscle) ? [] : [{ slug: e.slug, name: e.name, times: today.easy ? 1 : 2, mine: null, advice: null, done: false }]; });
   const tidy = ({ slug, name, times, mine, advice }: Extra): Extra => ({ slug, name, times, mine, advice, done: (mine?.today.length ?? 0) >= times }), extras = wanted(false).map(tidy), home = wanted(true).map(tidy), extra = ours.filter((x) => !chosen.has(x)).map(tidy);
   // Je eigen sets doe je ook tussendoor, dus die zetten de pagina niet om.
   const phase: Phase = roundDone ? "after" : "round";
@@ -144,6 +145,7 @@ const fatToGo = ({ aims, weights }: CoachData) => { const now = weights.flatMap(
 
 /** Eén advies voor de loop van vandaag. Met een vetdoel waar je nog niet bent is dat altijd rustig en steeds iets langer; de blokken doe je op de fiets. De andere tips passen daar vaak niet bij, zoals rustiger en harder, en zijn voor een andere keer. */
 export function runPlan(d: CoachData, signals: Signal[] = []): RunPlan {
+  if (d.aims.race) return racePlan(d, d.aims.race, signals);
   const calm = signals.find(rest), first = calm ? calmTip(calm) : null, runs = d.activities.filter((a) => a.category === "run" && a.date <= d.today).sort((a, b) => b.startedAt.localeCompare(a.startedAt)), l = runs[0];
   const all = tipsFor(d, "run").filter((t) => t.key.startsWith("run_")), limit = d.easyHr ? d.easyHr - 1 : zoneShare(runs.slice(0, 5))?.easy ?? null, near = l && diffDays(d.today, l.date) < 42;
   const start: SportTip = { key: "run_start", title: "Begin rustig", why: runs.length ? "Je laatste loop is een tijd geleden." : "Je hebt nog geen loop in Movara staan.", step: "Wissel een kwartier lang één minuut hardlopen af met één minuut wandelen.", href: CARDIO };

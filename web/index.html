@@ -6,18 +6,18 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' %CONNECT%; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="referrer" content="no-referrer" />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="description" content="Persoonlijk sport- en prestatieplatform" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f7f6" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121213" />
+    <meta name="description" content="%DESCRIPTION%" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="%LIGHT%" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="%DARK%" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon-192.png" type="image/png" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
-    <title>Movara</title>
+    <title>%NAME%</title>
     <script src="./theme.js"></script>
   </head>
   <body>
-    <div id="root"><p class="opstart" role="status">Movara wordt geopend</p></div>
-    <noscript>Movara heeft JavaScript nodig.</noscript>
+    <div id="root"><p class="opstart" role="status">%NAME% wordt geopend</p></div>
+    <noscript>%NAME% heeft JavaScript nodig.</noscript>
     <script type="module" src="./main.tsx"></script>
   </body>
 </html>

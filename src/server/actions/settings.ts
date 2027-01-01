@@ -2,7 +2,8 @@ import { and, eq, isNull } from "drizzle-orm";
 import { cookies } from "~/cookies";
 import { z } from "zod";
 import { db, schema as s } from "@/db";
-import { BODY_AIMS, BODY_KIND } from "@/lib/domain/aims";
+import { startGoal, startProfile } from "@/db/profile";
+import { BODY_AIMS, BODY_KIND, RACE_KIND } from "@/lib/domain/aims";
 import { bodyNow } from "@/lib/domain/body";
 import { GOALS, MUSCLE_IDS } from "@/lib/domain/types";
 import { action } from "../action";
@@ -51,6 +52,11 @@ export const saveBodyGoal = action(z.object({ id: z.enum(BODY_AIMS), target: z.n
     if (target !== null) await tx.insert(s.userGoals).values({ kind, target, startValue, profileId: ctx.profileId });
   });
 });
+/** Een afstand in een tempo. Leeg haalt het doel weg. */
+export const saveRace = action(z.object({ race: z.object({ km: z.number("Vul een afstand in.").min(1, "Kies een afstand tussen 1 en 100 km.").max(100, "Kies een afstand tussen 1 en 100 km."), kmh: z.number("Vul een snelheid in.").min(4, "Kies een snelheid tussen 4 en 25 km/u.").max(25, "Kies een snelheid tussen 4 en 25 km/u.") }).nullable() }), async ({ race }, ctx) => db.transaction(async (tx) => {
+  await tx.update(s.userGoals).set({ archivedAt: new Date() }).where(and(eq(s.userGoals.profileId, ctx.profileId), eq(s.userGoals.kind, RACE_KIND), isNull(s.userGoals.archivedAt)));
+  if (race) await tx.insert(s.userGoals).values({ kind: RACE_KIND, target: 3600 / race.kmh, distanceM: Math.round(race.km * 1000), profileId: ctx.profileId });
+}));
 /** Wat bij Instellingen, Doelen per regel te wijzigen is. Alleen wat je meegeeft verandert. */
 export const saveAims = action(z.object({
   primaryGoal: z.enum(GOALS), focusMuscles: z.array(z.enum(MUSCLE_IDS)), weekMinutes: z.number("Vul minuten in.").int("Vul hele minuten in.").min(0).max(1500, "Controleer het aantal minuten."),
@@ -67,5 +73,5 @@ export const recalculate = action(z.object({}), async (_, ctx) => { await db.tra
 export const wipeData = action(z.object({ confirm: z.literal("WIS ALLES", "Typ WIS ALLES om te bevestigen.") }), async (_, ctx) => db.transaction(async (tx) => {
   await deleteProfile(tx, ctx.profileId);
   if (ctx.isDemo) (await cookies()).delete(MODE_COOKIE);
-  else { const [p] = await tx.insert(s.userProfiles).values({ id: ctx.profileId, isDemo: false }).returning({ id: s.userProfiles.id }); await tx.insert(s.userSettings).values({ profileId: p.id }); }
+  else { const [p] = await tx.insert(s.userProfiles).values({ id: ctx.profileId, isDemo: false, primaryGoal: startGoal }).returning({ id: s.userProfiles.id }); await startProfile(tx, p.id); }
 }));

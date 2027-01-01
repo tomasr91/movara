@@ -1,4 +1,4 @@
-import { AIMS, toAims, toBodyAim, type Aims } from "./aims";
+import { AIMS, toAims, toBodyAim, toRace, type Aims } from "./aims";
 import { ACTIVITY_TYPES } from "@/db/reference/activity-types";
 import { EXERCISES } from "@/db/reference/exercises";
 import type { IncomingActivity } from "@/server/activities";
@@ -32,7 +32,7 @@ export type OwnGoals = { goal: Goal; easyHr: number | null; aims: Aims };
 export function ownGoals(docs: Record<string, { row?: Obj }> | undefined): OwnGoals {
   const all = (table: string) => Object.entries(docs ?? {}).flatMap(([k, v]) => (k.startsWith(`${table}/`) && v.row ? [v.row] : [])), row = (table: string) => all(table)[0], n = (v: unknown, or: number) => (typeof v === "number" ? v : or);
   const s = row("user_settings") ?? {}, live = all("user_goals").filter((r) => !r.archived_at), goal = GOALS.find((g) => g === row("user_profiles")?.primary_goal) ?? "muscle";
-  return { goal, easyHr: typeof s.easy_hr === "number" ? s.easy_hr : null, aims: toAims({ focusMuscles: Array.isArray(s.focus_muscles) ? s.focus_muscles.map(String) : null, weekStrength: n(s.week_strength, AIMS.strength), weekCardio: n(s.week_cardio, AIMS.cardio), weekMinutes: n(s.week_minutes, AIMS.minutes), maxReps: n(s.max_reps, AIMS.maxReps) }, toBodyAim(live as { kind: unknown; target: unknown }[])) };
+  return { goal, easyHr: typeof s.easy_hr === "number" ? s.easy_hr : null, aims: toAims({ focusMuscles: Array.isArray(s.focus_muscles) ? s.focus_muscles.map(String) : null, weekStrength: n(s.week_strength, AIMS.strength), weekCardio: n(s.week_cardio, AIMS.cardio), weekMinutes: n(s.week_minutes, AIMS.minutes), maxReps: n(s.max_reps, AIMS.maxReps) }, toBodyAim(live as { kind: unknown; target: unknown }[]), toRace(live as { kind: unknown; target: unknown }[])) };
 }
 
 export function fromInbox(garmin: Garmin, commit: Commit, tz: string, now = new Date(), { goal, easyHr: easyUnder, aims }: OwnGoals = ownGoals(undefined)): CoachData {

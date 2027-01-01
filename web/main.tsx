@@ -4,7 +4,9 @@ import { App } from "./app";
 import { claim, openDb } from "@/db";
 import { navigate } from "./router";
 import { autoSync, restoreCopy } from "./sync";
+import app from "$app/app.config";
 import "./web.css";
+import "$app/theme.css";
 
 declare global { interface Window { movaraInstall?: { prompt: () => Promise<unknown> } } }
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.movaraInstall = e as never; dispatchEvent(new Event("movara-install")); });
@@ -33,14 +35,14 @@ const Message = ({ title, text, action, run }: { title: string; text: string; ac
 async function start() {
   let stop = () => {};
   try {
-    await claim(() => { stop(); root.render(<Message title="Movara staat ergens anders open" text="Om je gegevens heel te houden werkt er één venster tegelijk." action="Hier verdergaan" run={() => location.reload()} />); });
+    await claim(() => { stop(); root.render(<Message title={`${app.name} staat ergens anders open`} text="Om je gegevens heel te houden werkt er één venster tegelijk." action="Hier verdergaan" run={() => location.reload()} />); });
     if ((await openDb()).fresh) await restoreCopy().catch((e) => console.error("[kopie]", e));
     root.render(<App />);
     stop = autoSync();
     void navigator.storage?.persist?.();
   } catch (e) {
     console.error("[start]", e);
-    root.render(<Message title="Movara opent niet" text="Je browser geeft geen toegang tot opslag, of het laden brak af. Een privévenster werkt niet." action="Probeer opnieuw" run={() => location.reload()} />);
+    root.render(<Message title={`${app.name} opent niet`} text="Je browser geeft geen toegang tot opslag, of het laden brak af. Een privévenster werkt niet." action="Probeer opnieuw" run={() => location.reload()} />);
   }
 }
 void start();

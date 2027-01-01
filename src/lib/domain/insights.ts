@@ -1,7 +1,9 @@
+import { clock } from "@/lib/format";
 import { inMonth, inWeek, totals } from "./activity-stats";
 import { movingAverage, weeklySlope, weightVerdict, type DayValue } from "./body";
 import { addDays, addMonths, daysInMonth, monthStart, weekStart } from "./dates";
 import { enoughSets, enoughText, growing, setsPerTraining, type Aims } from "./aims";
+import { kmh, raceView } from "./race";
 import { performance, progress, stagnation, weeklyMuscleSets } from "./strength";
 import { effort, SAME, strengthTrends, type StrengthTest, type StrengthTrend } from "./strength-tests";
 import { GOAL_LABEL, MUSCLE_IDS, MUSCLE_LABEL, type ActivityRow, type Goal, type LiftSession } from "./types";
@@ -12,6 +14,8 @@ export type CoachData = {
   /** Je doelen. Alle adviezen gaan hiervan uit. */
   aims: Aims;
   easyHr?: number | null;
+  /** Uit: de app houdt geen voeding bij, dus een advies gaat daar ook niet over. */ food?: boolean;
+  /** Uit: geen eigen voorstellen voor oefeningen buiten het rondje. */ extras?: boolean;
   activities: ActivityRow[]; lifts: LiftSession[]; tests: StrengthTest[];
   protein: { date: string; grams: number; goal: number }[];
   proteinGoal: number;
@@ -171,17 +175,19 @@ function weight(d: CoachData): Insight | null {
     confidence: (s.n >= 12 ? "high" : s.n >= 8 ? "medium" : "low") as Confidence,
     confidenceReason: `Gebaseerd op ${s.n} wegingen in ${s.days} dagen. Vocht en maaginhoud geven dagelijks ruis.`, metric: "weight_slope",
   };
+  if (v === "ok" && d.food === false) return { ...base, key: "weight_ok", tone: "positive", priority: 40, title: "Je gewicht gaat de goede kant op", observation: `Je gewicht beweegt met ${change}.`, cause: "Je verbruikt ongeveer wat bij je doel past.", nextStep: "Ga zo door en kijk over vier weken opnieuw." };
   if (v === "ok") return {
     ...base, key: "weight_ok", tone: "positive", priority: 22, title: "Je gewichtstrend past bij je doel",
     observation: `Je gewicht beweegt met ${change}.`, cause: "Je energie-inname sluit aan bij je doel.", nextStep: "Houd je voeding zoals hij is en kijk over vier weken opnieuw.",
   };
   const flat = Math.abs(s.perWeek) < cur * 0.001, less = v === "above";
+  const active = d.food === false && { cause: less ? "Je verbruikt op dit moment niet meer dan je binnenkrijgt." : "Je verbruikt veel meer dan je binnenkrijgt. Dan verlies je mogelijk ook spier.", nextStep: less ? "Maak je rustige loop steeds iets langer, of wandel er twee keer per week een half uur bij. Kijk over drie weken opnieuw." : "Eet rond je trainingen iets meer en kijk over twee weken opnieuw." };
   return {
     ...base, key: `weight_${v}`, tone: "attention", priority: 70,
     title: flat ? "Je gewicht beweegt niet" : less ? "Je gewicht stijgt sneller dan bij je doel past" : "Je gewicht daalt sneller dan bij je doel past",
     observation: `Je doel is ${GOAL_LABEL[d.goal].toLowerCase()}, maar je gewicht verandert met ${change}.`,
     cause: less ? "Je eet waarschijnlijk meer energie dan dit doel vraagt." : "Je eet waarschijnlijk minder energie dan dit doel vraagt.",
-    nextStep: less ? "Eet ongeveer 200 kcal per dag minder, met hetzelfde eiwit, en beoordeel na drie weken." : "Eet ongeveer 200 kcal per dag extra, vooral rond je training, en beoordeel na drie weken.",
+    nextStep: less ? "Eet ongeveer 200 kcal per dag minder, met hetzelfde eiwit, en beoordeel na drie weken." : "Eet ongeveer 200 kcal per dag extra, vooral rond je training, en beoordeel na drie weken.", ...active,
   };
 }
 
@@ -303,8 +309,33 @@ function thisWeek(d: CoachData): Insight | null {
   };
 }
 
+/** Hoe je geschatte tijd en je verste loop veranderden in vier weken. Alleen met een loopdoel. */
+function race(d: CoachData): (Insight | null)[] {
+  const aim = d.aims.race;
+  if (!aim) return [];
+  const now = raceView(d.activities, d.today, aim), old = raceView(d.activities, addDays(d.today, -28), aim), name = `${n1(aim.km)} km`, base = { topic: "conditie" as const, metric: null, confidence: "medium" as Confidence };
+  if (now.reached) return [{ ...base, key: "race_done", tone: "positive", priority: 90, title: `Je doel is gehaald: ${name} op ${n1(kmh(aim.pace))} km/u`, observation: "Je liep de hele afstand in je doeltempo of sneller.", evidence: [], cause: "Je bouwde afstand en tempo op.", confidence: "high", confidenceReason: "Dit is gemeten.", nextStep: "Kies bij Instellingen, Doelen een nieuwe afstand of een hoger tempo." }];
+  const out: (Insight | null)[] = [];
+  if (now.speed && old.speed && !now.speed.rough) {
+    const gain = Math.round((old.speed.pace - now.speed.pace) * aim.km), time = (p: number) => clock(p * aim.km), up = gain > 0;
+    if (Math.abs(gain) >= old.speed.pace * aim.km * 0.01) out.push({ ...base, key: up ? "race_faster" : "race_slower", tone: up ? "positive" : "attention", priority: up ? 45 : 57, title: `Je ${name} is naar schatting ${clock(Math.abs(gain))} ${up ? "sneller" : "langzamer"}`,
+      observation: `Je loopt ${name} nu naar schatting in ${time(now.speed.pace)}. Vier weken geleden was dat ${time(old.speed.pace)}.`, evidence: [{ label: "Nu", value: time(now.speed.pace) }, { label: "Vier weken geleden", value: time(old.speed.pace) }, { label: "Doel", value: time(aim.pace) }],
+      cause: up ? "Je liep de laatste weken sneller of verder." : "Je snelste loop is langer dan zes weken geleden. Liep je vooral rustig, dan zegt dit weinig.", confidenceReason: "Een schatting uit je snelste loop van zes weken.", nextStep: up ? "Houd je rustige loops rustig, dan blijf je dit volhouden." : "Loop een keer een stuk in je doeltempo als het schema dat vraagt." });
+  }
+  if (now.longest && old.longest && now.longest.km - old.longest.km >= 0.5) out.push({ ...base, key: "race_further", tone: "positive", priority: 42, title: `Je loopt ${n1(now.longest.km - old.longest.km)} km verder dan vier weken geleden`, observation: `Je verste loop ging van ${n1(old.longest.km)} naar ${n1(now.longest.km)} km.`, evidence: [{ label: "Verste loop", value: `${n1(now.longest.km)} km` }, { label: "Doel", value: name }], cause: "Je maakte je loops stap voor stap langer.", confidence: "high", confidenceReason: "Dit is gemeten.", nextStep: "Maak je rustige loop steeds vijf minuten langer." });
+  return out;
+}
+
+/** Waar de tweede app mee opent: eerst wat rust vraagt, dan de doelen, dan de rest. */
+const ORDER: Topic[] = ["herstel", "belasting", "conditie", "gewicht"];
+/** Hooguit één signaal per onderwerp, zodat drie stilstaande apparaten niet de hele lijst vullen. */
+export function perTopic<T extends { topic: Topic }>(all: T[], max: number): T[] {
+  const rank = (t: Topic) => (ORDER.includes(t) ? ORDER.indexOf(t) : ORDER.length);
+  return all.filter((x, i) => all.findIndex((y) => y.topic === x.topic) === i).sort((a, b) => rank(a.topic) - rank(b.topic)).slice(0, max);
+}
+
 /** Alle signalen, belangrijkste eerst. */
 export function analyse(d: CoachData): Insight[] {
-  return [testStall(d), testGain(d), ...stalls(d), protein(d), muscles(d), weight(d), loadSpike(d), recovery(d), strengthFrequency(d), runVersusStrength(d), improving(d), runMonth(d), thisWeek(d)]
+  return [testStall(d), testGain(d), ...stalls(d), protein(d), muscles(d), weight(d), loadSpike(d), recovery(d), strengthFrequency(d), runVersusStrength(d), improving(d), runMonth(d), thisWeek(d), ...race(d)]
     .filter((x): x is Insight => x !== null).sort((a, b) => b.priority - a.priority);
 }

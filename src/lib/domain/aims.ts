@@ -12,6 +12,15 @@ export function toBodyAim(goals: { kind: unknown; target: unknown }[]): BodyAim 
   return { muscle: of("muscle"), fat: of("fat") };
 }
 
+/** Een afstand die je in een bepaald tempo wilt lopen, in seconden per kilometer. In `user_goals` is dat `run_pace` met de afstand in meters. */
+export type Race = { km: number; pace: number };
+export const RACE_KIND = "run_pace";
+/** Uit de lopende doelen van `user_goals`. De repo schrijft de afstand als `distance_m`. */
+export function toRace(goals: { kind: unknown; target: unknown; distanceM?: unknown; distance_m?: unknown }[]): Race | null {
+  const g = goals.find((x) => x.kind === RACE_KIND), m = g?.distanceM ?? g?.distance_m;
+  return typeof g?.target === "number" && typeof m === "number" && m > 0 ? { km: m / 1000, pace: g.target } : null;
+}
+
 /**
  * Je doelen, zoals ze bij Instellingen, Doelen staan. Elke tip rekent hiermee; een grens of nadruk hoort hier en niet los in een regel.
  * Je hoofddoel, eiwitdoel en grens voor rustig lopen staan al los in `CoachData`.
@@ -22,9 +31,10 @@ export type Aims = {
   /** Minuten cardio per week. */ minutes: number;
   /** Zoveel herhalingen per set raadt Movara hooguit aan. */ maxReps: number;
   /** Waar je lichaam heen mag. */ body: BodyAim;
+  /** Een afstand in een tempo. Dan stuurt dit wat je loopt. */ race: Race | null;
 };
 /** Zolang je zelf niets kiest. Tien herhalingen is een standaardrondje EGYM: langer bezig zijn houdt anderen op. */
-export const AIMS: Aims = { focus: ["shoulders", "biceps", "triceps"], strength: 2, cardio: 1, minutes: 60, maxReps: 10, body: { muscle: null, fat: null } };
+export const AIMS: Aims = { focus: ["shoulders", "biceps", "triceps"], strength: 2, cardio: 1, minutes: 60, maxReps: 10, body: { muscle: null, fat: null }, race: null };
 
 /** Vanaf zoveel sets per week is een spier genoeg getraind om te groeien: ongeveer het minimum waarbij groei aantoonbaar is. */
 const ENOUGH_SETS = 4;
@@ -49,4 +59,4 @@ export const enoughText = (focus: MuscleId[]) => (growing(focus).length === MUSC
 
 /** Wat er van je doelen in je instellingen staat, in de schrijfwijze van de database. */
 type AimSettings = { focusMuscles: string[] | null; weekStrength: number; weekCardio: number; weekMinutes: number; maxReps: number };
-export const toAims = (x: AimSettings, body: BodyAim = AIMS.body): Aims => ({ focus: x.focusMuscles ? MUSCLE_IDS.filter((m) => x.focusMuscles!.includes(m)) : AIMS.focus, strength: x.weekStrength, cardio: x.weekCardio, minutes: x.weekMinutes, maxReps: x.maxReps, body });
+export const toAims = (x: AimSettings, body: BodyAim = AIMS.body, race: Race | null = null): Aims => ({ focus: x.focusMuscles ? MUSCLE_IDS.filter((m) => x.focusMuscles!.includes(m)) : AIMS.focus, strength: x.weekStrength, cardio: x.weekCardio, minutes: x.weekMinutes, maxReps: x.maxReps, body, race });

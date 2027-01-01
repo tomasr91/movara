@@ -9,13 +9,13 @@ import { PLACE_COLOR, PLACE_LABEL } from "./icons";
 import { Card } from "./ui";
 
 /* Alleen gegevens, geen functies: grafieken krijgen hun eenheid als naam mee. */
-export type Unit = "count" | "hours" | "km" | "kg" | "volume" | "pace" | "bpm" | "sets" | "reps" | "g" | "kcal" | "cm" | "min" | "ms" | "score" | "%";
+export type Unit = "count" | "hours" | "km" | "kg" | "volume" | "pace" | "bpm" | "sets" | "reps" | "g" | "kcal" | "cm" | "min" | "ms" | "score" | "kmh" | "%";
 export function fmt(v: number, u: Unit): string {
   if (u === "%") return `${dec(v)}%`;
   switch (u) {
     case "count": return dec(v, 1); case "hours": return `${dec(v)} u`; case "km": return `${dec(v)} km`; case "kg": return `${dec(v)} kg`; case "volume": return `${dec(v, 0)} kg`;
     case "pace": return `${clock(v)} /km`; case "bpm": return `${dec(v, 0)} bpm`; case "sets": return `${dec(v)} sets`; case "reps": return `${dec(v, 0)} herh.`; case "g": return `${dec(v, 0)} g`; case "kcal": return `${dec(v, 0)} kcal`;
-    case "cm": return `${dec(v)} cm`; case "min": return `${dec(v, 0)} min`; case "ms": return `${dec(v, 0)} ms`; case "score": return dec(v);
+    case "cm": return `${dec(v)} cm`; case "min": return `${dec(v, 0)} min`; case "ms": return `${dec(v, 0)} ms`; case "score": return dec(v); case "kmh": return `${dec(v)} km/u`;
   }
 }
 const tick = (v: number, u: Unit) => (u === "pace" ? clock(v) : v >= 10_000 ? `${dec(v / 1000, 0)}k` : dec(v, 2));

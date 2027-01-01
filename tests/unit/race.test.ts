@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { AIMS, toRace, type Race } from "@/lib/domain/aims";
+import { addDays } from "@/lib/domain/dates";
+import { analyse, perTopic, type CoachData } from "@/lib/domain/insights";
+import { runPlan } from "@/lib/domain/plan";
+import { kmh, paceAt, raceView, raceWeeks } from "@/lib/domain/race";
+import type { ActivityRow } from "@/lib/domain/types";
+
+const today = "2026-12-28", aim: Race = { km: 10, pace: 400 };
+const run = (ago: number, km: number, pace: number): ActivityRow => { const date = addDays(today, -ago); return { id: `r${ago}`, category: "run", date, startedAt: `${date}T10:00:00Z`, durationS: km * pace, distanceM: km * 1000, avgHr: null } as ActivityRow; };
+const data = (activities: ActivityRow[], race: Race | null = aim): CoachData => ({ today, goal: "fat_loss", aims: { ...AIMS, focus: [], cardio: 2, race }, activities, lifts: [], tests: [], protein: [], proteinGoal: 0, food: false, extras: false, weights: [], recovery: [] });
+
+describe("10 km op 9 km/u", () => {
+  it("leest het loopdoel uit de database en uit de repo", () => {
+    expect(toRace([{ kind: "run_pace", target: 400, distanceM: 10_000 }])).toEqual(aim); expect(toRace([{ kind: "run_pace", target: 400, distance_m: 10_000 }])).toEqual(aim);
+    expect(toRace([{ kind: "run_pace", target: 400, distanceM: null }])).toBeNull(); expect(toRace([])).toBeNull(); expect(kmh(aim.pace)).toBe(9);
+  });
+  it("schat de tijd met Riegel en rekent een volle afstand zoals hij was", () => {
+    // 5 km in 30 minuten hoort bij 10 km in ongeveer 62:33.
+    expect(Math.round(paceAt({ km: 5, pace: 360 }, 10) * 10)).toBe(3753); expect(paceAt({ km: 10.2, pace: 410 }, 10)).toBe(410);
+  });
+  it("zegt niets zonder loops, en noemt een korte loop een grove schatting", () => {
+    expect(raceView([], today, aim)).toEqual({ aim, longest: null, speed: null, reached: null }); expect(raceWeeks([], today, aim)).toEqual([]);
+    expect(raceView([run(1, 2, 400)], today, aim).speed).toBeNull(); expect(raceView([run(1, 4, 400)], today, aim).speed?.rough).toBe(true); expect(raceView([run(50, 8, 400)], today, aim).longest).toBeNull();
+  });
+  it("is gehaald bij de hele afstand in het doeltempo", () => {
+    expect(raceView([run(3, 10, 400)], today, aim).reached).toBe(addDays(today, -3)); expect(raceView([run(3, 10, 405)], today, aim).reached).toBeNull(); expect(raceView([run(3, 9, 380)], today, aim).reached).toBeNull();
+  });
+});
+describe("wat je loopt", () => {
+  /** Twee keer per week. Zonder eerdere loops telt alles als ineens veel meer. */
+  const before = [30, 34, 37, 41, 44, 48, 51].map((n) => run(n, 6, 450)), key = (a: ActivityRow[]) => runPlan(data(a)).today.key;
+  it("begint met wandelen en lopen, bouwt dan afstand op en zet er pas daarna tempo bij", () => {
+    expect(key([])).toBe("run_start"); expect(key([run(60, 8, 420)])).toBe("run_start");
+    expect(key([run(3, 3, 480), run(8, 3, 480)])).toBe("run_easier");
+    const base = [...[2, 6, 9, 13, 16, 20, 23, 27].map((n) => run(n, 6, 450)), ...before]; expect(key(base)).toBe("run_pace"); expect(runPlan(data(base)).pace).toBe(400);
+  });
+  it("stelt de poging voor als je er bijna bent", () => { expect(key([run(3, 9.8, 402), run(6, 6, 440), run(10, 9, 440), run(13, 7, 440), run(17, 9, 440), run(20, 6, 440), run(24, 8, 440), ...before])).toBe("run_goal"); });
+  it("laat de regels zonder loopdoel met rust", () => { expect(runPlan(data([3, 9, 15, 21, 26].map((n) => run(n, 6, 450)), null)).today.key).not.toMatch(/run_(pace|goal)/); });
+});
+describe("wat je resultaten zeggen", () => {
+  it("meldt vooruitgang op het loopdoel en praat zonder voeding niet over eten", () => {
+    const all = analyse(data([run(40, 5, 460), run(33, 5, 460), run(4, 8, 420)])); expect(all.map((x) => x.key)).toEqual(expect.arrayContaining(["race_faster", "race_further"])); expect(JSON.stringify(all)).not.toMatch(/eiwit|kcal|\beten\b/i);
+    expect(analyse(data([run(4, 10, 400)])).map((x) => x.key)).toContain("race_done"); expect(analyse(data([]))).toEqual([]);
+  });
+  it("toont één punt per onderwerp, doelen vóór kracht", () => {
+    const t = (topic: "kracht" | "gewicht" | "conditie" | "herstel", id: number) => ({ topic, id }); expect(perTopic([t("kracht", 1), t("kracht", 2), t("gewicht", 3), t("conditie", 4), t("herstel", 5)], 3).map((x) => x.id)).toEqual([5, 4, 3]); expect(perTopic([t("kracht", 1), t("kracht", 2)], 3)).toHaveLength(1);
+  });
+});

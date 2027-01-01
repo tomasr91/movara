@@ -1,6 +1,8 @@
 import { Component, Fragment, startTransition, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { CloudOff } from "lucide-react";
 import { Toaster } from "sonner";
+import app from "$app/app.config";
+import { routes as pages } from "$app/routes";
 import ErrorPage from "@/app/(app)/error";
 import AppLayout from "@/app/(app)/layout";
 import Loading from "@/app/(app)/loading";
@@ -15,9 +17,8 @@ type Args = { params: Promise<Record<string, string>>; searchParams: Promise<Rec
 type Page = { default: (a: Args) => ReactNode | Promise<ReactNode>; metadata?: { title?: string }; generateMetadata?: (a: Args) => Promise<{ title?: string }> };
 
 /** De pagina's van de app. */
-const files = import.meta.glob("../src/app/*/**/page.tsx");
-const routes = [...new Map(Object.entries(files).map(([f, load]) => {
-  const parts = f.replace(/^.*\(app\)/, "").replace(/\/page\.tsx$/, "").split("/").filter(Boolean);
+const routes = [...new Map(Object.entries(pages).map(([f, load]) => {
+  const parts = f.replace(/\/page\.tsx$/, "").split("/").filter(Boolean);
   return [parts.join("/"), { parts, load: load as () => Promise<Page> }] as const;
 })).values()].sort((a, b) => a.parts.filter((p) => p.startsWith("[")).length - b.parts.filter((p) => p.startsWith("[")).length);
 
@@ -63,7 +64,7 @@ export function App() {
   useEffect(() => {
     let on = true;
     if (loc.scroll !== null) pop.current = loc.scroll;
-    void render(loc).then(({ el, title }) => { if (!on || !el) return; document.title = title ? `${title} · Movara` : "Movara"; startTransition(() => set({ el, loc })); }).catch((e) => { console.error("[app]", e); if (on) set({ loc, el: <ErrorPage error={e as Error} reset={refresh} /> }); });
+    void render(loc).then(({ el, title }) => { if (!on || !el) return; document.title = title ? `${title} · ${app.name}` : app.name; startTransition(() => set({ el, loc })); }).catch((e) => { console.error("[app]", e); if (on) set({ loc, el: <ErrorPage error={e as Error} reset={refresh} /> }); });
     return () => { on = false; };
   }, [loc]);
   useLayoutEffect(() => {

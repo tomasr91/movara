@@ -1,3 +1,5 @@
+import app from "$app/app.config";
+import { navLabel } from "@/app-config";
 import { ChevronRight } from "lucide-react";
 import { BodyTile, FitnessTile, ProteinTile, StrengthTile } from "@/components/analysis";
 import { CardioPart, StrengthPart } from "@/components/muscle-attention";
@@ -25,7 +27,7 @@ export default async function Analyse({ searchParams }: { searchParams: Promise<
   const strength = strengthRows(d), runs = fitnessRuns(d.activities, ctx.today), minutes = { now: cardioMinutes(d.activities, ctx.today), weeks: cardioWeeks(d.activities, ctx.today) }, vo2 = fitnessLine(d.activities, ctx.today);
   if (part) return (
     <div className="mx-auto max-w-xl">
-      <PageHeader back={part === "doelen" ? { href: "/analyse?deel=gewicht", label: "Lichaam" } : { href: "/analyse", label: "Analyse" }} title={TITLE[part]} />
+      <PageHeader back={part === "doelen" ? { href: "/analyse?deel=gewicht", label: "Lichaam" } : { href: "/analyse", label: navLabel(app, "/analyse") }} title={TITLE[part]} />
       {part === "kracht" ? <StrengthPart data={muscleAttention(d.activities, d.lifts, ctx.today, d.aims.focus).strength} week={muscleAttention(d.activities, d.lifts, ctx.today, d.aims.focus, WEEK_DAYS).strength} from={muscleSources(d.activities, d.lifts, ctx.today).strength} rows={strength} focus={d.aims.focus} /> : part === "cardio" ? <CardioPart minutes={minutes} target={d.aims.minutes} runs={runs} line={vo2} sources={cardioSources(d.activities, ctx.today)} /> : part === "voeding" ? await foodSection(ctx) : part === "doelen" ? await stepsSection(ctx) : await weightSection(ctx)}
     </div>
   );

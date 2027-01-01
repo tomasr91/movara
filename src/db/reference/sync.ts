@@ -2,6 +2,7 @@ import { and, inArray, isNotNull, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { OWN_MACHINES } from "../../lib/domain/commit-parse";
 import { stableId } from "../../lib/uuid";
+import { startGoal, startProfile } from "../profile";
 import * as s from "../schema";
 import { ACTIVITY_TYPES } from "./activity-types";
 import { EXERCISES, MUSCLES } from "./exercises";
@@ -53,7 +54,7 @@ export async function syncReference(db: PgDatabase<PgQueryResultHKT, typeof s>) 
     });
 
     // Het echte profiel. Het demoprofiel ontstaat pas als je de demo vult.
-    const [p] = await tx.insert(s.userProfiles).values({ id: stableId("profiel"), isDemo: false }).onConflictDoNothing().returning({ id: s.userProfiles.id });
-    if (p) await tx.insert(s.userSettings).values({ profileId: p.id });
+    const [p] = await tx.insert(s.userProfiles).values({ id: stableId("profiel"), isDemo: false, primaryGoal: startGoal }).onConflictDoNothing().returning({ id: s.userProfiles.id });
+    if (p) await startProfile(tx as never, p.id);
   });
 }
