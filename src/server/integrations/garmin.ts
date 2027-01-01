@@ -1,5 +1,5 @@
 import "server-only";
-import { toActivity, toSleep, type Obj } from "@/lib/domain/garmin-parse";
+import { toActivity, type Obj } from "@/lib/domain/garmin-parse";
 import { eq, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { addDays } from "@/lib/domain/dates";
@@ -54,15 +54,12 @@ export async function syncGarmin(ctx: Ctx, days = 30) {
       items.push(...page.map((x) => toActivity(x)).filter((x): x is IncomingActivity => x !== null));
       if (page.length < 100) break;
     }
-    const nights = asList(await get(`/sleep-service/sleep/dailySleepSummariesByDate?startDate=${addDays(ctx.today, -Math.min(days, 27))}&endDate=${ctx.today}`)).map(toSleep).filter((x) => x !== null);
     const sum = await db.transaction(async (tx) => {
       const r = await importActivities(tx, ctx, "garmin", items);
-      // Een zelf ingevulde nacht wint van de meting.
-      if (nights.length) await tx.insert(s.sleepRecords).values(nights.map((x) => ({ profileId: ctx.profileId, localDate: x.date, minutes: x.minutes }))).onConflictDoNothing();
       await rebuildRecords(tx, ctx.profileId);
       return r;
     });
-    const text = `${sum.added} nieuw, ${sum.updated} bijgewerkt, ${sum.duplicates} mogelijk dubbel, ${nights.length} nachten slaap`;
+    const text = `${sum.added} nieuw, ${sum.updated} bijgewerkt, ${sum.duplicates} mogelijk dubbel`;
     await mark({ status: "ok", lastSyncAt: sql`now()` as never, lastResult: text, lastError: null });
     return text;
   } catch (e) {

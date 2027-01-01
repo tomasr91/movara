@@ -2,7 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { appendFile, readFile, rm, writeFile } from "node:fs/promises";
 import { vorige } from "./bewaar.mjs";
-import { addDays, fromInbox, lastReport, newReports, stillBusy } from "./verslag.mjs";
+import { addDays, fromInbox, lastReport, newReports, ownGoals, stillBusy } from "./verslag.mjs";
 import { stuur } from "./webpush.mjs";
 
 const TOESTEL = "meldingen/toestel.json", STAND = "meldingen/stand.json", TEST = !!process.env.MELD_TEST, EINDE = Date.now() + 150 * 60_000;
@@ -21,7 +21,7 @@ function vastleggen(tekst) {
 async function meld(commit, bezig) {
   const toestel = await lees(TOESTEL);
   if (!toestel?.abonnement) { console.log("Meldingen staan uit."); return false; }
-  const eigen = Object.entries((await lees("data/movara.json"))?.docs ?? {}).find(([k]) => k.startsWith("user_settings/"))?.[1]?.row?.easy_hr ?? null;
+  const eigen = ownGoals((await lees("data/movara.json"))?.docs);
   const alles = fromInbox(await vorige("garmin"), commit, toestel.tijdzone || "Europe/Amsterdam", new Date(), eigen), vanaf = addDays(alles.today, -3), klaar = [];
   const data = bezig ? { ...alles, activities: alles.activities.filter((a) => a.date < alles.today), lifts: alles.lifts.filter((l) => l.date < alles.today) } : alles;
   let stand = await lees(STAND), weg = false, n = 0;

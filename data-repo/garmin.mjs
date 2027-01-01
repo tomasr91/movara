@@ -1,4 +1,4 @@
-// Haalt je eigen activiteiten en slaap op bij Garmin en zet ze klaar voor Movara. Draait via GitHub Actions.
+// Haalt je eigen activiteiten op bij Garmin en zet ze klaar voor Movara. Draait via GitHub Actions.
 import { bewaar, vorige } from "./bewaar.mjs";
 import { readFit, unzip } from "./fit.mjs";
 
@@ -14,7 +14,7 @@ async function request(path, init, bytes = false) {
 }
 const list = (x) => (Array.isArray(x) ? x : x && typeof x === "object" ? Object.values(x).find(Array.isArray) ?? [] : []);
 
-const out = { at: new Date().toISOString(), activities: [], nights: [], rest: {}, details: {}, zones: [] };
+const out = { at: new Date().toISOString(), activities: [], rest: {}, details: {}, zones: [] };
 /** Je naam en profielfoto heeft Movara niet nodig. */
 const anonymous = (a) => Object.fromEntries(Object.entries(a).filter(([k]) => !/^owner/.test(k)));
 try {
@@ -25,8 +25,6 @@ try {
     out.activities.push(...page.map(anonymous));
     if (page.length < 100) break;
   }
-  // Garmin geeft slaap per vier weken.
-  for (let end = 0; end < DAYS; end += 28) out.nights.push(...await get(`/sleep-service/sleep/dailySleepSummariesByDate?startDate=${day(Math.min(DAYS, end + 27))}&endDate=${day(end)}`));
   const old = (await vorige("garmin")) ?? {};
   // Wat eerder is opgehaald blijft staan. De laatste dagen kunnen nog veranderen.
   out.rest = { ...old.rest };
@@ -49,4 +47,4 @@ try {
   out.error = /^Garmin /.test(e.message) ? e.message : "Garmin is niet bereikbaar. De repo probeert het later opnieuw.";
 }
 await bewaar("garmin", out);
-console.log(out.error ?? `${out.activities.length} activiteiten en ${out.nights.length} nachten opgehaald. ${Object.keys(out.rest).length} dagen rusthartslag, ${Object.keys(out.details).length} bestanden.`);
+console.log(out.error ?? `${out.activities.length} activiteiten opgehaald. ${Object.keys(out.rest).length} dagen rusthartslag, ${Object.keys(out.details).length} bestanden.`);

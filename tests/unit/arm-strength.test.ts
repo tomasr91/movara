@@ -1,3 +1,4 @@
+import { AIMS } from "@/lib/domain/aims";
 import { expect, it } from "vitest";
 import { armWord, strengthRows } from "@/lib/domain/arm-strength";
 import { cardioMinutes, cardioWeeks, fitnessRuns } from "@/lib/domain/fitness";
@@ -8,7 +9,7 @@ import type { ActivityRow, LiftSession, MuscleId } from "@/lib/domain/types";
 const today = "2026-12-28", pct = (n: number) => `${Math.round(n * 100)}%`;
 const lift = (slug: string, m: MuscleId, date: string, weightKg: number) => ({ activityId: date, workoutId: date, exerciseId: slug, exerciseSlug: slug, exerciseName: slug, date, primary: [m], secondary: [], bodyweight: false, sets: [{ weightKg, reps: 10, rir: null, isWarmup: false }] }) as unknown as LiftSession;
 const test = (slug: string, date: string, kg: number) => ({ exerciseId: slug, exerciseSlug: slug, exerciseName: slug, date, kg });
-const data = (o: Partial<CoachData>): CoachData => ({ today, goal: "muscle", activities: [], lifts: [], tests: [], protein: [], proteinGoal: 150, weights: [], sleep: [], recovery: [], ...o });
+const data = (o: Partial<CoachData>): CoachData => ({ today, goal: "muscle", aims: AIMS, activities: [], lifts: [], tests: [], protein: [], proteinGoal: 150, weights: [], recovery: [], ...o });
 const row = [test("row", "2026-09-20", 100), test("row", "2026-12-20", 110)], words = (d: CoachData) => strengthRows(d).arms.map((a) => [a.name, armWord(a, pct)]);
 
 it("zet armen en schouders voorop, ook als er nog weinig te zien is", () => {

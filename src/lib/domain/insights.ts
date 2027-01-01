@@ -2,20 +2,22 @@ import { inMonth, inWeek, totals } from "./activity-stats";
 import { movingAverage, weeklySlope, weightVerdict, type DayValue } from "./body";
 import { cardioMinutes } from "./fitness";
 import { addDays, addMonths, daysInMonth, monthStart, weekStart } from "./dates";
-import { ENOUGH_TEXT, enoughSets, FOCUS, performance, progress, round, setsPerTraining, stagnation, weeklyMuscleSets } from "./strength";
+import { enoughSets, enoughText, growing, setsPerTraining, type Aims } from "./aims";
+import { performance, progress, round, stagnation, weeklyMuscleSets } from "./strength";
 import { effort, SAME, strengthTrends, type StrengthTest, type StrengthTrend } from "./strength-tests";
 import { GOAL_LABEL, MUSCLE_IDS, MUSCLE_LABEL, type ActivityRow, type Goal, type LiftSession, type MuscleId } from "./types";
 
 export type CoachData = {
   today: string; goal: Goal;
   /** Je eigen grens voor rustig lopen: onder deze hartslag. */
+  /** Je doelen. Alle adviezen gaan hiervan uit. */
+  aims: Aims;
   easyHr?: number | null;
   activities: ActivityRow[]; lifts: LiftSession[]; tests: StrengthTest[];
   protein: { date: string; grams: number; goal: number }[];
   proteinGoal: number;
   /** `fat` is het vetpercentage, als de weegschaal dat gaf. */
   weights: (DayValue & { fat?: number | null })[];
-  sleep: { date: string; minutes: number; quality: number | null }[];
   recovery: { date: string; fatigue: number | null; soreness: number | null; recovery: number | null; restingHr: number | null; hrvMs: number | null }[];
 };
 
@@ -30,7 +32,6 @@ export type Insight = {
 const n1 = (n: number, d = 1) => new Intl.NumberFormat("nl-NL", { maximumFractionDigits: d }).format(n);
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} en ${xs.at(-1)}`);
-const hm = (min: number) => `${Math.floor(min / 60)}:${String(Math.round(min % 60)).padStart(2, "0")} u`;
 
 export function liftsByExercise(lifts: LiftSession[]) {
   const map = new Map<string, LiftSession[]>();
@@ -51,7 +52,7 @@ function testStall(d: CoachData): Insight | null {
   const all = strengthTrends(d.tests, d.today).filter((t): t is StrengthTrend & { stalledWeeks: number } => t.stalledWeeks !== null).sort((a, b) => b.stalledWeeks - a.stalledWeeks || (a.change ?? 0) - (b.change ?? 0)), t = all[0];
   if (!t) return null;
   const was = effort(d.lifts, t.id, t.best.date), now = effort(d.lifts, t.id, d.today), fewerSets = now.sets > 0 && was.sets - now.sets >= 0.5, fewer = now.sessions < was.sessions * 0.75;
-  const keep = setsPerTraining(d.lifts.find((l) => l.exerciseId === t.id)?.primary ?? []) === 1;
+  const keep = setsPerTraining(d.lifts.find((l) => l.exerciseId === t.id)?.primary ?? [], d.aims.focus) === 1;
   const less = [fewer && `trainde je dit apparaat ${was.sessions} keer, nu ${now.sessions} keer`, fewerSets && `deed je gemiddeld ${n1(was.sets)} sets per keer, nu ${n1(now.sets)}`].filter((x): x is string => !!x);
   return {
     key: `teststall:${t.slug}`, tone: "attention", priority: 80 + Math.min(t.stalledWeeks, 8), topic: "kracht", title: `${t.name} staat ${t.stalledWeeks} weken stil`,
@@ -87,8 +88,7 @@ function stalls(d: CoachData): Insight[] {
     const weeks = Math.floor(s.days / 7);
     const recent = d.protein.filter((p) => p.date > addDays(d.today, -14));
     const proteinLow = recent.length >= 5 && avg(recent.map((p) => p.grams / p.goal))! < 0.9;
-    const sleep = avg(d.sleep.filter((x) => x.date > addDays(d.today, -14)).map((x) => x.minutes));
-    const causes = [proteinLow && "je eiwitinname, die onder je doel ligt", sleep !== null && sleep < 420 && "korte nachten"].filter((x): x is string => !!x);
+    const causes = [proteinLow && "je eiwitinname, die onder je doel ligt"].filter((x): x is string => !!x);
     out.push({
       key: `stall:${l.exerciseSlug}`, tone: "attention", priority: (l.compound ? 80 : 60) + Math.min(weeks, 8), topic: "kracht",
       title: `${l.exerciseName} staat ${weeks} weken stil`,
@@ -143,17 +143,17 @@ function muscles(d: CoachData): Insight | null {
   const sessions = new Set(recent.filter((l) => !l.loose).map((l) => l.workoutId)).size;
   if (sessions < 4) return null;
   const w = weeklyMuscleSets(d.lifts, d.today, 4);
-  const behind = MUSCLE_IDS.filter((m) => w[m].sets < enoughSets(m)).sort((a, b) => +FOCUS.includes(b) - +FOCUS.includes(a) || w[a].sets - w[b].sets).slice(0, 3);
+  const behind = MUSCLE_IDS.filter((m) => w[m].sets < enoughSets(m, d.aims.focus)).sort((a, b) => +growing(d.aims.focus).includes(b) - +growing(d.aims.focus).includes(a) || w[a].sets - w[b].sets).slice(0, 3);
   if (!behind.length) return null;
   const names = behind.map((m) => MUSCLE_LABEL[m].toLowerCase());
   return {
     key: `muscles:${behind[0]}`, tone: "attention", priority: 62, topic: "spieren",
     title: `${names.length === 1 ? `${MUSCLE_LABEL[behind[0]]} krijgt` : `${list(names).replace(/^./, (c) => c.toUpperCase())} krijgen`} weinig sets`,
-    observation: `In de laatste vier volledige weken bleef het aantal sets voor ${list(names)} onder wat genoeg is: ${ENOUGH_TEXT} per week.`,
-    evidence: behind.map((m) => ({ label: MUSCLE_LABEL[m], value: `${n1(w[m].sets)} van ${enoughSets(m)} sets per week` })),
+    observation: `In de laatste vier volledige weken bleef het aantal sets voor ${list(names)} onder wat genoeg is: ${enoughText(d.aims.focus)} per week.`,
+    evidence: behind.map((m) => ({ label: MUSCLE_LABEL[m], value: `${n1(w[m].sets)} van ${enoughSets(m, d.aims.focus)} sets per week` })),
     cause: "Je trainingen bevatten er weinig directe oefeningen voor, of die oefeningen vallen vaker af.",
     confidence: sessions >= 8 ? "high" : "medium", confidenceReason: `Gebaseerd op ${sessions} trainingen in vier weken. Secundaire spiergroepen tellen voor een halve set.`,
-    nextStep: `Doe twee keer per week ${enoughSets(behind[0]) > 2 ? "2 sets" : "1 set"} speciaal voor ${names[0]}.`, metric: `sets:${behind[0]}`,
+    nextStep: `Doe twee keer per week ${enoughSets(behind[0], d.aims.focus) > 2 ? "2 sets" : "1 set"} speciaal voor ${names[0]}.`, metric: `sets:${behind[0]}`,
   };
 }
 
@@ -203,28 +203,27 @@ function loadSpike(d: CoachData): Insight | null {
     observation: `Je was de afgelopen 7 dagen ${n1(now)} uur actief, tegenover gemiddeld ${n1(avgH)} uur per week.`,
     evidence: [{ label: "Laatste 7 dagen", value: `${n1(now)} u` }, { label: "Gemiddelde ervoor", value: `${n1(avgH)} u` }],
     cause: "Meer of langere activiteiten dan je gewend bent.", confidence: "medium", confidenceReason: "Actieve tijd zegt niets over intensiteit; een lange wandeling weegt minder dan een zware training.",
-    nextStep: "Plan de komende week één extra rustdag en let op slaap en spierpijn.", metric: null,
+    nextStep: "Plan de komende week één extra rustdag en let op spierpijn.", metric: null,
   };
   return null;
 }
 
 function recovery(d: CoachData): Insight | null {
-  const week = d.sleep.filter((s) => s.date > addDays(d.today, -7)), scores = d.recovery.filter((r) => r.date > addDays(d.today, -7));
-  const sleep = avg(week.map((s) => s.minutes)), feel = avg(scores.map((r) => r.recovery).filter((x): x is number => x !== null));
+  const scores = d.recovery.filter((r) => r.date > addDays(d.today, -7));
+  const feel = avg(scores.map((r) => r.recovery).filter((x): x is number => x !== null));
   const hrNow = avg(scores.map((r) => r.restingHr).filter((x): x is number => x !== null));
   const hrBase = d.recovery.filter((r) => r.date <= addDays(d.today, -7) && r.date > addDays(d.today, -42)).map((r) => r.restingHr).filter((x): x is number => x !== null);
   const signals: { label: string; value: string }[] = [];
-  if (week.length >= 4 && sleep! < 420) signals.push({ label: "Slaap laatste 7 dagen", value: `${hm(sleep!)} per nacht` });
   if (scores.length >= 3 && feel !== null && feel <= 2.5) signals.push({ label: "Ervaren herstel", value: `${n1(feel)} van 5` });
   if (hrNow !== null && hrBase.length >= 7 && hrNow - avg(hrBase)! >= 5) signals.push({ label: "Rusthartslag", value: `${Math.round(hrNow)}, normaal ${Math.round(avg(hrBase)!)}` });
   if (!signals.length) return null;
   return {
     key: "recovery_low", tone: "attention", priority: 58 + signals.length * 10, topic: "herstel",
-    title: signals.length > 1 ? "Meerdere signalen wijzen op matig herstel" : week.length >= 4 && sleep! < 420 ? "Je slaapt kort" : "Je herstel blijft achter",
+    title: signals.length > 1 ? "Meerdere signalen wijzen op matig herstel" : "Je herstel blijft achter",
     observation: "Je herstelgegevens van deze week liggen lager dan wenselijk is naast je training.", evidence: signals,
-    cause: "Te weinig slaap, een drukke periode of meer training dan je gewend bent.",
+    cause: "Een drukke periode of meer training dan je gewend bent.",
     confidence: signals.length > 1 ? "medium" : "low", confidenceReason: "Dit zijn aanwijzingen op basis van eigen registraties, geen medische beoordeling.",
-    nextStep: "Ga deze week drie avonden een half uur eerder naar bed en houd de zwaarste training op de dag na je beste nacht.", metric: "sleep_avg",
+    nextStep: "Plan deze week een extra rustdag en houd je trainingen licht tot je je weer hersteld voelt.", metric: null,
   };
 }
 
@@ -319,10 +318,6 @@ export function metric(d: CoachData, key: string): Metric | null {
     case "protein_avg": {
       const p = d.protein.filter((x) => x.date > since(15) && x.date < d.today);
       return { label: "Eiwit per dag", unit: "g", value: p.length >= 3 ? round(avg(p.map((x) => x.grams))!, 0) : null, better: "up", tolerance: 5 };
-    }
-    case "sleep_avg": {
-      const s = d.sleep.filter((x) => x.date > since(14));
-      return { label: "Slaap per nacht", unit: "min", value: s.length >= 3 ? round(avg(s.map((x) => x.minutes))!, 0) : null, better: "up", tolerance: 10 };
     }
     case "strength_per_week":
       return { label: "Krachttrainingen per week", unit: "", value: round(d.activities.filter((a) => a.category === "strength" && a.date > since(28)).length / 4), better: "up", tolerance: 0.2 };

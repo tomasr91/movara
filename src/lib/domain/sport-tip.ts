@@ -3,7 +3,8 @@ import { weeklySlope } from "./body";
 import { addDays, diffDays } from "./dates";
 import { pacing, zoneShare } from "./fitness";
 import type { CoachData } from "./insights";
-import { setsPerTraining, workSets } from "./strength";
+import { setsPerTraining } from "./aims";
+import { workSets } from "./strength";
 import { SAME, strengthTrends } from "./strength-tests";
 import type { ActivityRow, LiftSession, MuscleId } from "./types";
 
@@ -22,27 +23,25 @@ export const label = (name: string) => name.replace(/ \(machine\)$/, "").toLower
 
 /** Eén oefening in één training: het hoogste gewicht en het laagste aantal herhalingen daarmee. */
 type Top = { slug: string; name: string; date: string; weight: number; reps: number; first: number; target: number; sets: number; step: number; rir: number | null; id: string; planned: boolean; primary: MuscleId[] };
-function top(l: LiftSession): Top | null {
+function top(l: LiftSession, maxReps: number): Top | null {
   const sets = workSets(l); if (!sets.length || l.bodyweight) return null;
   const weight = Math.max(...sets.map((s) => s.weightKg)), main = sets.filter((s) => s.weightKg === weight), rirs = main.flatMap((s) => (s.rir === null ? [] : [s.rir]));
-  return weight > 0 ? { slug: l.exerciseSlug, id: l.exerciseId, name: label(l.exerciseName), date: l.date, weight, reps: Math.min(...main.map((s) => s.reps)), first: main[0].reps, target: l.repMax ?? 10, sets: sets.length, step: l.incrementKg, rir: rirs.length ? Math.min(...rirs) : null, planned: l.repMin !== null, primary: l.primary } : null;
+  return weight > 0 ? { slug: l.exerciseSlug, id: l.exerciseId, name: label(l.exerciseName), date: l.date, weight, reps: Math.min(...main.map((s) => s.reps)), first: main[0].reps, target: l.repMax ?? maxReps, sets: sets.length, step: l.incrementKg, rir: rirs.length ? Math.min(...rirs) : null, planned: l.repMin !== null, primary: l.primary } : null;
 }
 /** Rond af op de stap van de oefening, of op hele kilo's als het gewicht daar nu ook niet op past, zoals bij EGYM. */
 export const fit = (n: number, t: Top) => { const s = t.step > 0 && Number.isInteger(t.weight / t.step) ? t.step : 1; return Math.round(n / s) * s; };
 export const heavier = (t: Top) => { const s = fit(t.weight * 1.05, t); return s > t.weight ? s : t.weight + (t.step > 0 && Number.isInteger(t.weight / t.step) ? t.step : 1); };
 
-/** Een standaardrondje EGYM is tien herhalingen per apparaat. Langer bezig zijn houdt anderen op, dus een tip vraagt nooit om meer. Minder kan altijd. */
-export const MAX_REPS = 10;
 /** Wat je doet als je kracht op een apparaat stilstaat. */
 export type Push = { move: "heavier" | "lighter"; weight: number; reps: number; /** Bij je onderrug: na een lichtere periode weer in kleine stappen omhoog. */ build: boolean };
 /** Minder herhalingen met meer gewicht. Je onderrug gaat eerst lichter en bouwt daarna rustig op. Null als je eerst nog alle herhalingen moet halen, of net opnieuw hebt opgebouwd. */
-function push(h: Top[]): Push | null {
+function push(h: Top[], maxReps: number): Push | null {
   const t = h.at(-1)!;
-  if (t.reps < Math.min(t.target, MAX_REPS)) return null;
-  if (t.primary[0] !== "lower_back") return { move: "heavier", weight: heavier(t), reps: 8, build: false };
+  if (t.reps < Math.min(t.target, maxReps)) return null;
+  if (t.primary[0] !== "lower_back") return { move: "heavier", weight: heavier(t), reps: Math.min(8, maxReps), build: false };
   const near = h.filter((x) => x.date > addDays(t.date, -42)), most = Math.max(...near.map((x) => x.weight)), step = Math.max(fit(t.weight * 1.025, t), t.weight + Math.max(1, fit(1, t)));
-  if (t.weight < most) return { move: "heavier", weight: Math.min(most, step), reps: MAX_REPS, build: true };
-  return near.some((x) => x.weight <= t.weight * 0.93) ? null : { move: "lighter", weight: fit(t.weight * 0.9, t), reps: MAX_REPS, build: false };
+  if (t.weight < most) return { move: "heavier", weight: Math.min(most, step), reps: maxReps, build: true };
+  return near.some((x) => x.weight <= t.weight * 0.93) ? null : { move: "lighter", weight: fit(t.weight * 0.9, t), reps: maxReps, build: false };
 }
 
 /** Oefening om voor te stellen als een spiergroep vier weken lang geen eigen oefening kreeg. Volgorde is volgorde van voorkeur. Kuiten staan er niet bij: die werken bij lopen en fietsen al genoeg. */
@@ -50,19 +49,19 @@ const MISSING: [MuscleId, string, string?][] = [["shoulders", "de shoulder press
 const MUSCLE: Partial<Record<MuscleId, string>> = { back: "bovenrug", chest: "borst", quads: "bovenbenen", hamstrings: "hamstrings", shoulders: "schouders", abs: "buik", lower_back: "onderrug", triceps: "triceps", biceps: "biceps" };
 
 /** Het hoogste gewicht op één oefening op die dag. */
-const onDay = (day: Day, slug: string) => { const l = day.lifts.find((x) => x.exerciseSlug === slug); return l ? top(l) : null; };
+const onDay = (day: Day, slug: string) => { const l = day.lifts.find((x) => x.exerciseSlug === slug); return l ? top(l, Infinity) : null; };
 const found = (parts: (string | null)[]) => { const p = parts.filter((x) => x !== null); return p.length ? and(p) : null; };
 const moved = (t: Top, now: Top) => `je ging op de ${t.name} van ${kg(t.weight)} naar ${kg(now.weight)}`;
 
 /** Per apparaat van de laatste vier weken wat eraan opvalt. De tips noemen het belangrijkste, het overzicht voor de gym alles. */
-export function judge({ lifts, tests, today }: CoachData) {
+export function judge({ lifts, tests, today, aims: { focus, maxReps } }: CoachData) {
   const recent = lifts.filter((l) => l.date > addDays(today, -28) && l.date <= today && workSets(l).length), by = new Map<string, Top[]>();
-  for (const t of lifts.filter((l) => l.date > addDays(today, -70) && l.date <= today).map(top)) if (t) (by.get(t.slug) ?? by.set(t.slug, []).get(t.slug)!).push(t);
+  for (const t of lifts.filter((l) => l.date > addDays(today, -70) && l.date <= today).map((l) => top(l, maxReps))) if (t) (by.get(t.slug) ?? by.set(t.slug, []).get(t.slug)!).push(t);
   const all = [...by.values()].map((h) => h.sort((a, b) => a.date.localeCompare(b.date))).filter((h) => h.at(-1)!.date > addDays(today, -28));
 
   // Te zwaar: duidelijk minder herhalingen dan op de andere oefeningen van dezelfde dag, al vanaf de eerste set. Met een schema verschilt dat aantal met opzet.
   const heavy = all.flatMap((h) => {
-    const t = h.at(-1)!, same = all.flatMap((x) => x.filter((y) => y.date === t.date && y.slug !== t.slug && !y.planned)), goal = !t.planned && same.length >= 3 ? Math.min(MAX_REPS, median(same.map((y) => y.reps))) : 0;
+    const t = h.at(-1)!, same = all.flatMap((x) => x.filter((y) => y.date === t.date && y.slug !== t.slug && !y.planned)), goal = !t.planned && same.length >= 3 ? Math.min(maxReps, median(same.map((y) => y.reps))) : 0;
     return goal && t.first < goal && t.reps <= goal - 3 && t.reps <= 8 ? [{ ...t, goal: Math.round(goal), next: fit((t.weight * (1 + t.reps / 30)) / (1 + goal / 30), t) }] : [];
   }).filter((t) => t.next < t.weight).sort((a, b) => b.date.localeCompare(a.date) || a.reps - b.reps), used = new Set(heavy.map((t) => t.slug));
   // Staat je onderrug stil, dan gaat die voorzichtig: eerst lichter, zie `push`.
@@ -79,15 +78,15 @@ export function judge({ lifts, tests, today }: CoachData) {
 
   // Alleen waar twee sets de bedoeling zijn (`setsPerTraining`): een tweede set waar de krachtmeting terugliep of stilstaat en je er nog maar één doet. De laatste liep het verst terug.
   const sets = (id: string) => { const n = recent.filter((l) => l.exerciseId === id).map((l) => workSets(l).length); return n.length ? n.reduce((a, b) => a + b, 0) / n.length : 0; };
-  const weak = trends.filter((t) => t.change !== null && t.change < SAME && sets(t.id) > 0 && sets(t.id) < 1.7 && setsPerTraining(recent.find((l) => l.exerciseId === t.id)!.primary) > 1);
+  const weak = trends.filter((t) => t.change !== null && t.change < SAME && sets(t.id) > 0 && sets(t.id) < 1.7 && setsPerTraining(recent.find((l) => l.exerciseId === t.id)!.primary, focus) > 1);
 
   // Staat het met meer sets nog steeds weken stil, dan helpt meer gewicht met minder herhalingen beter dan nog meer van hetzelfde.
-  const stuck = trends.filter((t) => t.stalledWeeks !== null && sets(t.id) > 0 && !used.has(t.slug) && !weak.some((w) => w.id === t.id)).sort((a, b) => b.stalledWeeks! - a.stalledWeeks!).flatMap((t) => { const h = by.get(t.slug), next = h?.length ? push(h) : null; return next ? [{ ...t, next }] : []; });
+  const stuck = trends.filter((t) => t.stalledWeeks !== null && sets(t.id) > 0 && !used.has(t.slug) && !weak.some((w) => w.id === t.id)).sort((a, b) => b.stalledWeeks! - a.stalledWeeks!).flatMap((t) => { const h = by.get(t.slug), next = h?.length ? push(h, maxReps) : null; return next ? [{ ...t, next }] : []; });
   return { recent, by, all, heavy, light, back, weak, stuck };
 }
 
 function strengthTips(d: CoachData): Rule[] {
-  const j = judge(d), { recent, by } = j, heavy = j.heavy.slice(0, 2), light = j.light.slice(0, 2), back = j.back[0], weak = j.weak.at(-1), stuck = j.stuck[0], out: Rule[] = [];
+  const { focus, maxReps } = d.aims, j = judge(d), { recent, by } = j, heavy = j.heavy.slice(0, 2), light = j.light.slice(0, 2), back = j.back[0], weak = j.weak.at(-1), stuck = j.stuck[0], out: Rule[] = [];
   if (!recent.length) return out;
   if (heavy.length) out.push({
     key: "lighter", machines: heavy.map((t) => t.slug), title: `Zet de ${and(heavy.map((t) => t.name))} iets lichter`, href: STRENGTH,
@@ -115,14 +114,14 @@ function strengthTips(d: CoachData): Rule[] {
   });
   if (stuck) out.push({
     key: "stuck", machines: [stuck.slug], title: stuck.next.build ? `Zet de ${label(stuck.name)} weer een stapje zwaarder` : stuck.next.move === "lighter" ? `Zet de ${label(stuck.name)} even wat lichter` : `Doe de ${label(stuck.name)} zwaarder, met 6 tot 8 herhalingen`, href: STRENGTH,
-    why: `Je kracht staat daar al ${stuck.stalledWeeks} weken stil.`, step: stuck.next.build ? `Neem nu ${kg(stuck.next.weight)} en ga elke training een klein stapje omhoog.` : stuck.next.move === "lighter" ? `Doe ${stuck.next.reps} herhalingen met ${kg(stuck.next.weight)} en ga daarna elke training een klein stapje omhoog.` : `Neem ${kg(stuck.next.weight)}. Haal je daar ${MAX_REPS} herhalingen mee, dan kan het weer zwaarder.`,
+    why: `Je kracht staat daar al ${stuck.stalledWeeks} weken stil.`, step: stuck.next.build ? `Neem nu ${kg(stuck.next.weight)} en ga elke training een klein stapje omhoog.` : stuck.next.move === "lighter" ? `Doe ${stuck.next.reps} herhalingen met ${kg(stuck.next.weight)} en ga daarna elke training een klein stapje omhoog.` : `Neem ${kg(stuck.next.weight)}. Haal je daar ${maxReps} herhalingen mee, dan kan het weer zwaarder.`,
     done: (day) => { const old = by.get(stuck.slug)?.at(-1), now = onDay(day, stuck.slug); return old && now && now.reps >= 6 && (stuck.next.move === "heavier" ? now.weight > old.weight : now.weight < old.weight) ? moved(old, now) : null; },
   });
 
-  const gap = new Set(recent.map((l) => l.date)).size >= 3 && MISSING.find(([m]) => !recent.some((l) => l.primary.includes(m)));
+  const gap = new Set(recent.map((l) => l.date)).size >= 3 && [...MISSING].sort(([a], [b]) => +focus.includes(b) - +focus.includes(a)).find(([m]) => !recent.some((l) => l.primary.includes(m)));
   if (gap) out.push({
     key: `add:${gap[0]}`, machines: gap[2] ? [gap[2]] : [], title: `Doe er een oefening voor je ${MUSCLE[gap[0]]} bij`, href: STRENGTH,
-    why: `In de laatste vier weken deed je geen oefening speciaal voor je ${MUSCLE[gap[0]]}.`, step: `Neem bijvoorbeeld ${gap[1]} mee, ${setsPerTraining([gap[0]]) > 1 ? "twee sets" : "één set"} van tien.`,
+    why: `In de laatste vier weken deed je geen oefening speciaal voor je ${MUSCLE[gap[0]]}.`, step: `Neem bijvoorbeeld ${gap[1]} mee, ${setsPerTraining([gap[0]], focus) > 1 ? "twee sets" : "één set"} van ${maxReps}.`,
     done: (day) => (day.lifts.some((l) => l.primary.includes(gap[0]) && workSets(l).length) ? `je trainde je ${MUSCLE[gap[0]]}` : null),
   });
 
@@ -130,16 +129,16 @@ function strengthTips(d: CoachData): Rule[] {
   const setsFor = (rows: LiftSession[], m: MuscleId[]) => rows.filter((l) => l.primary.some((x) => m.includes(x))).reduce((n, l) => n + workSets(l).length, 0), PUSH: MuscleId[] = ["chest", "shoulders", "triceps"], PULL: MuscleId[] = ["back", "biceps"];
   const count = (m: MuscleId[]) => setsFor(recent, m), push = count(PUSH), pull = count(PULL);
   if (!gap && push + pull >= 8 && Math.max(push, pull) >= Math.min(push, pull) * 1.75) out.push(push > pull
-    ? { key: "pull", title: "Doe er een trekoefening bij", href: STRENGTH, why: `Je deed de laatste vier weken ${push} sets duwen en ${pull} sets trekken.`, step: "Neem bijvoorbeeld roeien of de lat pulldown mee, twee sets van tien.", done: (day) => (setsFor(day.lifts, PULL) >= 2 && setsFor(day.lifts, PULL) >= setsFor(day.lifts, PUSH) ? "je trok evenveel of meer dan je duwde" : null) }
-    : { key: "push", title: "Doe er een duwoefening bij", href: STRENGTH, why: `Je deed de laatste vier weken ${pull} sets trekken en ${push} sets duwen.`, step: "Neem bijvoorbeeld de chest press of shoulder press mee, twee sets van tien.", done: (day) => (setsFor(day.lifts, PUSH) >= 2 && setsFor(day.lifts, PUSH) >= setsFor(day.lifts, PULL) ? "je duwde evenveel of meer dan je trok" : null) });
+    ? { key: "pull", title: "Doe er een trekoefening bij", href: STRENGTH, why: `Je deed de laatste vier weken ${push} sets duwen en ${pull} sets trekken.`, step: `Neem bijvoorbeeld roeien of de lat pulldown mee, twee sets van ${maxReps}.`, done: (day) => (setsFor(day.lifts, PULL) >= 2 && setsFor(day.lifts, PULL) >= setsFor(day.lifts, PUSH) ? "je trok evenveel of meer dan je duwde" : null) }
+    : { key: "push", title: "Doe er een duwoefening bij", href: STRENGTH, why: `Je deed de laatste vier weken ${pull} sets trekken en ${push} sets duwen.`, step: `Neem bijvoorbeeld de chest press of shoulder press mee, twee sets van ${maxReps}.`, done: (day) => (setsFor(day.lifts, PUSH) >= 2 && setsFor(day.lifts, PUSH) >= setsFor(day.lifts, PULL) ? "je duwde evenveel of meer dan je trok" : null) });
 
   // Altijd hetzelfde aantal herhalingen.
   const reps = recent.flatMap((l) => workSets(l).map((s) => s.reps)), usual = median(reps), days = new Set(recent.map((l) => l.date));
   // Rond de 8 en 9 zit je al in het midden: dan is er naar boven geen ruimte meer.
-  if (days.size >= 4 && (usual > 8 || usual <= 7) && reps.filter((r) => Math.abs(r - usual) <= 1).length >= reps.length * 0.9) out.push({
-    key: "reps", title: usual > 8 ? "Doe eens minder herhalingen met meer gewicht" : "Doe eens tien herhalingen met iets minder gewicht", href: STRENGTH,
+  if (days.size >= 4 && (usual > 8 || usual <= maxReps - 3) && reps.filter((r) => Math.abs(r - usual) <= 1).length >= reps.length * 0.9) out.push({
+    key: "reps", title: usual > 8 ? "Doe eens minder herhalingen met meer gewicht" : `Doe eens ${maxReps} herhalingen met iets minder gewicht`, href: STRENGTH,
     why: `Bijna al je sets van de laatste vier weken waren rond de ${Math.round(usual)} herhalingen.`,
-    step: usual > 8 ? "Doe een training met sets van 6 tot 8 en zet het gewicht ongeveer 10% hoger." : "Doe een training met sets van 10 en zet het gewicht ongeveer 10% lager.",
+    step: usual > 8 ? "Doe een training met sets van 6 tot 8 en zet het gewicht ongeveer 10% hoger." : `Doe een training met sets van ${maxReps} en zet het gewicht ongeveer 10% lager.`,
     done: (day) => { const n = day.lifts.flatMap((l) => workSets(l).map((x) => x.reps)), m = n.length ? median(n) : usual; return (usual > 8 ? m <= usual - 2 : m >= usual + 2) ? `je deed je sets nu met ongeveer ${Math.round(m)} herhalingen in plaats van ${Math.round(usual)}` : null; },
   });
   return out;
@@ -152,7 +151,7 @@ const steady = (rows: ActivityRow[]) => { const v = rows.flatMap((a) => (a.dista
 /** Ongeveer 25 minuten, dus het telt mee als cardio voor het weekdoel. */
 export const BLOCKS = "Fiets vijf minuten licht in, rond 80 rpm. Zet de fiets dan zes keer één minuut 2 tot 4 standen zwaarder bij 80 tot 90 rpm, met steeds twee minuten licht ertussen. Kom je onder 70 rpm, dan staat hij te zwaar. Fiets twee minuten uit.";
 
-function cardioTips({ activities, today }: CoachData): Rule[] {
+function cardioTips({ activities, today, aims }: CoachData): Rule[] {
   const recent = activities.filter((a) => a.date > addDays(today, -42) && a.date <= today && minutes(a) >= 5).sort((a, b) => a.startedAt.localeCompare(b.startedAt));
   const runs = recent.filter((a) => a.category === "run"), rides = recent.filter((a) => a.category === "ride"), out: Rule[] = [];
   if (!recent.length) return out;
@@ -170,9 +169,9 @@ function cardioTips({ activities, today }: CoachData): Rule[] {
   if (split?.kind === "fade") out.push({ key: "run_even", title: "Kies een tempo dat je volhoudt", href: `/activiteiten/${last!.id}`, why: `Op ${dateShort(last!.date)} zakte je tempo aan het eind van ${clock(split.middle)} naar ${per(split.last)}.`, step: `Loop de volgende keer vanaf het begin rond de ${clock(split.middle * 1.04)} per kilometer.`, done: evenRun });
   if (split?.kind === "fast_finish") out.push({ key: "run_even", title: "Loop het middenstuk iets sneller", href: `/activiteiten/${last!.id}`, why: `Op ${dateShort(last!.date)} liep je de laatste kilometer in ${clock(split.last)}, terwijl je ervoor rond de ${clock(split.middle)} zat. Mogelijk had je nog wat over.`, step: `Probeer op een dag dat je stevig wilt lopen het middenstuk rond de ${clock(split.middle * 0.96)} per kilometer.`, done: evenRun });
 
-  // Het doel is een betere conditie: korte blokken na je kracht en daarnaast één rustige loop per week.
-  if (rides.length >= 3) out.push({ key: "ride_harder", title: "Fiets na je kracht in korte blokken", href: "/sportschool", why: `Je laatste ${rides.length} ritten duurden gemiddeld ${Math.round(rides.reduce((n, a) => n + minutes(a), 0) / rides.length)} minuten. Afwisselen in tempo is een sterkere prikkel voor je conditie.`, step: BLOCKS });
-  if (runs.length < 6) out.push(runs.length
+  // Korte blokken na je kracht en daarnaast één rustige loop per week. Wie geen cardio als weekdoel heeft, krijgt hier geen tip over.
+  if (aims.cardio && rides.length >= 3) out.push({ key: "ride_harder", title: "Fiets na je kracht in korte blokken", href: "/sportschool", why: `Je laatste ${rides.length} ritten duurden gemiddeld ${Math.round(rides.reduce((n, a) => n + minutes(a), 0) / rides.length)} minuten. Afwisselen in tempo is een sterkere prikkel voor je conditie.`, step: BLOCKS });
+  if (aims.cardio && runs.length < 6) out.push(runs.length
     ? { key: "run_more", title: "Ga eens vaker hardlopen", href: CARDIO, why: `Je ging de laatste zes weken ${runs.length} keer hardlopen.`, step: "Maak er één rustige loop per week van. Samen met je blokken op de fiets is dat een goede basis voor een betere conditie.", done: (day) => (day.runs.length && diffDays(day.runs[0].date, last!.date) <= 10 ? "je liep twee keer in anderhalve week" : null) }
     : { key: "run_start", title: rides.length ? "Ga eens hardlopen in plaats van fietsen" : "Ga eens hardlopen", href: CARDIO, why: "Dat deed je de laatste zes weken niet. Je belast er je kuiten en je conditie anders mee.", step: "Begin op de loopband: wissel een kwartier lang één minuut hardlopen af met één minuut wandelen.", done: (day) => (day.runs.length ? "je ging hardlopen" : null) });
   if (runs.length >= 3) {
@@ -211,7 +210,7 @@ export const lastDay = (d: CoachData) => [...d.activities, ...d.lifts.filter((l)
 /** De gegevens zoals ze aan het eind van die dag waren. */
 export function asOf(d: CoachData, date: string): CoachData {
   const cut = <T extends { date: string }>(x: T[]) => x.filter((y) => y.date <= date);
-  return { ...d, today: date, activities: cut(d.activities), lifts: cut(d.lifts), tests: cut(d.tests), weights: cut(d.weights), sleep: cut(d.sleep), recovery: cut(d.recovery), protein: cut(d.protein) };
+  return { ...d, today: date, activities: cut(d.activities), lifts: cut(d.lifts), tests: cut(d.tests), weights: cut(d.weights), recovery: cut(d.recovery), protein: cut(d.protein) };
 }
 const upper = (t: string) => t[0].toUpperCase() + t.slice(1);
 /** Welke tips van de dag ervoor je op `date` opvolgde. */
@@ -230,12 +229,7 @@ export function tipsFor(d: CoachData, kind: "strength" | "run" | "ride" | "other
 }
 const plain = ({ key, title, why, step, href, machines }: Rule): SportTip => ({ key, title, why, step, href, ...(machines?.length ? { machines } : {}) });
 
-/** Signalen van de coach waarbij zwaarder of langer trainen geen goed idee is. Eén los herstelsignaal, zoals kort slapen, is daar te zwak voor. */
+/** Signalen van de coach waarbij zwaarder of langer trainen geen goed idee is. Eén los herstelsignaal is daar te zwak voor. */
 export const rest = (i: Signal) => i.key === "load_total" || (i.key === "recovery_low" && i.confidence !== "low");
 
-/** Kort geslapen is alleen vandaag iets waard. Het gaat voor, maar de andere tips blijven staan. */
-export function tiredTip(d: CoachData): SportTip | null {
-  const slept = d.sleep.find((x) => x.date === d.today)?.minutes;
-  return slept && slept < 360 ? { key: "tired", title: "Train je vandaag, houd het dan licht", why: `Je sliep vannacht ${Math.floor(slept / 60)} uur${slept % 60 ? ` en ${slept % 60} minuten` : ""}.`, step: "Kies een lichter gewicht of een rustig tempo. Bewaar iets nieuws of zwaars voor een andere dag.", href: "/coach" } : null;
-}
 export const calmTip = (i: Signal): SportTip => ({ key: "calm", title: "Doe je volgende training rustiger", why: i.observation, step: "Haal er een set af of kies een lichter gewicht. Fiets of loop in een tempo waarin je makkelijk praat.", href: "/coach" });

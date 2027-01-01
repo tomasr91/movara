@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { canon, merge, type Doc, type Docs } from "@/lib/domain/merge";
-import { easyHr, toActivity, toRest, toSleep, type Obj } from "@/lib/domain/garmin-parse";
+import { easyHr, toActivity, toRest, type Obj } from "@/lib/domain/garmin-parse";
 import { lastSeen, parseCommit, parseTest, REST_MS } from "@/lib/domain/commit-parse";
 import { dayInZone, lastFetched } from "@/lib/domain/dates";
 import { toWeights, type ScaleDay } from "@/lib/domain/scale-parse";
@@ -94,11 +94,10 @@ const rows = (v: unknown) => (Array.isArray(v) ? (v as Obj[]).filter((x) => x &&
 type Kind = "garmin" | "commit" | "health_connect";
 const SOURCES: Record<Kind, (tx: never, ctx: Awaited<ReturnType<typeof loadContext>>, d: Inbox) => Promise<string>> = {
   async garmin(tx, ctx, d) {
-    const easy = easyHr(rows(d.zones)), nights = rows(d.nights).map(toSleep).filter((x) => x !== null), r = await importActivities(tx, ctx, "garmin", rows(d.activities).map((a) => toActivity(a, d.details?.[String(a.activityId)], easy)).filter((x): x is IncomingActivity => x !== null));
-    if (nights.length) await (tx as typeof db).insert(s.sleepRecords).values(nights.map((x) => ({ profileId: ctx.profileId, localDate: x.date, minutes: x.minutes }))).onConflictDoNothing();
+    const easy = easyHr(rows(d.zones)), r = await importActivities(tx, ctx, "garmin", rows(d.activities).map((a) => toActivity(a, d.details?.[String(a.activityId)], easy)).filter((x): x is IncomingActivity => x !== null));
     // Wat je zelf invulde wint.
     for (const x of toRest(d.rest ?? {})) await (tx as typeof db).insert(s.recoveryLogs).values({ profileId: ctx.profileId, localDate: x.date, restingHr: x.restingHr }).onConflictDoUpdate({ target: [s.recoveryLogs.profileId, s.recoveryLogs.localDate], set: { restingHr: sql`coalesce(${s.recoveryLogs.restingHr}, excluded.resting_hr)` } });
-    return `${r.added} nieuw, ${r.updated} bijgewerkt, ${r.duplicates} mogelijk dubbel, ${nights.length} nachten slaap`;
+    return `${r.added} nieuw, ${r.updated} bijgewerkt, ${r.duplicates} mogelijk dubbel`;
   },
   async commit(tx, ctx, d) {
     const all = rows(d.workouts).map(parseCommit), a = await importSessions(tx, ctx, "commit", all.flatMap((x) => (x.session ? [x.session] : []))), b = await importActivities(tx, ctx, "commit", all.flatMap((x) => x.cardio));

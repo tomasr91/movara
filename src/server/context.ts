@@ -3,7 +3,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { db, schema as s } from "@/db";
-import { proteinGoal } from "@/lib/domain/body";
+import { movingAverage, proteinGoal } from "@/lib/domain/body";
 import { dayInZone } from "@/lib/domain/dates";
 import type { Goal } from "@/lib/domain/types";
 import { stableId } from "@/lib/uuid";
@@ -17,12 +17,14 @@ export async function loadContext(isDemo: boolean) {
   if (!row && isDemo) [row] = await db.select().from(s.userProfiles).innerJoin(s.userSettings, eq(s.userSettings.profileId, s.userProfiles.id)).where(eq(s.userProfiles.isDemo, false));
   if (!row) throw new Error("Geen profiel gevonden. Draai eerst: npm run db:migrate");
   const profile = row.user_profiles, settings = row.user_settings;
-  const [w] = await db.select({ kg: s.bodyWeights.weightKg, date: s.bodyWeights.localDate }).from(s.bodyWeights).where(eq(s.bodyWeights.profileId, profile.id)).orderBy(desc(s.bodyWeights.localDate)).limit(1);
+  const scale = await db.select({ kg: s.bodyWeights.weightKg, date: s.bodyWeights.localDate }).from(s.bodyWeights).where(eq(s.bodyWeights.profileId, profile.id)).orderBy(desc(s.bodyWeights.localDate)).limit(7), w = scale[0];
+  // Het eiwitdoel volgt het gemiddelde van een week. Anders schommelt het mee met elke weging.
+  const week = movingAverage(scale.map((x) => ({ date: x.date, value: x.kg }))).at(-1)?.value ?? null;
   const goal = profile.primaryGoal as Goal;
   return {
     profile, settings, goal, profileId: profile.id, isDemo: profile.isDemo, tz: settings.timezone, today: dayInZone(new Date(), settings.timezone),
-    weight: w ?? null, weekGoal: { strength: settings.weekStrength, cardio: settings.weekCardio },
-    protein: proteinGoal({ mode: settings.proteinMode, manualG: settings.proteinManualG, perKg: settings.proteinPerKg, goal, weightKg: w?.kg ?? null }),
+    weight: w ?? null, weekWeight: week, weekGoal: { strength: settings.weekStrength, cardio: settings.weekCardio },
+    protein: proteinGoal({ mode: settings.proteinMode, manualG: settings.proteinManualG, perKg: settings.proteinPerKg, goal, weightKg: week }),
   };
 }
 export type Ctx = Awaited<ReturnType<typeof loadContext>>;

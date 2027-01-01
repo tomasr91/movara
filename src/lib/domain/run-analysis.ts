@@ -1,5 +1,5 @@
 import { addDays } from "./dates";
-import { cardioWeeks, pacing, trusted, VO2_RUNS, WEEK_MINUTES } from "./fitness";
+import { cardioWeeks, pacing, trusted, VO2_RUNS } from "./fitness";
 import type { ActivityRow } from "./types";
 
 /**
@@ -60,8 +60,8 @@ export function fitterThan(raw: ActivityRow, rows: ActivityRow[], own?: number |
 }
 
 /** `count` is het aantal loops waaruit een VO2 max kwam. */
-export function runAnalysis(a: ActivityRow, rows: ActivityRow[], count: number, own?: number | null): RunAnalysis {
-  return { easy: easyPace(a, own), held: heldUp(a), fitter: fitterThan(a, rows, own), goal: { vo2: a.vo2max ?? null, minutes: cardioWeeks(rows, a.date, 1)[0].minutes, target: WEEK_MINUTES, rough: count < VO2_RUNS } };
+export function runAnalysis(a: ActivityRow, rows: ActivityRow[], count: number, minutes: number, own?: number | null): RunAnalysis {
+  return { easy: easyPace(a, own), held: heldUp(a), fitter: fitterThan(a, rows, own), goal: { vo2: a.vo2max ?? null, minutes: cardioWeeks(rows, a.date, 1)[0].minutes, target: minutes, rough: count < VO2_RUNS } };
 }
 
 /** Hoe lang je volgende rustige loop is: vijf minuten langer als je het volhield, altijd tussen 30 en 45 minuten. */

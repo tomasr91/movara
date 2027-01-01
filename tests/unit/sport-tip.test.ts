@@ -1,3 +1,4 @@
+import { AIMS } from "@/lib/domain/aims";
 import { describe, expect, it } from "vitest";
 import type { CoachData } from "@/lib/domain/insights";
 import { tipsFor } from "@/lib/domain/sport-tip";
@@ -6,7 +7,7 @@ import type { ActivityRow, LiftSession, MuscleId } from "@/lib/domain/types";
 const today = "2026-12-28";
 const lift = (slug: string, date: string, weightKg: number, reps: number[], o: Partial<LiftSession> = {}) => ({ activityId: date, workoutId: date, exerciseId: slug, exerciseSlug: slug, exerciseName: `${slug} (machine)`, date, primary: ["back"], secondary: [], bodyweight: false, incrementKg: 2.5, repMin: null, repMax: null, sets: reps.map((r) => ({ weightKg, reps: r, rir: null, isWarmup: false })), ...o }) as LiftSession;
 const act = (category: ActivityRow["category"], date: string, min: number, kmh = 0) => ({ id: category + date, category, date, startedAt: `${date}T10:00:00Z`, durationS: min * 60, distanceM: kmh ? (kmh / 3.6) * min * 60 : null, avgHr: null }) as ActivityRow;
-const data = (o: Partial<CoachData>): CoachData => ({ today, goal: "muscle", activities: [], lifts: [], tests: [], protein: [], proteinGoal: 150, weights: [], sleep: [], recovery: [], ...o });
+const data = (o: Partial<CoachData>): CoachData => ({ today, goal: "muscle", aims: AIMS, activities: [], lifts: [], tests: [], protein: [], proteinGoal: 150, weights: [], recovery: [], ...o });
 const sportTips = (d: CoachData) => [...tipsFor(d, "strength"), ...tipsFor(d, "run")];
 const find = (o: Partial<CoachData>, key: string) => sportTips(data(o)).find((t) => t.key === key);
 

@@ -3,6 +3,7 @@ import { and, asc, desc, eq, isNull, like, not, or, sql } from "drizzle-orm";
 import { QueryBuilder } from "drizzle-orm/pg-core";
 import { cache } from "react";
 import { db, schema as s } from "@/db";
+import { toAims } from "@/lib/domain/aims";
 import { trusted, withEasy } from "@/lib/domain/fitness";
 import type { CoachData } from "@/lib/domain/insights";
 import { proteinFloor } from "@/lib/domain/body";
@@ -127,24 +128,19 @@ export const nutritionDays = cache(async (ctx: Ctx) => {
 export const weightPoints = cache(async (profileId: string) =>
   (await db.select({ id: s.bodyWeights.id, date: s.bodyWeights.localDate, value: s.bodyWeights.weightKg, fat: s.bodyWeights.fatPct, lean: s.bodyWeights.leanKg, bone: s.bodyWeights.boneKg, water: s.bodyWeights.waterKg, bmr: s.bodyWeights.bmrKcal }).from(s.bodyWeights).where(eq(s.bodyWeights.profileId, profileId)).orderBy(asc(s.bodyWeights.localDate))));
 
-export const recoveryData = cache(async (profileId: string) => {
-  const [sleep, logs] = await Promise.all([
-    db.select({ date: s.sleepRecords.localDate, minutes: s.sleepRecords.minutes, quality: s.sleepRecords.quality }).from(s.sleepRecords).where(eq(s.sleepRecords.profileId, profileId)).orderBy(asc(s.sleepRecords.localDate)),
-    db.select({ date: s.recoveryLogs.localDate, fatigue: s.recoveryLogs.fatigue, soreness: s.recoveryLogs.soreness, recovery: s.recoveryLogs.recovery, restingHr: s.recoveryLogs.restingHr, hrvMs: s.recoveryLogs.hrvMs })
-      .from(s.recoveryLogs).where(eq(s.recoveryLogs.profileId, profileId)).orderBy(asc(s.recoveryLogs.localDate)),
-  ]);
-  return { sleep, logs };
-});
+export const recoveryLogs = cache(async (profileId: string) =>
+  db.select({ date: s.recoveryLogs.localDate, fatigue: s.recoveryLogs.fatigue, soreness: s.recoveryLogs.soreness, recovery: s.recoveryLogs.recovery, restingHr: s.recoveryLogs.restingHr, hrvMs: s.recoveryLogs.hrvMs })
+    .from(s.recoveryLogs).where(eq(s.recoveryLogs.profileId, profileId)).orderBy(asc(s.recoveryLogs.localDate)));
 
 export const strengthTests = cache(async (profileId: string): Promise<StrengthTest[]> =>
   db.select({ exerciseId: s.exercises.id, exerciseSlug: s.exercises.slug, exerciseName: s.exercises.name, date: s.strengthTests.localDate, kg: s.strengthTests.kg }).from(s.strengthTests)
     .innerJoin(s.exercises, eq(s.exercises.id, s.strengthTests.exerciseId)).where(eq(s.strengthTests.profileId, profileId)).orderBy(asc(s.strengthTests.localDate)));
 
 export const coachData = cache(async (ctx: Ctx): Promise<CoachData> => {
-  const [activities, l, protein, weights, rec, tests] = await Promise.all([sportActivities(ctx.profileId), lifts(ctx.profileId), nutritionDays(ctx), weightPoints(ctx.profileId), recoveryData(ctx.profileId), strengthTests(ctx.profileId)]);
+  const [activities, l, protein, weights, recovery, tests, g] = await Promise.all([sportActivities(ctx.profileId), lifts(ctx.profileId), nutritionDays(ctx), weightPoints(ctx.profileId), recoveryLogs(ctx.profileId), strengthTests(ctx.profileId), goals(ctx.profileId)]);
   return {
-    today: ctx.today, goal: ctx.goal, easyHr: ctx.settings.easyHr, activities: withEasy(trusted(activities), ctx.settings.easyHr), lifts: l, tests, protein: protein.map((p) => ({ date: p.date, grams: p.protein, goal: p.goal })), proteinGoal: ctx.protein.grams,
-    weights: weights.map(({ date, value, fat }) => ({ date, value, fat })), sleep: rec.sleep, recovery: rec.logs,
+    today: ctx.today, goal: ctx.goal, aims: toAims(ctx.settings, g.outcome.find((x) => x.kind === "vo2max")?.target ?? null), easyHr: ctx.settings.easyHr, activities: withEasy(trusted(activities), ctx.settings.easyHr), lifts: l, tests, protein: protein.map((p) => ({ date: p.date, grams: p.protein, goal: p.goal })), proteinGoal: ctx.protein.grams,
+    weights: weights.map(({ date, value, fat }) => ({ date, value, fat })), recovery,
   };
 });
 

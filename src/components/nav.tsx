@@ -1,5 +1,5 @@
 "use client";
-import { Activity, ChartNoAxesColumn, House, Settings, Target, Timer } from "lucide-react";
+import { Activity, ChartNoAxesColumn, House, Settings, Timer } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -28,7 +28,7 @@ export function Shell({ data, children }: { data: NavData; children: React.React
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r bg-bg px-3 py-5 lg:flex">
         <Link href="/" className="mb-6 px-3" aria-label="Movara, naar Home"><Logo /></Link>
         <nav aria-label="Hoofdmenu" className="space-y-0.5">{ITEMS.map((i) => <SideLink key={i.href} {...i} active={isActive(path, i.href)} />)}</nav>
-        <nav aria-label="Beheer" className="mt-auto space-y-0.5"><SideLink href="/doelen" label="Doelen" icon={Target} active={path.startsWith("/doelen")} /><SideLink href="/instellingen" label="Instellingen" icon={Settings} active={path.startsWith("/instellingen")} /></nav>
+        <nav aria-label="Beheer" className="mt-auto space-y-0.5"><SideLink href="/instellingen" label="Instellingen" icon={Settings} active={path.startsWith("/instellingen")} /></nav>
       </aside>
       {data.isDemo && <DemoBar />}
       <main id="inhoud" className={cn("mx-auto w-full max-w-5xl px-4 pt-5 sm:px-6 lg:pb-16 lg:pt-8", inSession ? "pb-40" : data.active ? "pb-under-bar" : "pb-under-nav")}>{children}</main>

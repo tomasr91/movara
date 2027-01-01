@@ -1,17 +1,17 @@
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
-import { ChoiceCard, Columns, FollowCard } from "@/components/coach";
+import { ChoiceCard, FollowCard } from "@/components/coach";
 import { StartFocus, StopFocus } from "@/components/coach-client";
 import { SetsPerMuscle } from "@/components/muscle-attention";
 import { StrengthTrends } from "@/components/strength-trends";
 import { Card, Empty, LinkButton, PageHeader, Section } from "@/components/ui";
 import { strengthRows } from "@/lib/domain/arm-strength";
 import { addDays } from "@/lib/domain/dates";
-import { ASK, focusChoices, reply, result, SLEEP_HOURS, type AskId, type Choice, type Reply } from "@/lib/domain/focus";
+import { ASK, focusChoices, reply, result, type AskId, type Choice, type Reply } from "@/lib/domain/focus";
 import type { CoachData } from "@/lib/domain/insights";
 import { muscleAttention, muscleSources } from "@/lib/domain/muscle-attention";
 import { aiAvailable } from "@/server/ai";
-import { currentFocus, evaluateFocus, fitnessAim } from "@/server/coach";
+import { currentFocus, evaluateFocus } from "@/server/coach";
 import { getContext } from "@/server/context";
 import { coachData, recommendations } from "@/server/queries";
 
@@ -21,8 +21,7 @@ export const metadata = { title: "Coach" };
 function Answer({ id, a, d, work }: { id: AskId; a: Reply; d: CoachData; /** Spier om aan te beginnen, zolang je nog niets volgt. */ work: Choice | null }) {
   const verdict = <><p data-testid="oordeel" className="display text-2xl">{a.verdict}</p><p className="mt-1 text-fg-2">{a.text}</p></>;
   let image: ReactNode = null;
-  if (id === "genoeg") image = <SetsPerMuscle data={muscleAttention(d.activities, d.lifts, d.today).strength} from={muscleSources(d.activities, d.lifts, d.today).strength} />;
-  if (id === "herstel" && a.nights) image = <Columns items={a.nights} target={SLEEP_HOURS} label={`${SLEEP_HOURS} uur slaap`} />;
+  if (id === "genoeg") image = <SetsPerMuscle data={muscleAttention(d.activities, d.lifts, d.today, d.aims.focus).strength} from={muscleSources(d.activities, d.lifts, d.today).strength} />;
   return (
     <div className="mx-auto max-w-xl">
       <PageHeader back={{ href: "/coach", label: "Coach" }} title={ASK.find((x) => x.id === id)!.q} />
@@ -36,7 +35,7 @@ function Answer({ id, a, d, work }: { id: AskId; a: Reply; d: CoachData; /** Spi
 /** Eén ding voor drie weken: kiezen, volgen en dan de uitkomst. Daaronder vragen met een beeld als antwoord. */
 export default async function Coach({ searchParams }: { searchParams: Promise<{ vraag?: string; kies?: string }> }) {
   const ctx = await getContext(), { vraag, kies } = await searchParams; await evaluateFocus(ctx);
-  const [d, aim, focus, all] = await Promise.all([coachData(ctx), fitnessAim(ctx), currentFocus(ctx), recommendations(ctx.profileId)]), choices = focusChoices(d, aim).filter((c) => c.metric !== focus?.metric);
+  const [d, focus, all] = await Promise.all([coachData(ctx), currentFocus(ctx), recommendations(ctx.profileId)]), choices = focusChoices(d).filter((c) => c.metric !== focus?.metric);
   const asks = ASK.flatMap((x) => { const a = reply(x.id, d); return a ? [{ ...x, a }] : []; }), picked = asks.find((x) => x.id === vraag);
   if (picked) return Answer({ id: picked.id, a: picked.a, d, work: focus ? null : (choices.find((c) => c.metric.startsWith("sets:")) ?? null) });
   const pick = !focus || !!kies, last = focus ? undefined : all.find((r) => r.status === "evaluated" && r.evaluations.at(-1)!.evaluatedOn > addDays(ctx.today, -14)), ev = last?.evaluations.at(-1);

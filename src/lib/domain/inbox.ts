@@ -1,3 +1,4 @@
+import { AIMS, toAims, type Aims } from "./aims";
 import { ACTIVITY_TYPES } from "@/db/reference/activity-types";
 import { EXERCISES } from "@/db/reference/exercises";
 import type { IncomingActivity } from "@/server/activities";
@@ -8,7 +9,7 @@ import { trusted, withEasy } from "./fitness";
 import { easyHr, toActivity, type Obj } from "./garmin-parse";
 import type { CoachData } from "./insights";
 import { reportPush, trainingReport, type Part, type Report } from "./report";
-import type { ActivityRow, LiftSession } from "./types";
+import { GOALS, type ActivityRow, type Goal, type LiftSession } from "./types";
 
 /**
  * Het verslag zonder app en zonder database, uit de bestanden die de privé-repo ophaalde. `npm run build:verslag` maakt er
@@ -26,7 +27,15 @@ function exercise(m: Machine) {
   return { exerciseId: m.slug, exerciseSlug: m.slug, exerciseName: "name" in m ? m.name : (e?.name ?? m.slug), primary: "name" in m ? m.primary : (e?.primary ?? []), secondary: "name" in m ? m.secondary : (e?.secondary ?? []), compound: e?.compound ?? false, incrementKg: e?.increment ?? 2.5, bodyweight: e?.bodyweight ?? false };
 }
 
-export function fromInbox(garmin: Garmin, commit: Commit, tz: string, now = new Date(), easyUnder: number | null = null): CoachData {
+export type OwnGoals = { goal: Goal; easyHr: number | null; aims: Aims };
+/** Je doelen uit `data/movara.json`, zodat het verslag dezelfde doelen volgt als de app. Een oudere versie van dat bestand mist er mogelijk een paar. */
+export function ownGoals(docs: Record<string, { row?: Obj }> | undefined): OwnGoals {
+  const row = (table: string, ok = (_: Obj) => true) => Object.entries(docs ?? {}).flatMap(([k, v]) => (k.startsWith(`${table}/`) && v.row && ok(v.row) ? [v.row] : []))[0], n = (v: unknown, or: number) => (typeof v === "number" ? v : or);
+  const s = row("user_settings") ?? {}, vo2 = row("user_goals", (r) => r.kind === "vo2max" && !r.archived_at), goal = GOALS.find((g) => g === row("user_profiles")?.primary_goal) ?? "muscle";
+  return { goal, easyHr: typeof s.easy_hr === "number" ? s.easy_hr : null, aims: toAims({ focusMuscles: Array.isArray(s.focus_muscles) ? s.focus_muscles.map(String) : null, weekStrength: n(s.week_strength, AIMS.strength), weekCardio: n(s.week_cardio, AIMS.cardio), weekMinutes: n(s.week_minutes, AIMS.minutes), maxReps: n(s.max_reps, AIMS.maxReps) }, typeof vo2?.target === "number" ? vo2.target : null) };
+}
+
+export function fromInbox(garmin: Garmin, commit: Commit, tz: string, now = new Date(), { goal, easyHr: easyUnder, aims }: OwnGoals = ownGoals(undefined)): CoachData {
   const easy = easyHr(rows(garmin?.zones)), parsed = rows(commit?.workouts).map(parseCommit), sessions = parsed.flatMap((x) => (x.session ? [x.session] : []));
   const incoming = [...rows(garmin?.activities).map((a) => toActivity(a, garmin?.details?.[String(a.activityId)], easy)).filter((x): x is IncomingActivity => x !== null), ...parsed.flatMap((x) => x.cardio)];
   const activities: ActivityRow[] = [], kept: { id: string; category: ActivityRow["category"]; startedAt: Date; durationS: number; distanceM: number | null }[] = [];
@@ -41,7 +50,7 @@ export function fromInbox(garmin: Garmin, commit: Commit, tz: string, now = new 
   })));
   // Twee metingen op één dag: de laatste telt.
   const tests = new Map(rows(commit?.strength).map(parseTest).filter((t) => t !== null).sort((a, b) => a.at.getTime() - b.at.getTime()).map((t) => { const e = exercise(t.machine), date = dayInZone(t.at, tz); return [`${e.exerciseId}:${date}`, { exerciseId: e.exerciseId, exerciseSlug: e.exerciseSlug, exerciseName: e.exerciseName, date, kg: t.kg }] as const; }));
-  return { today: dayInZone(now, tz), goal: "muscle", easyHr: easyUnder, activities: withEasy(trusted(activities), easyUnder).sort((a, b) => b.startedAt.localeCompare(a.startedAt)), lifts, tests: [...tests.values()], protein: [], proteinGoal: 0, weights: [], sleep: [], recovery: [] };
+  return { today: dayInZone(now, tz), goal, aims, easyHr: easyUnder, activities: withEasy(trusted(activities), easyUnder).sort((a, b) => b.startedAt.localeCompare(a.startedAt)), lifts, tests: [...tests.values()], protein: [], proteinGoal: 0, weights: [], recovery: [] };
 }
 
 /** Hoeveel milliseconden een training nog kan doorgaan, of 0. EGYM geeft een training ook al terug terwijl je nog bezig bent. */

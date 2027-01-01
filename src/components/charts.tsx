@@ -4,26 +4,26 @@ import { Table2, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { cn } from "@/lib/cn";
-import { clock, dateShort, dec, duration } from "@/lib/format";
+import { clock, dateShort, dec } from "@/lib/format";
 import { PLACES, type WeekMix } from "@/lib/domain/activity-stats";
 import { PLACE_COLOR, PLACE_LABEL } from "./icons";
 import { Card } from "./ui";
 
 /* Alleen gegevens, geen functies: grafieken krijgen hun eenheid als naam mee. */
-export type Unit = "count" | "hours" | "km" | "kg" | "volume" | "pace" | "bpm" | "sets" | "reps" | "g" | "kcal" | "cm" | "min" | "ms" | "score" | "sleep" | "%";
+export type Unit = "count" | "hours" | "km" | "kg" | "volume" | "pace" | "bpm" | "sets" | "reps" | "g" | "kcal" | "cm" | "min" | "ms" | "score" | "%";
 export function fmt(v: number, u: Unit): string {
   if (u === "%") return `${dec(v)}%`;
   switch (u) {
     case "count": return dec(v, 1); case "hours": return `${dec(v)} u`; case "km": return `${dec(v)} km`; case "kg": return `${dec(v)} kg`; case "volume": return `${dec(v, 0)} kg`;
     case "pace": return `${clock(v)} /km`; case "bpm": return `${dec(v, 0)} bpm`; case "sets": return `${dec(v)} sets`; case "reps": return `${dec(v, 0)} herh.`; case "g": return `${dec(v, 0)} g`; case "kcal": return `${dec(v, 0)} kcal`;
-    case "cm": return `${dec(v)} cm`; case "min": return `${dec(v, 0)} min`; case "ms": return `${dec(v, 0)} ms`; case "score": return dec(v); case "sleep": return duration(v * 60);
+    case "cm": return `${dec(v)} cm`; case "min": return `${dec(v, 0)} min`; case "ms": return `${dec(v, 0)} ms`; case "score": return dec(v);
   }
 }
-const tick = (v: number, u: Unit) => (u === "pace" ? clock(v) : u === "sleep" ? `${dec(v / 60)}` : v >= 10_000 ? `${dec(v / 1000, 0)}k` : dec(v, 2));
+const tick = (v: number, u: Unit) => (u === "pace" ? clock(v) : v >= 10_000 ? `${dec(v / 1000, 0)}k` : dec(v, 2));
 /** Ronde aswaarden rond het bereik. Tempo krijgt stappen van hele kwartieren in seconden. */
 function ticks(lo: number, hi: number, u: Unit, n = 4): number[] {
   const raw = (hi - lo || Math.abs(hi) * 0.05 || 1) / n, p = 10 ** Math.floor(Math.log10(raw));
-  const step = u === "pace" ? ([5, 10, 15, 30, 60, 120, 300].find((s) => s >= raw) ?? 600) : u === "sleep" ? ([30, 60, 120, 180].find((s) => s >= raw) ?? 240) : ([1, 2, 2.5, 5, 10].find((m) => m * p >= raw - 1e-9)! * p);
+  const step = u === "pace" ? ([5, 10, 15, 30, 60, 120, 300].find((s) => s >= raw) ?? 600) : ([1, 2, 2.5, 5, 10].find((m) => m * p >= raw - 1e-9)! * p);
   const s = u === "count" || u === "reps" || u === "sets" || u === "bpm" ? Math.max(1, Math.ceil(step)) : step, out: number[] = [];
   for (let v = Math.floor(lo / s + 1e-9) * s; v < hi + s - 1e-9; v += s) out.push(Math.round(v * 1000) / 1000);
   return out.length < 2 ? [out[0], out[0] + s] : out;

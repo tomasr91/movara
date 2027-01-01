@@ -36,7 +36,3 @@ export function toActivity(o: Obj, detail?: Detail, easy?: number): IncomingActi
     hrZones: zones.some((x) => x > 0) ? { seconds: zones, ...(easy && { easy }), ...(run && detail?.beats && { beats: detail.beats }) } : null, splits: run && detail?.splits?.length ? detail.splits : null, gpsOff: (run && gpsOff(detail)) || null,
   };
 }
-export function toSleep(o: Obj): { date: string; minutes: number } | null {
-  const v = (o.values as Obj | undefined) ?? o, date = String(o.calendarDate ?? v.calendarDate ?? ""), sec = n(v, "sleepTimeSeconds", "totalSleepTimeInSeconds", "totalSleepSeconds");
-  return /^\d{4}-\d{2}-\d{2}$/.test(date) && sec && sec > 0 && sec < 86_400 ? { date, minutes: Math.round(sec / 60) } : null;
-}

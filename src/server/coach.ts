@@ -6,7 +6,7 @@ import { addDays } from "@/lib/domain/dates";
 import { FOCUS_WEEKS, focusValue, track } from "@/lib/domain/focus";
 import { judge, metric } from "@/lib/domain/insights";
 import type { Ctx } from "./context";
-import { coachData, goals, recommendations } from "./queries";
+import { coachData, recommendations } from "./queries";
 
 /** Beoordeelt wat je koos zodra de drie weken om zijn. Geeft terug hoeveel dat er waren. */
 export async function evaluateFocus(ctx: Ctx): Promise<number> {
@@ -24,13 +24,11 @@ export async function evaluateFocus(ctx: Ctx): Promise<number> {
 }
 export const evaluationDate = (today: string) => addDays(today, FOCUS_WEEKS * 7);
 
-/** Je eigen doel voor VO2 max, als je er een hebt. */
-export const fitnessAim = async (ctx: Ctx) => (await goals(ctx.profileId)).outcome.find((g) => g.kind === "vo2max")?.target ?? null;
 /** Waar je nu aan werkt, met hoe het gaat. */
 export const currentFocus = cache(async (ctx: Ctx) => {
   const open = (await recommendations(ctx.profileId)).filter((r) => r.status === "open" && r.evaluateOn > ctx.today);
   if (!open.length) return null;
-  const [d, aim] = await Promise.all([coachData(ctx), fitnessAim(ctx)]);
-  for (const r of open) { const t = track(d, r, aim); if (t) return { id: r.id, ...t }; }
+  const d = await coachData(ctx);
+  for (const r of open) { const t = track(d, r); if (t) return { id: r.id, ...t }; }
   return null;
 });

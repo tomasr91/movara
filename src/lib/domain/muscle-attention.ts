@@ -1,6 +1,7 @@
 import { addDays } from "./dates";
 import { cleanName } from "./loose-sets";
-import { enoughSets, muscleStats, SECONDARY_SET_FACTOR, workSets } from "./strength";
+import { enoughSets } from "./aims";
+import { muscleStats, SECONDARY_SET_FACTOR, workSets } from "./strength";
 import { MUSCLE_IDS, type ActivityRow, type LiftSession, type MuscleId } from "./types";
 
 type Share = Partial<Record<MuscleId, number>>;
@@ -35,7 +36,7 @@ export type Attention = {
   /** Aantal activiteiten dat meetelt, en dat niet aan spieren toe te wijzen is. */
   counted: number; skipped: number;
   /** Gemiddeld per week. Kracht: sets. Cardio: seconden, gewogen naar hoe zwaar de spier meedoet. Van meeste naar minste; `level` is 1 als het genoeg is, en anders hoe ver je bent. */
-  muscles: { id: MuscleId; value: number; level: number }[];
+  muscles: { id: MuscleId; value: number; level: number; /** Vanaf hier is het genoeg. */ enough: number }[];
 };
 /** Overal in de app hetzelfde oordeel over een spier. */
 export const enoughWord = (level: number) => (level >= 1 ? "Genoeg" : level > 0 ? "Te weinig" : "Niets");
@@ -75,11 +76,11 @@ export function muscleSources(activities: ActivityRow[], lifts: LiftSession[], t
   return out;
 }
 function rank(counted: number, skipped: number, value: (m: MuscleId) => number, enough: (m: MuscleId) => number): Attention {
-  return { counted, skipped, muscles: MUSCLE_IDS.map((id) => ({ id, value: value(id), level: Math.min(1, value(id) / enough(id)) })).sort((a, b) => b.value - a.value) };
+  return { counted, skipped, muscles: MUSCLE_IDS.map((id) => ({ id, value: value(id), level: Math.min(1, value(id) / enough(id)), enough: enough(id) })).sort((a, b) => b.value - a.value) };
 }
 
 /** Hoeveel aandacht elke spiergroep kreeg in de laatste `days` dagen, vandaag meegerekend. */
-export function muscleAttention(activities: ActivityRow[], lifts: LiftSession[], today: string, days = ATTENTION_DAYS): { cardio: Attention; strength: Attention; both: Attention } {
+export function muscleAttention(activities: ActivityRow[], lifts: LiftSession[], today: string, focus: MuscleId[], days = ATTENTION_DAYS): { cardio: Attention; strength: Attention; both: Attention } {
   const recent = (d: string) => d > addDays(today, -days) && d <= today, acts = activities.filter((a) => recent(a.date));
   const seconds = Object.fromEntries(MUSCLE_IDS.map((m) => [m, 0])) as Record<MuscleId, number>, cardio = acts.filter((a) => a.category !== "strength");
   let counted = 0;
@@ -91,7 +92,7 @@ export function muscleAttention(activities: ActivityRow[], lifts: LiftSession[],
   }
   const l = lifts.filter((x) => recent(x.date)), stats = muscleStats(l), withSets = new Set(l.map((x) => x.activityId));
   const sets = Object.fromEntries(MUSCLE_IDS.map((m) => [m, stats[m].sets])) as Record<MuscleId, number>;
-  const weeks = days / 7, c = rank(counted, cardio.length - counted, (m) => seconds[m] / weeks, () => ENOUGH_MINUTES * 60), k = rank(withSets.size, acts.filter((a) => a.category === "strength" && !withSets.has(a.id)).length, (m) => sets[m] / weeks, enoughSets);
+  const weeks = days / 7, c = rank(counted, cardio.length - counted, (m) => seconds[m] / weeks, () => ENOUGH_MINUTES * 60), k = rank(withSets.size, acts.filter((a) => a.category === "strength" && !withSets.has(a.id)).length, (m) => sets[m] / weeks, (m) => enoughSets(m, focus));
   // Samen: het deel dat kracht dekt plus het deel dat cardio dekt.
-  return { cardio: c, strength: k, both: rank(c.counted + k.counted, c.skipped + k.skipped, (m) => sets[m] / weeks / enoughSets(m) + seconds[m] / weeks / (ENOUGH_MINUTES * 60), () => 1) };
+  return { cardio: c, strength: k, both: rank(c.counted + k.counted, c.skipped + k.skipped, (m) => sets[m] / weeks / enoughSets(m, focus) + seconds[m] / weeks / (ENOUGH_MINUTES * 60), () => 1) };
 }

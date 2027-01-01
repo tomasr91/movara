@@ -1,3 +1,4 @@
+import { AIMS } from "@/lib/domain/aims";
 import { createPublicKey, generateKeyPairSync, verify } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -14,7 +15,7 @@ import { bewijs, versleutel } from "../../data-repo/webpush.mjs";
 const today = "2026-12-28";
 const lift = (slug: string, date: string, weightKg: number, reps: number[]) => ({ activityId: date, workoutId: date, exerciseId: slug, exerciseSlug: slug, exerciseName: `${slug} (machine)`, date, primary: ["back"], secondary: [], bodyweight: false, incrementKg: 2.5, repMin: null, repMax: null, sets: reps.map((r) => ({ weightKg, reps: r, rir: null, isWarmup: false })) }) as unknown as LiftSession;
 const run = (date: string, o: Partial<ActivityRow> = {}) => ({ id: date, category: "run", date, startedAt: `${date}T10:00:00Z`, durationS: 2400, distanceM: 6000, avgHr: 150, typeName: "Hardlopen", ...o }) as ActivityRow;
-const data = (o: Partial<CoachData>): CoachData => ({ today, goal: "muscle", activities: [], lifts: [], tests: [], protein: [], proteinGoal: 150, weights: [], sleep: [], recovery: [], ...o });
+const data = (o: Partial<CoachData>): CoachData => ({ today, goal: "muscle", aims: AIMS, activities: [], lifts: [], tests: [], protein: [], proteinGoal: 150, weights: [], recovery: [], ...o });
 const steady = ["2026-12-04", "2026-12-11", "2026-12-18"].map((d) => lift("Press", d, 63, [12]));
 
 describe("een tip opvolgen", () => {

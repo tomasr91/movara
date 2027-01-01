@@ -4,7 +4,7 @@ Stand van december 2026. Bronnen staan onderaan.
 
 | Bron | Route | Status in Movara |
 | --- | --- | --- |
-| Garmin | Personal API, alleen lezen | Werkt. Activiteiten nagekeken met een echt account op 28 december 2026, slaap nog niet |
+| Garmin | Personal API, alleen lezen | Werkt. Activiteiten nagekeken met een echt account op 28 december 2026 |
 | COMMIT (EGYM) | eigen login, geen officiële koppeling | Alleen in de versie zonder server. Getest met nagebootste antwoorden, nog niet met een echt account |
 | GPX en TCX | bestand kiezen | Werkt |
 | Apple Health | app of Opdracht op de iPhone stuurt naar `/api/import` | Ontvangst werkt; de verzendende app stel je zelf in |
@@ -39,7 +39,7 @@ Fitdays zet gewicht, vetpercentage, vetvrije massa, botmassa, water en rustverbr
 
 - De hulpapp kijkt ongeveer elk uur in Health Connect en schrijft nieuwe metingen naar `inbox/weegschaal.json` in de privé-repo. Alleen metingen van Fitdays, en alleen die zes. Naast het gewicht mag je elke soort weigeren. Verder gaat er niets naartoe. Movara leest het bestand bij het openen, zoals dat van Garmin.
 - Koppelen gaat met een tik in Movara bij Koppelingen. Movara opent de hulpapp met de repo en de sleutel, en de hulpapp vraagt eerst om bevestiging. De sleutel blijft in de eigen opslag van de app, zonder reservekopie.
-- Per dag telt één gewicht: de eerste meting met een vetpercentage (`scale-parse.ts`). Wat je zelf invulde wint. Een gewicht dat je weghaalt komt niet terug. Spiermassa kent Health Connect niet: Movara rekent vetvrije massa min botmassa (`bodyRows` in `body.ts`), zoals weegschalen dat meestal doen. Visceraal vet, eiwit en lichaamsleeftijd geeft Fitdays niet door.
+- Per dag telt één gewicht: de eerste meting met een vetpercentage (`scale-parse.ts`). Wat je eerder zelf invulde wint. Een gewicht dat je weghaalt komt niet terug. Spiermassa kent Health Connect niet: Movara rekent vetvrije massa min botmassa (`bodyRows` in `body.ts`), zoals weegschalen dat meestal doen. Visceraal vet, eiwit en lichaamsleeftijd geeft Fitdays niet door.
 - Nodig: Android 14 of nieuwer. Lezen op de achtergrond kan vanaf Android 15, en op 14 alleen met een recente versie van Health Connect. Anders gaat een meting mee als je de hulpapp opent.
 - Health Connect geeft hooguit dertig dagen van voor de toestemming.
 - Bouwen: `android/build.sh`, zonder Gradle. Het resultaat is `web/public/weegschaal.apk`, dat met de app meegaat. De ondertekensleutel staat niet in deze repo. Verhoog bij een wijziging `versionCode`.
@@ -73,7 +73,7 @@ Sinds oktober 2026 kan iedereen een persoonlijke sleutel maken voor het eigen ac
 2. Zet hem in `GARMIN_PERSONAL_API_KEY`.
 3. Kies Instellingen, Koppelingen, Synchroniseren. Daarna haalt `/api/cron` elke nacht de laatste week op.
 
-De sleutel verloopt, uiterlijk na een jaar. Movara haalt activiteiten, slaap, rusthartslag en hartslagzones op, en van elke activiteit één keer het bestand van het horloge. Daaruit komt ook de tijd per hartslag (`beats`). Stelt de eigenaar bij Hardlopen een eigen grens voor rustig lopen in (`user_settings.easy_hr`), dan gaat die voor op de zones van Garmin en rekent `withEasy` elke loop precies na. De pushmelding leest dezelfde grens uit `data/movara.json`. De adressen volgen Garmins officiële Python-client. De veldnamen van activiteiten in `src/lib/domain/garmin-parse.ts` kloppen met echte antwoorden. Voor slaap gaf het echte account geen gegevens terug, dus die vertaling blijft een onderbouwde aanname. `data-repo/garmin.mjs` haalt elke keer een heel jaar op, zodat er niets mist als de app een tijd dicht was.
+De sleutel verloopt, uiterlijk na een jaar. Movara haalt activiteiten, rusthartslag en hartslagzones op, en van elke activiteit één keer het bestand van het horloge. Daaruit komt ook de tijd per hartslag (`beats`). Stelt de eigenaar bij Hardlopen een eigen grens voor rustig lopen in (`user_settings.easy_hr`), dan gaat die voor op de zones van Garmin en rekent `withEasy` elke loop precies na. De pushmelding leest dezelfde grens uit `data/movara.json`. De adressen volgen Garmins officiële Python-client. De veldnamen van activiteiten in `src/lib/domain/garmin-parse.ts` kloppen met echte antwoorden. `data-repo/garmin.mjs` haalt elke keer een heel jaar op, zodat er niets mist als de app een tijd dicht was.
 
 - **VO2 max** staat als heel getal in de activiteitenlijst. Het bestand (`data-repo/fit.mjs`) geeft hem met een decimaal, maar herhaalt soms een oude waarde, zoals bij fietsen. Daarom telt hij alleen als de lijst er bij die activiteit ook een noemt.
 - **Tempo per kilometer** komt uit hetzelfde bestand, alleen voor hardlopen. Pauzes tellen niet mee.
@@ -109,7 +109,7 @@ Content-Type: application/json
 - Dezelfde `id` van dezelfde bron wordt bijgewerkt, niet opnieuw toegevoegd.
 - Overlapt een import met een bestaande activiteit in dezelfde sport, dan telt er één. Bij Activiteiten kies je welke je houdt.
 - Een activiteit die je zelf hebt aangepast of verwijderd, wordt door een volgende synchronisatie niet teruggezet.
-- Zelf ingevuld gewicht en slaap gaan voor op geïmporteerde waarden van dezelfde dag.
+- Gewicht komt alleen nog van de weegschaal of uit een import. Wat eerder zelf is ingevuld, gaat voor op dezelfde dag.
 
 ## Bronnen
 

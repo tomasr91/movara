@@ -99,7 +99,7 @@ test("de weegschaal komt binnen uit de hulpapp, elke dag één keer", async () =
 });
 
 test("Garmin uit de repo komt binnen, één keer", async () => {
-  const raw = { at: new Date().toISOString(), activities: [{ activityId: 77, activityName: "Garminloop", startTimeGMT: `${iso(9)} 07:00:00`, duration: 1800, distance: 5000, activityType: { typeKey: "running" } }], nights: [{ calendarDate: iso(1), values: { sleepTimeSeconds: 27000 } }] };
+  const raw = { at: new Date().toISOString(), activities: [{ activityId: 77, activityName: "Garminloop", startTimeGMT: `${iso(9)} 07:00:00`, duration: 1800, distance: 5000, activityType: { typeKey: "running" } }] };
   repo.set("inbox/garmin.json", { sha: "g1", content: Buffer.from(JSON.stringify(raw)).toString("base64") });
   // Wanneer er voor het laatst gekeken is, met de oudste van de twee bronnen.
   const stamp = (sha: string, garmin: Date) => repo.set("inbox/laatst.json", { sha, content: Buffer.from(JSON.stringify({ garmin: garmin.toISOString(), commit: new Date().toISOString() })).toString("base64") });
@@ -133,13 +133,13 @@ test("tweede toestel krijgt alles, en wijzigingen aan twee kanten blijven behoud
   await two.goto("/"); await expect(two.getByText("Begin met je eerste gegevens")).toBeVisible({ timeout: 30_000 });
   await link(two); await expect(two.getByText("Gekoppeld", { exact: true })).toBeVisible({ timeout: 20_000 });
   await two.goto("/#/activiteiten"); await expect(two.getByTestId("rij")).toHaveCount(3); await two.goto(`/#/activiteiten?dag=${iso(9)}`); await expect(two.getByText("Garminloop")).toBeVisible();
-  await two.goto("/#/lichaam"); await expect(two.getByText("80,5").first()).toBeVisible();
-  // Toestel twee voegt een gewicht toe en gooit een activiteit weg, toestel een voegt eiwit toe.
-  await two.getByRole("button", { name: "Wegen" }).first().click(); await two.getByRole("dialog").getByLabel("Datum").fill(iso(3)); await two.getByRole("dialog").getByLabel("Gewicht").fill("82"); await two.getByRole("dialog").getByRole("button", { name: "Opslaan" }).click(); await expect(two.getByRole("dialog")).toHaveCount(0);
+  await two.goto("/#/lichaam"); await expect(two.getByText("88,2").first()).toBeVisible();
+  // Toestel twee past een doel aan en gooit een activiteit weg, toestel een voegt eiwit toe.
+  await two.goto("/#/instellingen/doelen"); await two.getByRole("button", { name: /^Herhalingen per set/ }).click(); await two.getByRole("dialog").getByLabel("Hooguit").fill("8"); await two.getByRole("dialog").getByRole("button", { name: "Opslaan" }).click(); await expect(two.getByRole("dialog")).toHaveCount(0);
   await two.goto(`/#/activiteiten?dag=${iso(9)}`); await two.getByText("Garminloop").click(); await two.getByText("Details en aanpassen").click(); await two.getByText("Garminloop").click(); await two.getByRole("button", { name: /verwijderen/i }).click(); await expect(two).toHaveURL(/activiteiten$/);
   await page.goto("/#/"); await page.getByRole("button", { name: "Gram eiwit" }).click(); await page.getByRole("dialog").getByLabel("Eiwit").fill("11"); await page.getByRole("dialog").getByRole("button", { name: "Toevoegen", exact: true }).click(); await expect(page.getByRole("dialog")).toHaveCount(0);
   await save(two); await save(page); await save(two);
-  expect(count("body_weights")).toBe(5); expect(count("meal_entries")).toBe(3);
+  expect(count("body_weights")).toBe(3); await page.goto("/#/instellingen/doelen"); await expect(page.getByRole("button", { name: /^Herhalingen per set/ })).toContainText("Hooguit 8"); expect(count("meal_entries")).toBe(3);
   await page.goto(`/#/activiteiten?dag=${iso(9)}`); await expect(page.getByTestId("heatmap")).toBeVisible(); await expect(page.getByText("Garminloop")).toHaveCount(0);
   await two.goto("/#/"); await expect(two.locator("main").getByText(/^81/).first()).toBeVisible();
   const before = commits; await save(page); await save(two); expect(commits).toBe(before);
@@ -189,7 +189,7 @@ test("COMMIT geeft een training die doorloopt een nieuwe code, en die vervangt d
 
 test("back-upbestand, en eerder gemaakte foto's blijven bewaard", async ({ browser }) => {
   test.setTimeout(60_000);
-  await page.goto("/#/lichaam"); await expect(page.getByRole("button", { name: "Wegen", exact: true })).toBeVisible(); await expect(page.locator("main").getByText(/foto/i)).toHaveCount(0);
+  await page.goto("/#/lichaam"); await expect(page.getByText("88,2").first()).toBeVisible(); await expect(page.locator("main").getByText(/foto/i)).toHaveCount(0);
   await save(page);
   const [d] = await Promise.all([page.waitForEvent("download"), page.getByText("Geavanceerd").click().then(() => page.getByRole("button", { name: "Downloaden" }).click())]), dump = JSON.parse((await import("node:fs")).readFileSync(await d.path(), "utf8"));
   const [csv] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Sets" }).click()]); expect(csv.suggestedFilename()).toMatch(/sets.*\.csv$/);

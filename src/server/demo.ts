@@ -98,14 +98,15 @@ export async function fillDemo() {
     await batch(acts, (r) => tx.insert(s.activities).values(r)); await batch(metrics, (r) => tx.insert(s.activityMetrics).values(r));
     await batch(ws, (r) => tx.insert(s.workouts).values(r)); await batch(wes, (r) => tx.insert(s.workoutExercises).values(r)); await batch(sets, (r) => tx.insert(s.workoutSets).values(r));
 
-    const weights: (typeof s.bodyWeights.$inferInsert)[] = [], sleep: (typeof s.sleepRecords.$inferInsert)[] = [], logs: (typeof s.recoveryLogs.$inferInsert)[] = [], entries: (typeof s.mealEntries.$inferInsert)[] = [], goals: (typeof s.dailyNutrition.$inferInsert)[] = [], steps: (typeof s.dailyMovement.$inferInsert)[] = [];
+    const weights: (typeof s.bodyWeights.$inferInsert)[] = [], logs: (typeof s.recoveryLogs.$inferInsert)[] = [], entries: (typeof s.mealEntries.$inferInsert)[] = [], goals: (typeof s.dailyNutrition.$inferInsert)[] = [], steps: (typeof s.dailyMovement.$inferInsert)[] = [];
     for (let i = DAYS; i >= 0; i--) {
       const localDate = addDays(today, -i), t = 1 - i / DAYS, kg = 77.4 + 3.6 * Math.min(1, t * 1.12);
       if (rand() < 0.55) {
         const weightKg = round(kg + between(-0.6, 0.6), 1), fatPct = i < 90 ? round(17.4 + Math.sin(i) * 0.7, 1) : null, leanKg = fatPct && round(weightKg * (1 - fatPct / 100), 2);
         weights.push({ profileId, localDate, weightKg, fatPct, leanKg, boneKg: leanKg && round(leanKg * 0.052, 2), waterKg: leanKg && round(leanKg * 0.7, 2), bmrKcal: leanKg && Math.round(370 + 21.6 * leanKg) });
       }
-      if (i < 200 && rand() < 0.86) { const m = Math.round(between(385, 480) - (i < 9 ? 30 : 0)); sleep.push({ profileId, localDate, minutes: m, quality: Math.min(5, Math.max(1, Math.round((m - 330) / 35))) }); }
+      // Houdt de reeks toevalsgetallen gelijk, zodat de andere demogegevens hetzelfde blijven.
+      if (i < 200 && rand() < 0.86) rand();
       if (i < 200 && rand() < 0.6) logs.push({ profileId, localDate, fatigue: Math.round(between(1.6, 3.8)), soreness: Math.round(between(1, 4)), recovery: Math.round(between(2.5, 4.6)), restingHr: Math.round(54 - 3 * t + between(-2, 2)), hrvMs: Math.round(58 + 6 * t + between(-7, 7)) });
       steps.push({ profileId, localDate, steps: Math.round(between(4200, 11_500)) });
       if (i < 150 && rand() < 0.9) {
@@ -122,7 +123,7 @@ export async function fillDemo() {
         goals.push({ profileId, localDate, proteinGoalG: Math.round((kg * 1.8) / 5) * 5 });
       }
     }
-    await batch(weights, (r) => tx.insert(s.bodyWeights).values(r)); await batch(sleep, (r) => tx.insert(s.sleepRecords).values(r)); await batch(logs, (r) => tx.insert(s.recoveryLogs).values(r));
+    await batch(weights, (r) => tx.insert(s.bodyWeights).values(r)); await batch(logs, (r) => tx.insert(s.recoveryLogs).values(r));
     await batch(steps, (r) => tx.insert(s.dailyMovement).values(r)); await batch(entries, (r) => tx.insert(s.mealEntries).values(r)); await batch(goals, (r) => tx.insert(s.dailyNutrition).values(r));
     // Krachtmetingen zoals EGYM die elke vijf weken doet. De leg extension staat stil, zodat dat signaal te zien is.
     const tested = [["leg-press", 168, 231], ["lat-pulldown", 92, 113], ["chest-press-machine", 74, 83], ["seated-leg-curl", 71, 90], ["leg-extension", 118, 121]] as const;

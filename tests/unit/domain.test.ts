@@ -1,3 +1,4 @@
+import { AIMS } from "@/lib/domain/aims";
 import { lastFetched } from "@/lib/domain/dates";
 import { describe, expect, it } from "vitest";
 import { heatmap, isDuplicate, moments, monthTrend, runRecords, totals, walkCounts } from "@/lib/domain/activity-stats";
@@ -157,18 +158,18 @@ describe("lichaam en voeding", () => {
 
 describe("coach", () => {
   const today = "2026-12-25";
-  const empty: CoachData = { today, goal: "muscle", activities: [], lifts: [], tests: [], protein: [], proteinGoal: 150, weights: [], sleep: [], recovery: [] };
+  const empty: CoachData = { today, goal: "muscle", aims: AIMS, activities: [], lifts: [], tests: [], protein: [], proteinGoal: 150, weights: [], recovery: [] };
   const full: CoachData = {
     ...empty,
     lifts: Array.from({ length: 10 }, (_, i) => lift(addDays(today, -63 + i * 7), [set(60, 8), set(60, 8), set(60, 8)])),
     protein: Array.from({ length: 12 }, (_, i) => ({ date: addDays(today, -i - 1), grams: 110, goal: 150 })),
     weights: Array.from({ length: 20 }, (_, i) => ({ date: addDays(today, -i), value: 80 })),
-    sleep: Array.from({ length: 7 }, (_, i) => ({ date: addDays(today, -i), minutes: 380, quality: 3 })),
+    recovery: Array.from({ length: 30 }, (_, i) => ({ date: addDays(today, -i), fatigue: null, soreness: null, recovery: null, restingHr: i < 7 ? 62 : 52, hrvMs: null })),
   };
   it("zonder gegevens geen conclusies", () => {
     expect(analyse(empty)).toEqual([]);
   });
-  it("signaleert stagnatie, eiwit, gewicht en slaap, met alle vijf onderdelen", () => {
+  it("signaleert stagnatie, eiwit, gewicht en rusthartslag, met alle vijf onderdelen", () => {
     const keys = analyse(full).map((i) => i.key);
     expect(keys).toEqual(expect.arrayContaining(["stall:bench-press", "protein_low", "weight_below", "recovery_low"]));
     for (const i of analyse(full)) {

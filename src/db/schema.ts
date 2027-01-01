@@ -59,6 +59,10 @@ export const userSettings = pgTable("user_settings", {
   weekCardio: smallint("week_cardio").notNull().default(1),
   /** Onder deze hartslag loop je rustig. Leeg betekent: de zones van Garmin. */
   easyHr: smallint("easy_hr"),
+  /** Spieren met de nadruk. Leeg betekent: de beginstand uit `aims.ts`. Een lege lijst betekent: alles even belangrijk. */
+  focusMuscles: jsonb("focus_muscles").$type<string[]>(),
+  weekMinutes: smallint("week_minutes").notNull().default(60),
+  maxReps: smallint("max_reps").notNull().default(10),
   /** Snelknoppen op Home. Leeg betekent: de beginstand uit `quick-foods.ts`. */
   quickFoods: jsonb("quick_foods").$type<QuickFood[]>(),
   updatedAt: updatedAt(),

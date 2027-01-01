@@ -1,3 +1,4 @@
+import { AIMS } from "@/lib/domain/aims";
 import { expect, it } from "vitest";
 import { addDays } from "@/lib/domain/dates";
 import type { CoachData } from "@/lib/domain/insights";
@@ -7,7 +8,7 @@ import type { ActivityRow } from "@/lib/domain/types";
 const today = "2026-12-28";
 const next = (gym: number[], run: number[], runMin = 40) => {
   const act = (n: number, category: ActivityRow["category"], min: number) => { const date = addDays(today, -n); return { id: `${category}${n}`, date, startedAt: `${date}T10:00:00Z`, category, durationS: min * 60, distanceM: null, source: "garmin" } as ActivityRow; };
-  return nextUp({ today, goal: "muscle", activities: [...gym.map((n) => act(n, "strength", 45)), ...run.map((n) => act(n, "run", runMin))], lifts: [], tests: [], protein: [], proteinGoal: 0, weights: [], sleep: [], recovery: [] } as CoachData, { strength: 2, cardio: 2 });
+  return nextUp({ today, goal: "muscle", aims: AIMS, activities: [...gym.map((n) => act(n, "strength", 45)), ...run.map((n) => act(n, "run", runMin))], lifts: [], tests: [], protein: [], proteinGoal: 0, weights: [], recovery: [] } as CoachData, { strength: 2, cardio: 2 });
 };
 
 it("raadt altijd één van de twee aan, met een feit als reden", () => {

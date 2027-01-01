@@ -26,7 +26,7 @@ function Form({ goal, close }: { goal: Goal; close: () => void }) {
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); a.run(v); }}>
       {PARTS.map(([k, l]) => <div key={k}><p className="mb-1.5 text-sm font-medium">{l}</p><Choice label={l} value={v[k]} onChange={(n) => set({ ...v, [k]: n })} options={[...new Set([0, 1, 2, 3, 4, 5, goal[k]])].map((n) => ({ value: n, label: String(n) }))} /></div>)}
       <Button type="submit" variant="primary" className="w-full" disabled={a.pending || v.strength + v.cardio === 0}>Opslaan</Button>
-      <p className="text-sm text-fg-3">Cardio telt vanaf 15 minuten op een dag. Kort infietsen dus niet. <Link href="/doelen" className="underline underline-offset-4">Andere doelen</Link></p>
+      <p className="text-sm text-fg-3">Cardio telt vanaf 15 minuten op een dag. Kort infietsen dus niet. <Link href="/instellingen/doelen" className="underline underline-offset-4">Andere doelen</Link></p>
     </form>
   );
 }

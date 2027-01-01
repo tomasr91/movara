@@ -17,7 +17,6 @@ const Body = z.object({
     title: z.string().max(120).nullish(), avg_hr: z.number().min(25).max(250).nullish(), max_hr: z.number().min(25).max(250).nullish(), calories: z.number().min(0).max(30_000).nullish(), elevation_m: z.number().min(0).max(20_000).nullish(),
   })).max(1000).default([]),
   weights: z.array(z.object({ date: day, kg: z.number().min(25).max(350), fat_pct: z.number().min(2).max(75).nullish() })).max(1000).default([]),
-  sleep: z.array(z.object({ date: day, minutes: z.number().int().min(0).max(1440) })).max(1000).default([]),
   steps: z.array(z.object({ date: day, steps: z.number().int().min(0).max(200_000) })).max(1000).default([]),
 });
 
@@ -34,11 +33,10 @@ export async function POST(req: Request) {
     })));
     // Zelf ingevulde waarden winnen; stappen zijn een dagtotaal en worden bijgewerkt.
     if (b.weights.length) await tx.insert(s.bodyWeights).values(b.weights.map((w) => ({ profileId, localDate: w.date, weightKg: w.kg, fatPct: w.fat_pct }))).onConflictDoNothing();
-    if (b.sleep.length) await tx.insert(s.sleepRecords).values(b.sleep.map((x) => ({ profileId, localDate: x.date, minutes: x.minutes }))).onConflictDoNothing();
     for (const x of b.steps) await tx.insert(s.dailyMovement).values({ profileId, localDate: x.date, steps: x.steps }).onConflictDoUpdate({ target: [s.dailyMovement.profileId, s.dailyMovement.localDate], set: { steps: x.steps } });
     await tx.update(s.activitySources).set({ status: "ok", lastSyncAt: sql`now()` as never, lastError: null, lastResult: `${sum.added} nieuw, ${sum.duplicates} mogelijk dubbel` }).where(eq(s.activitySources.id, source));
     await rebuildRecords(tx, profileId);
     return sum;
   });
-  return Response.json({ ok: true, activities, weights: b.weights.length, sleep: b.sleep.length, steps: b.steps.length });
+  return Response.json({ ok: true, activities, weights: b.weights.length, steps: b.steps.length });
 }

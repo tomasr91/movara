@@ -27,7 +27,7 @@ Schermen zijn servercomponenten die direct uit de database lezen. Wijzigingen lo
 - **Records** worden na elke wijziging helemaal opnieuw opgebouwd uit de trainingen. Een aangepaste of verwijderde training laat dus geen vals record achter. De eerste keer is een nulmeting.
 - **Stagnatie**: minstens vier weken en drie trainingen zonder verbetering van meer dan 0,5%.
 - **Vergelijkingen** met de vorige week, maand of het vorige jaar lopen tot dezelfde dag.
-- **Eiwitdoel**: gewicht × factor bij het hoofddoel, of een eigen getal. Het doel wordt per dag bewaard, zodat een wijziging oude dagen niet verandert.
+- **Eiwitdoel**: gemiddeld gewicht van de laatste 7 dagen × factor bij het hoofddoel, of een eigen getal. Het doel wordt per dag bewaard, zodat een wijziging oude dagen niet verandert.
 - **Korte wandelingen** worden bewaard als dagelijkse beweging en tellen niet als sportmoment. De grens is instelbaar.
 - **Verbanden** in Herstel verschijnen pas bij genoeg meetdagen en heten altijd "mogelijk".
 

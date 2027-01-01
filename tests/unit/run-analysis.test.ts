@@ -1,3 +1,4 @@
+import { AIMS } from "@/lib/domain/aims";
 import { describe, expect, it } from "vitest";
 import type { CoachData } from "@/lib/domain/insights";
 import { runPlan } from "@/lib/domain/plan";
@@ -7,7 +8,7 @@ import type { ActivityRow } from "@/lib/domain/types";
 
 const day = "2026-12-20", kms = (...x: [number, number][]) => x.map(([seconds, hr]) => ({ km: 1, seconds, hr }));
 const run = (date: string, o: Partial<ActivityRow> = {}) => ({ id: date, category: "run", date, startedAt: `${date}T10:00:00Z`, durationS: 1980, distanceM: 4000, avgHr: 140, typeName: "Hardlopen", splits: kms([490, 136], [500, 140], [490, 140], [470, 149]), ...o }) as ActivityRow;
-const data = (activities: ActivityRow[]): CoachData => ({ today: day, goal: "muscle", easyHr: 145, activities, lifts: [], tests: [], protein: [], proteinGoal: 150, weights: [], sleep: [], recovery: [] });
+const data = (activities: ActivityRow[]): CoachData => ({ today: day, goal: "muscle", aims: AIMS, easyHr: 145, activities, lifts: [], tests: [], protein: [], proteinGoal: 150, weights: [], recovery: [] });
 
 describe("wat je van een loop leert", () => {
   it("haalt je rustige tempo uit de kilometers onder je grens", () => {

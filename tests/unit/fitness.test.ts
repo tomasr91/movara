@@ -1,3 +1,4 @@
+import { AIMS } from "@/lib/domain/aims";
 import { describe, expect, it } from "vitest";
 import { fitnessChange, fitnessLine, pacing, trusted, withEasy, zoneShare } from "@/lib/domain/fitness";
 import { easyHr, toActivity, toRest } from "@/lib/domain/garmin-parse";
@@ -34,7 +35,7 @@ describe("conditie", () => {
     expect(kind(360, 362, 358, 361, 360)).toBeUndefined(); expect(kind(300, 360, 400)).toBeUndefined();
   });
   it("maakt er sporttips van", () => {
-    const d = { today, goal: "muscle", lifts: [], tests: [], protein: [], proteinGoal: 150, weights: [], sleep: [], recovery: [], activities: [run("2026-12-26", { hrZones: { seconds: [0, 300, 2000, 100, 0], easy: 134 }, splits: splits(330, 360, 365, 370, 375) })] } as unknown as CoachData, tips = tipsFor(d, "run");
+    const d = { today, goal: "muscle", aims: AIMS, lifts: [], tests: [], protein: [], proteinGoal: 150, weights: [], recovery: [], activities: [run("2026-12-26", { hrZones: { seconds: [0, 300, 2000, 100, 0], easy: 134 }, splits: splits(330, 360, 365, 370, 375) })] } as unknown as CoachData, tips = tipsFor(d, "run");
     expect(tips.find((t) => t.key === "run_easier")).toMatchObject({ why: "In je laatste loop zat je hartslag 88% van de tijd boven je rustige zone.", step: "Blijf een hele loop onder de 135 slagen per minuut. Wandel gerust een stukje als hij te hoog wordt." });
     expect(tips.find((t) => t.key === "run_even")?.title).toBe("Begin je loop rustiger");
   });

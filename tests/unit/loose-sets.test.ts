@@ -1,3 +1,4 @@
+import { AIMS } from "@/lib/domain/aims";
 import { expect, it } from "vitest";
 import { heatmap, moments } from "@/lib/domain/activity-stats";
 import { looseExercises, type LooseSet } from "@/lib/domain/loose-sets";
@@ -20,6 +21,6 @@ it("telt losse sets nergens als sportmoment, met of zonder training op die dag",
 });
 it("geeft geen verslag van een dag met alleen losse sets, en telt ze mee op een dag met training", () => {
   const lift = (exerciseId: string, date: string, loose: boolean) => ({ workoutId: `${date}${loose}`, date, exerciseId, exerciseSlug: exerciseId, exerciseName: exerciseId, bodyweight: false, compound: false, incrementKg: 2.5, primary: ["shoulders"], secondary: [], sets: [{ weightKg: 20, reps: 10, rir: null, isWarmup: false }], loose }) as unknown as LiftSession;
-  const d = { today, goal: "muscle", easyHr: null, activities: [], lifts: [lift("press", "2026-12-26", false), lift("curl", "2026-12-26", true), lift("curl", "2026-12-27", true)], tests: [], protein: [], proteinGoal: 0, weights: [], sleep: [], recovery: [] } as CoachData;
+  const d = { today, goal: "muscle", aims: AIMS, easyHr: null, activities: [], lifts: [lift("press", "2026-12-26", false), lift("curl", "2026-12-26", true), lift("curl", "2026-12-27", true)], tests: [], protein: [], proteinGoal: 0, weights: [], recovery: [] } as CoachData;
   expect(trainingReport(d, "2026-12-27")).toBeNull(); expect(trainingReport(d, "2026-12-26")?.results[0].value).toBe("2 oefeningen, 2 sets"); expect(lastDay(d)).toBe("2026-12-26");
 });

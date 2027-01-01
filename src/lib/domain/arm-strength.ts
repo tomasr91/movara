@@ -28,7 +28,7 @@ function fromSets(d: CoachData, exerciseId: string): StrengthTrend | null {
 /** Eerst je schouders en armen, want daar ligt de nadruk, en dan de andere apparaten. Per spier telt de oefening die je het laatst deed. */
 export function strengthRows(d: CoachData): StrengthRows {
   const trends = strengthTrends(d.tests, d.today);
-  const arms = EXTRAS.map((e): ArmRow => {
+  const { focus } = d.aims, arms = EXTRAS.filter((e) => !focus.length || focus.includes(e.muscle)).map((e): ArmRow => {
     const lift = d.lifts.filter((l) => l.primary[0] === e.muscle && !l.bodyweight && l.date > addDays(d.today, -RECENT) && l.date <= d.today).sort((a, b) => b.date.localeCompare(a.date))[0], tested = lift && trends.find((t) => t.id === lift.exerciseId), trend = tested ?? (lift ? fromSets(d, lift.exerciseId) : null);
     return { muscle: e.muscle, label: MUSCLE_LABEL[e.muscle], name: trend?.name ?? e.name, trend, fromSets: !tested };
   });

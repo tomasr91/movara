@@ -1,5 +1,6 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
+import { muscleNames } from "@/lib/domain/aims";
 import { averagePerWeek, totals } from "@/lib/domain/activity-stats";
 import { weeklySlope } from "@/lib/domain/body";
 import { addDays } from "@/lib/domain/dates";
@@ -21,6 +22,7 @@ const SYSTEM = `Je bent de coach in Movara, een persoonlijke sportapp. Je antwoo
 
 Werkwijze:
 - Baseer je uitsluitend op de meegestuurde gegevens. Noem de getallen waarop je conclusie rust. Verzin niets en reken niets uit wat niet uit de gegevens volgt.
+- Onder "doelen" staat wat de gebruiker wil. Elk advies past daarbij. Stel geen ander doel voor.
 - Ontbreken gegevens, zeg dat dan en noem wat er nodig is.
 - Bij advies houd je deze volgorde aan: wat je ziet, welke gegevens dat laten zien, een mogelijke oorzaak, hoe zeker je bent, en één concrete volgende stap.
 - Noem hooguit drie verbeterpunten, belangrijkste eerst.
@@ -34,14 +36,16 @@ export function summarizeForAi(d: CoachData) {
   const recent = d.activities.filter((a) => a.date > since(28)), t = totals(recent), before = totals(d.activities.filter((a) => a.date > since(56) && a.date <= since(28)));
   const muscle = weeklyMuscleSets(d.lifts, d.today, 4), slope = weeklySlope(d.weights.filter((w) => w.date > since(35))), prot = d.protein.filter((p) => p.date > since(28) && p.date < d.today), rec = d.recovery.filter((r) => r.date > since(14)), nums = (xs: (number | null)[]) => xs.filter((x): x is number => x !== null);
   return {
-    vandaag: d.today, hoofddoel: GOAL_LABEL[d.goal],
+    vandaag: d.today, doelen: {
+      hoofddoel: GOAL_LABEL[d.goal], nadruk_bij_kracht: d.aims.focus.length ? muscleNames(d.aims.focus) : "alles even belangrijk", kracht_per_week: d.aims.strength, cardio_per_week: d.aims.cardio, cardio_minuten_per_week: d.aims.minutes,
+      hoogstens_herhalingen_per_set: d.aims.maxReps, vo2max: d.aims.vo2max, rustig_lopen_onder_hartslag: d.easyHr ?? null, eiwit_per_dag_vanaf_gram: d.proteinGoal,
+    },
     laatste_4_weken: { sportmomenten_per_week: round(averagePerWeek(recent, since(27), d.today)), per_sport: Object.fromEntries(CATEGORIES.filter((c) => t.byCategory[c].count || before.byCategory[c].count).map((c) => [CATEGORY_LABEL[c], { keer: t.byCategory[c].count, uren: round(t.byCategory[c].seconds / 3600), km: round(t.byCategory[c].meters / 1000), vier_weken_ervoor_keer: before.byCategory[c].count }])) },
     sets_per_spiergroep_per_week: Object.fromEntries(MUSCLE_IDS.map((m) => [MUSCLE_LABEL[m], muscle[m].sets])),
     krachtmetingen_egym: strengthTrends(d.tests, d.today).map((t) => ({ naam: t.name, laatste_kg: t.now, verandering_3_maanden_procent: t.change === null ? null : round(t.change * 100), weken_zonder_verbetering: t.stalledWeeks })),
     oefeningen: [...liftsByExercise(d.lifts).values()].filter((h) => !d.tests.some((t) => t.exerciseId === h[0].exerciseId) && h.at(-1)!.date > since(28)).map((h) => { const p = progress(h, d.today), s = stagnation(h); return { naam: h[0].exerciseName, maat: h[0].bodyweight ? "herhalingen" : "geschatte 1RM in kg", laatste: round(performance(h.at(-1)!) ?? 0), verandering_12_weken_procent: p ? round(p.change * 100) : null, weken_zonder_verbetering: s ? Math.floor(s.days / 7) : null }; }),
     eiwit: { doel_gram: d.proteinGoal, gemiddeld_gram: avg(prot.map((p) => p.grams)), geregistreerde_dagen: prot.length, dagen_doel_gehaald: prot.filter((p) => p.grams >= p.goal).length },
     gewicht: { laatste_kg: d.weights.at(-1)?.value ?? null, kg_per_week: slope ? round(slope.perWeek, 2) : null, metingen: slope?.n ?? d.weights.length },
-    slaap_14_dagen: { gemiddeld_uren: ((m) => (m === null ? null : round(m / 60)))(avg(d.sleep.filter((s) => s.date > since(14)).map((s) => s.minutes))) },
     herstel_14_dagen_schaal_1_tot_5: { hersteld: avg(nums(rec.map((r) => r.recovery))), vermoeidheid: avg(nums(rec.map((r) => r.fatigue))), spierpijn: avg(nums(rec.map((r) => r.soreness))), rusthartslag: avg(nums(rec.map((r) => r.restingHr))), hrv_ms: avg(nums(rec.map((r) => r.hrvMs))) },
     signalen_van_de_app: analyse(d).slice(0, 8).map((i) => ({ titel: i.title, waarneming: i.observation, betrouwbaarheid: i.confidence, voorstel: i.nextStep })),
   };

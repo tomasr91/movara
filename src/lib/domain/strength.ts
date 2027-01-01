@@ -219,17 +219,6 @@ export function weeklyMuscleSets(sessions: LiftSession[], today: string, weeks =
   }])) as Record<MuscleId, { sets: number; direct: number; frequency: number; volume: number }>;
 }
 
-/** Vanaf zoveel sets per week is een spier genoeg getraind om te groeien: ongeveer het minimum waarbij groei aantoonbaar is. */
-export const ENOUGH_SETS = 4;
-/** Vanaf zoveel sets per week is een spier genoeg getraind om hem bij te houden. */
-export const KEEP_SETS = 2;
-/** Hier ligt de nadruk op. Je borst en bovenrug horen erbij, want daar werken je armen en schouders in mee. */
-export const ARMS: MuscleId[] = ["shoulders", "biceps", "triceps"], FOCUS: MuscleId[] = [...ARMS, "chest", "back"];
-export const enoughSets = (m: MuscleId) => (FOCUS.includes(m) ? ENOUGH_SETS : KEEP_SETS);
-/** Sets per training, met twee trainingen per week. Een oefening telt voor zijn eerste spier. */
-export const setsPerTraining = (primary: MuscleId[]): 1 | 2 => (primary.some((m, i) => !i && enoughSets(m) === ENOUGH_SETS) ? 2 : 1);
-/** In woorden, voor onder een cijfer of in een antwoord. */
-export const ENOUGH_TEXT = `${ENOUGH_SETS} sets voor je armen, schouders, borst en bovenrug en ${KEEP_SETS} voor de rest`;
 /** Richtlijn voor spiergroei: ongeveer 10 tot 20 sets per spiergroep per week. */
 export const SETS_LOW = 10;
 export const SETS_HIGH = 20;

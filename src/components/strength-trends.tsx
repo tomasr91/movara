@@ -1,4 +1,5 @@
 "use client";
+import { muscleNames } from "@/lib/domain/aims";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { armWord, type StrengthRows } from "@/lib/domain/arm-strength";
@@ -30,7 +31,7 @@ export function StrengthTrends({ rows }: { rows: StrengthRows }) {
   const [open, setOpen] = useState<string | null>(null), toggle = (id: string) => setOpen(open === id ? null : id), all = [...rows.arms.flatMap((a) => a.trend ?? []), ...rows.machines], top = Math.max(0.08, ...all.map((t) => Math.abs(t.change ?? 0)));
   return (
     <Card>
-      {rows.arms.length > 0 && <div className={cn(rows.machines.length > 0 && "mb-3 border-b pb-3")}><h2 className="mb-1.5 text-base">Armen en schouders</h2>
+      {rows.arms.length > 0 && <div className={cn(rows.machines.length > 0 && "mb-3 border-b pb-3")}><h2 className="mb-1.5 text-base first-letter:uppercase">{muscleNames(rows.arms.map((a) => a.muscle))}</h2>
         <ul>{rows.arms.map((a) => <Row key={a.muscle} name={a.name} t={a.trend} word={armWord(a, pct)} top={top} open={open === a.trend?.id} toggle={toggle} fromSets={a.fromSets} />)}</ul></div>}
       {rows.machines.length > 0 && <><h2 className="text-base">Sterker per apparaat</h2><p className="mb-1.5 text-sm text-fg-2">Vergeleken met 3 maanden geleden</p>
         <ul>{rows.machines.map((t) => <Row key={t.id} name={t.name} t={t} word={change(t.change)} top={top} open={open === t.id} toggle={toggle} />)}</ul></>}

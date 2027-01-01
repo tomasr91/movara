@@ -1,3 +1,4 @@
+import { AIMS } from "@/lib/domain/aims";
 import { describe, expect, it } from "vitest";
 import { addDays, isoWeekday } from "@/lib/domain/dates";
 import { specialFact } from "@/lib/domain/fact";
@@ -7,7 +8,7 @@ import type { ActivityRow } from "@/lib/domain/types";
 
 const today = "2026-12-28"; // Een maandag.
 const act = (date: string, o: Partial<ActivityRow> = {}) => ({ id: date, date, startedAt: `${date}T10:00:00Z`, category: "strength", durationS: 1800, distanceM: null, source: "commit", ...o }) as ActivityRow;
-const data = (activities: ActivityRow[], tests: StrengthTest[] = []) => ({ today, goal: "muscle", activities, lifts: [], tests, protein: [], proteinGoal: 0, weights: [], sleep: [], recovery: [] }) as unknown as CoachData;
+const data = (activities: ActivityRow[], tests: StrengthTest[] = []) => ({ today, goal: "muscle", aims: AIMS, activities, lifts: [], tests, protein: [], proteinGoal: 0, weights: [], recovery: [] }) as unknown as CoachData;
 /** Elke dinsdag en zaterdag, `weeks` weken lang. */
 const regular = (weeks: number) => Array.from({ length: weeks * 7 }, (_, i) => addDays(today, -i - 1)).filter((d) => [2, 6].includes(isoWeekday(d))).map((d) => act(d));
 const fact = (rows: ActivityRow[], tests?: StrengthTest[]) => specialFact(data(rows, tests), today)?.text ?? null;

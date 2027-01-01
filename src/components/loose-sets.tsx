@@ -18,7 +18,7 @@ type Pick = { id: string; name: string; hand: boolean };
 const line = (x: { reps: number; weightKg: number }, hand: boolean) => (x.weightKg ? `${x.reps} keer ${kg(x.weightKg)}${hand ? " per hand" : ""}` : `${x.reps} keer`);
 
 /** Oefeningen buiten EGYM, na het rondje: eerst het advies, daaronder wat je er zelf bij doet. Een set vastleggen is één tik, de eerste keer vul je het gewicht in. */
-export function LooseSets({ today, phase, extras, home, own, last, library }: { today: string; phase: Phase; extras: Extra[]; home: Extra[]; own: Extra[]; last: Last; library: LibraryExercise[] }) {
+export function LooseSets({ today, phase, extras, home, own, last, library, maxReps }: { maxReps: number; today: string; phase: Phase; extras: Extra[]; home: Extra[]; own: Extra[]; last: Last; library: LibraryExercise[] }) {
   const [open, setOpen] = useState(false), [pick, setPick] = useState<Pick | null>(null), add = useAction(addSet), del = useAction(removeSet, { success: "Set weggehaald" });
   const start = (p: Pick | null) => { setPick(p); setOpen(true); };
   const form = (e: Extra) => { const x = library.find((l) => (e.mine ? l.id === e.mine.exerciseId : l.slug === e.slug)); start(x ? { id: x.id, name: e.name, hand: perHand(x.equipment) } : null); };
@@ -27,14 +27,14 @@ export function LooseSets({ today, phase, extras, home, own, last, library }: { 
         <li key={m?.exerciseId ?? e.slug} data-testid="extra" className="py-3 last:pb-0">
           <div className="flex items-center gap-3">
             {FIGURES[e.slug] && <Sheet title={e.name} trigger={<button type="button" aria-label={`Bekijk ${e.name}`} className="-m-1 shrink-0 p-1"><MachineIcon slug={e.slug} className="size-11" /></button>}><MachineMotion slug={e.slug} /></Sheet>}
-            <button type="button" onClick={() => form(e)} className="min-h-11 min-w-0 flex-1 text-left"><span className="flex flex-wrap items-center gap-x-2"><span className="font-semibold">{e.name}</span>{e.advice && <MoveBadge m={e.advice} />}</span><span className="block text-sm text-fg-2">{m ? line(m, m.perHand) : "Kies een gewicht dat je net 10 keer haalt"}</span>{e.advice && (e.advice.move !== "same" || (advised && e.times === 3)) && <span className="mt-0.5 block text-sm text-fg-2">{e.advice.move !== "same" && `${e.advice.now}. `}{e.advice.why}</span>}</button>
+            <button type="button" onClick={() => form(e)} className="min-h-11 min-w-0 flex-1 text-left"><span className="flex flex-wrap items-center gap-x-2"><span className="font-semibold">{e.name}</span>{e.advice && <MoveBadge m={e.advice} />}</span><span className="block text-sm text-fg-2">{m ? line(m, m.perHand) : `Kies een gewicht dat je net ${maxReps} keer haalt`}</span>{e.advice && (e.advice.move !== "same" || (advised && e.times === 3)) && <span className="mt-0.5 block text-sm text-fg-2">{e.advice.move !== "same" && `${e.advice.now}. `}{e.advice.why}</span>}</button>
             {advised && (e.done ? <span role="img" aria-label="Klaar" className="flex w-10 shrink-0 justify-end text-good"><Check className="size-6" strokeWidth={2.5} /></span> : /* Hoe vaak nog. */ <TimesMark n={(e.times - (m?.today.length ?? 0)) as Times} />)}
             <Button size="icon" disabled={add.pending} aria-label={m ? `Nog een set ${m.name}, ${line(m, m.perHand)}` : `Set ${e.name} toevoegen`} onClick={() => (m ? again(m) : form(e))}><Plus /></Button>
           </div>
           {m && m.today.length > 0 && <div className="mt-2 flex flex-wrap items-center gap-2 text-sm"><span className="text-fg-2">Vandaag</span>{m.today.map((s) => <button key={s.id} type="button" disabled={del.pending} aria-label={`Haal ${line(s, m.perHand)} weg`} onClick={() => del.run({ id: s.id })} className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-raised px-2.5">{s.weightKg ? `${s.reps} × ${kg(s.weightKg)}` : `${s.reps} ×`}<X className="size-3.5 text-fg-3" /></button>)}</div>}
         </li>); };
   const ready = phase === "after" && extras.length > 0 && extras.every((e) => e.done);
-  const [title, sub] = ready ? ["Klaar voor vandaag", "Je schouders zijn ook gedaan."] : phase === "after" ? ["Nu nog: schouders", "Tik op + na elke set."] : ["Schouders", "Tussendoor of na het rondje. Tik op + na elke set."];
+  const [title, sub] = !extras.length ? ["Losse sets", "Wat je buiten de apparaten doet."] : ready ? ["Klaar voor vandaag", "Je schouders zijn ook gedaan."] : phase === "after" ? ["Nu nog: schouders", "Tik op + na elke set."] : ["Schouders", "Tussendoor of na het rondje. Tik op + na elke set."];
   return (
     <><Card data-testid="losse-sets">
       <div className="flex items-center justify-between gap-3"><div><h2 className="font-semibold">{title}</h2><p className="text-sm text-fg-2">{sub}</p></div><Button onClick={() => start(null)}>Andere</Button></div>

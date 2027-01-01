@@ -1,5 +1,6 @@
+import { AIMS } from "@/lib/domain/aims";
 import { describe, expect, it } from "vitest";
-import type { CoachData, Insight } from "@/lib/domain/insights";
+import type { CoachData } from "@/lib/domain/insights";
 import { gymPlan, runPlan } from "@/lib/domain/plan";
 import type { ActivityRow, LiftSession } from "@/lib/domain/types";
 
@@ -7,9 +8,10 @@ const today = "2026-12-28";
 const MUSCLE: Record<string, string[]> = { "chest-press-machine": ["chest"], "leg-extension": ["quads"], "leg-press": ["quads"], "commit-abdominal-crunch": ["abs"], "seated-leg-curl": ["hamstrings"], "commit-back-extension": ["lower_back"], "shoulder-press-machine": ["shoulders"], "commit-biceps-curl": ["biceps"] };
 const lift = (slug: string, date: string, weightKg: number, reps: number[]) => ({ activityId: date, workoutId: date, exerciseId: slug, exerciseSlug: slug, exerciseName: `${slug} (machine)`, date, primary: MUSCLE[slug] ?? ["back"], secondary: [], repMin: null, repMax: null, incrementKg: 0, sets: reps.map((r) => ({ weightKg, reps: r, rir: null, isWarmup: false })) }) as unknown as LiftSession;
 const act = (category: ActivityRow["category"], date: string, min: number, kmh = 0) => ({ id: category + date, category, date, startedAt: `${date}T10:00:00Z`, durationS: min * 60, distanceM: kmh ? (kmh / 3.6) * min * 60 : null, avgHr: null }) as ActivityRow;
-const data = (o: Partial<CoachData>): CoachData => ({ today, goal: "muscle", activities: [], lifts: [], tests: [], protein: [], proteinGoal: 150, weights: [], sleep: [], recovery: [], ...o });
+const data = (o: Partial<CoachData>): CoachData => ({ today, goal: "muscle", aims: AIMS, activities: [], lifts: [], tests: [], protein: [], proteinGoal: 150, weights: [], recovery: [], ...o });
 const test = (slug: string, date: string, kg: number) => ({ exerciseId: slug, exerciseSlug: slug, exerciseName: slug, date, kg });
 
+const busy = { key: "load_total", confidence: "medium", observation: "Je was veel meer actief dan normaal." };
 describe("overzicht voor de gym", () => {
   const d = "2026-12-26", lifts = [
     lift("lat", d, 81, [6]), lift("row", d, 60, [10]), lift("ab", d, 67, [10]), lift("chest", d, 47, [10]),
@@ -39,7 +41,7 @@ describe("overzicht voor de gym", () => {
     expect(times({ lifts: one })).toBe(split); expect(times({ lifts: [...round(0), ...one] })).toBe(split); expect(gymPlan(data({ lifts: [...round(0), ...one] }))).toMatchObject({ phase: "after", roundDone: true });
     // Ook na weken met overal twee sets komt er in het rondje geen derde bij.
     expect(times({ lifts: [3, 7, 12, 18].flatMap((n) => round(n, 2)) })).toBe(split);
-    for (const o of [{ lifts: [...round(1), ...one] }, { lifts: round(25) }, { lifts: one, sleep: [{ date: today, minutes: 300, quality: null }] }]) expect(times(o)).toBe("11111111");
+    for (const o of [{ lifts: [...round(1), ...one] }, { lifts: round(25) }]) expect(times(o)).toBe("11111111");
     // Een zwakkere krachtmeting vraagt alleen om een extra set waar twee de bedoeling is.
     const weak = gymPlan(data({ lifts: one, tests: ["leg-press", "chest-press-machine"].flatMap((s) => [test(s, "2026-09-25", 85), test(s, "2026-12-19", 79)]) })).machines;
     expect(weak[0]).toMatchObject({ move: "more_sets", times: 2, now: "10 herhalingen met 60 kg" }); expect(weak[3]).toMatchObject({ times: 1 }); expect(weak[3].move).not.toBe("more_sets");
@@ -78,9 +80,9 @@ describe("overzicht voor de gym", () => {
     const p = gymPlan(data({ lifts: ["adductor", ...round.slice(1).reverse()].map((s) => lift(s, d, 60, [10])).concat(lift(round[0], "2026-11-20", 40, [10]), lift("biceps", "2026-11-20", 20, [10])) }));
     expect(p.machines.map((m) => m.id)).toEqual([...round, "adductor"]); expect(p.machines[0].why).toContain("al 5 weken niet");
   });
-  it("raadt niets zwaarders of extra's aan na een korte nacht", () => {
-    const p = gymPlan(data({ lifts, tests, sleep: [{ date: today, minutes: 300 }] as CoachData["sleep"] }));
-    expect(p.first?.key).toBe("tired"); expect(new Set(p.machines.map((m) => m.move))).toEqual(new Set(["lighter", "same"])); expect(p.cardio.map((t) => t.key)).toEqual(["ride_easy"]);
+  it("raadt niets zwaarders of extra's aan als je belasting hard stijgt", () => {
+    const p = gymPlan(data({ lifts, tests }), [busy]);
+    expect(p.first?.key).toBe("calm"); expect(new Set(p.machines.map((m) => m.move))).toEqual(new Set(["lighter", "same"])); expect(p.cardio.map((t) => t.key)).toEqual(["ride_easy"]);
   });
   it("ziet dat je vandaag in de gym fietste, vanaf een kwartier", () => { const ride = (seconds: number) => ({ ...act("ride", today, 0), source: "commit", durationS: seconds }); expect(gymPlan(data({ activities: [ride(1200)] })).rode).toBe(1200); expect(gymPlan(data({ activities: [ride(600)] })).rode).toBe(0); });
   it("heeft zonder gegevens geen apparaten, wel iets voor cardio", () => { const p = gymPlan(data({})); expect(p.machines).toEqual([]); expect(p.cardio.map((t) => t.key)).toEqual(["ride_blocks"]); });
@@ -101,7 +103,7 @@ describe("overzicht voor het hardlopen", () => {
   });
   it("begint rustig zonder eerdere loop, en houdt het licht als je herstel daarom vraagt", () => {
     expect(runPlan(data({}))).toMatchObject({ today: { key: "run_start" }, length: "15 min", lastHr: null }); expect(runPlan({ ...data({}), easyHr: 145 }).limit).toBe(144); expect(runPlan(data({})).shape).toHaveLength(15);
-    const p = runPlan(data({ activities: ["2026-12-26", "2026-12-23", "2026-12-19"].map((x) => act("run", x, 30, 10)), sleep: [{ date: today, minutes: 300 }] as CoachData["sleep"] }), [] as Insight[]);
+    const p = runPlan(data({ activities: ["2026-12-26", "2026-12-23", "2026-12-19"].map((x) => act("run", x, 30, 10)) }), [busy]);
     expect(p.today.key).toBe("run_easier"); expect(p.later).toEqual([]);
   });
 });

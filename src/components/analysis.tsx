@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type { BodyRow } from "@/lib/domain/body";
 import { weekdayShort } from "@/lib/domain/dates";
-import { VO2_RUNS, WEEK_MINUTES, type FitnessPoint } from "@/lib/domain/fitness";
+import { VO2_RUNS, type FitnessPoint } from "@/lib/domain/fitness";
 import { setsPerWeek, type SetWeek } from "@/lib/domain/muscle-attention";
 import type { ProteinTrend } from "@/lib/domain/protein-trend";
 import { dateRelative, dec } from "@/lib/format";
@@ -53,12 +53,12 @@ export function StrengthTile({ weeks, perWeek, goal, stronger }: { weeks: SetWee
 
 export type Minutes = { now: number; weeks: { from: string; to: string; minutes: number }[] };
 /** Conditie: minuten per week tegenover je doel, hoe vaak, en je VO2 max zodra er genoeg loops zijn. */
-export function FitnessTile({ minutes, line, runs, perWeek, goal }: { minutes: Minutes; line: FitnessPoint[]; runs: { count: number; enough: boolean }; perWeek: number; goal: number }) {
+export function FitnessTile({ minutes, target, line, runs, perWeek, goal }: { minutes: Minutes; /** Minuten cardio per week. */ target: number; line: FitnessPoint[]; runs: { count: number; enough: boolean }; perWeek: number; goal: number }) {
   const any = minutes.weeks.some((w) => w.minutes), vo2 = runs.enough ? line.at(-1) : undefined;
   return (
-    <Tile href="/analyse?deel=cardio" title="Conditie" value={any ? dec(minutes.now) : null} unit={any ? "min cardio per week" : "Nog geen cardio in acht weken"} caption={any ? `Laatste 8 weken, doel ${WEEK_MINUTES}` : undefined}
+    <Tile href="/analyse?deel=cardio" title="Conditie" value={any ? dec(minutes.now) : null} unit={any ? "min cardio per week" : "Nog geen cardio in acht weken"} caption={any ? `Laatste 8 weken, doel ${target}` : undefined}
       kpis={[{ label: "Keer per week", value: `${dec(perWeek)} van ${goal}`, good: perWeek >= goal }, ...(vo2 ? [{ label: "VO2 max", value: dec(vo2.value) }] : line.length ? [{ label: "VO2 max", value: `na ${VO2_RUNS - runs.count} ${VO2_RUNS - runs.count === 1 ? "loop" : "loops"}` }] : [])]}>
-      {any && <Bars goal={WEEK_MINUTES} text={`Minuten per week, van oud naar nieuw: ${minutes.weeks.map((w) => w.minutes).join(", ")}. Doel ${WEEK_MINUTES}`} items={minutes.weeks.map((w) => ({ key: w.to, value: w.minutes, color: w.minutes >= WEEK_MINUTES ? "var(--good)" : "var(--enough-low)" }))} />}
+      {any && <Bars goal={target} text={`Minuten per week, van oud naar nieuw: ${minutes.weeks.map((w) => w.minutes).join(", ")}. Doel ${target}`} items={minutes.weeks.map((w) => ({ key: w.to, value: w.minutes, color: w.minutes >= target ? "var(--good)" : "var(--enough-low)" }))} />}
     </Tile>
   );
 }

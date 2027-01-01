@@ -1,3 +1,4 @@
+import { AIMS } from "@/lib/domain/aims";
 import { describe, expect, it } from "vitest";
 import { parseTest } from "@/lib/domain/commit-parse";
 import { addDays } from "@/lib/domain/dates";
@@ -28,7 +29,7 @@ describe("krachtmetingen", () => {
   });
   it("de coach volgt de meting en niet de gewichten, die met de methode van EGYM meeveranderen", () => {
     const lifts = [...[150, 143, 136, 129, 127, 82, 75].map((d) => lift(d, 2, 54, 12)), ...[24, 18, 8, 7].map((d) => lift(d, 1, 91, 10))];
-    const d: CoachData = { today, goal: "muscle", activities: [], lifts, tests: [test("rug", 200, 112), test("rug", 126, 129), test("rug", 40, 126), test("rug", 7, 125)], protein: [], proteinGoal: 150, weights: [], sleep: [], recovery: [] };
+    const d: CoachData = { today, goal: "muscle", aims: AIMS, activities: [], lifts, tests: [test("rug", 200, 112), test("rug", 126, 129), test("rug", 40, 126), test("rug", 7, 125)], protein: [], proteinGoal: 150, weights: [], recovery: [] };
     expect(effort(lifts, "rug", today)).toEqual({ sessions: 4, sets: 1 });
     const found = analyse(d), i = found.find((x) => x.key === "teststall:rug")!;
     expect(found.some((x) => /^(stall|improving):/.test(x.key))).toBe(false);

@@ -4,7 +4,7 @@ import { DemoButton } from "@/components/demo-button";
 import { FoodDay } from "@/components/food-day";
 import { Mark, Runner } from "@/components/icons";
 import { MuscleWeek } from "@/components/muscle-week";
-import { ProteinBar, ProteinGoal } from "@/components/protein-goal";
+import { ProteinBar } from "@/components/protein-bar";
 import { Card, Empty, KeyValues, LinkButton, More } from "@/components/ui";
 import { Updated } from "@/components/updated";
 import { WeekGoal } from "@/components/week-goal";
@@ -44,14 +44,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             <h2 className="font-semibold first-letter:uppercase">{date >= addDays(today, -1) ? dateRelative(date, today) : dateLong(date)}</h2>
             <LinkButton href={href(addDays(date, 1))} variant="ghost" size="icon" aria-label="Volgende dag" className={date >= today ? "invisible" : ""} scroll={false}><ChevronRight /></LinkButton>
           </div>
-          <div className="mb-3 flex items-end justify-between"><div><span className="figure text-[2.5rem] leading-none" data-testid="eiwit">{int(protein)}</span><ProteinGoal from={goal} to={top} weight={ctx.weight?.kg ?? null} goal={ctx.goal} perKg={ctx.settings.proteinPerKg} manual={ctx.protein.basis === "manual" ? ctx.protein.top : null} /></div>{protein >= goal && <p className="text-sm text-fg-2">Doel gehaald</p>}</div>
+          <div className="mb-3 flex items-end justify-between"><div><span className="figure text-[2.5rem] leading-none" data-testid="eiwit">{int(protein)}</span><Link href="/instellingen/doelen" className="ml-1.5 text-fg-2 underline decoration-line-strong underline-offset-4">van {goal} tot {top} g eiwit</Link></div>{protein >= goal && <p className="text-sm text-fg-2">Doel gehaald</p>}</div>
           <ProteinBar value={protein} from={goal} to={top} />
           {cals && <div className="mb-4 border-t pt-3"><KeyValues rows={[{ label: "Energie", value: `${int(sum("kcal"))}${cg ? ` van ${int(cg)}` : ""} kcal` }, { label: "Koolhydraten", value: `${dec(sum("carbs"), 0)} g` }, { label: "Vet", value: `${dec(sum("fat"), 0)} g` }]} />{entries.some((e) => e.kcal === null) && <p className="mt-2 text-2xs text-fg-3">Niet van alle producten zijn deze waarden bekend.</p>}</div>}
         </FoodDay>
         <Card>
           <div className="mb-2 flex items-start justify-between"><h2 className="font-semibold">Afgelopen 7 dagen</h2><More href="/analyse">Meer</More></div>
           <div className="mb-4"><WeekGoal done={lastWeek(acts, today)} goal={ctx.weekGoal} /></div>
-          <MuscleWeek {...muscleAttention(acts, d.lifts, today, WEEK_DAYS)} />
+          <MuscleWeek {...muscleAttention(acts, d.lifts, today, d.aims.focus, WEEK_DAYS)} />
         </Card>
       </div>
     </>

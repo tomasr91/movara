@@ -95,16 +95,6 @@ export function Choice<T extends string | number>({ options, value, onChange, la
     </div>
   );
 }
-/** Schaal van 1 tot en met 5. */
-export function Scale({ label, low, high, value, onChange }: { label: string; low: string; high: string; value: number | null; onChange: (v: number | null) => void }) {
-  return (
-    <fieldset>
-      <legend className="mb-1.5 text-sm font-medium">{label}</legend>
-      <div className="grid grid-cols-5 gap-1.5">{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" aria-pressed={value === n} onClick={() => onChange(value === n ? null : n)} className={cn("figure h-11 rounded-[10px] border transition-colors duration-150", value === n ? "border-fg bg-fg text-bg" : "bg-card hover:bg-raised")}>{n}</button>)}</div>
-      <div className="mt-1 flex justify-between text-2xs text-fg-3"><span>{low}</span><span>{high}</span></div>
-    </fieldset>
-  );
-}
 
 /** Knop die om bevestiging vraagt zonder browserdialoog. */
 export function ConfirmButton({ children, title, text, confirm, onConfirm, ...p }: { title: string; text: string; confirm: string; onConfirm: () => void } & Omit<ComponentProps<typeof Button>, "onClick" | "title">) {

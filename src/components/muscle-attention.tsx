@@ -2,10 +2,9 @@ import Link from "next/link";
 import { FitnessGoal, type Aim } from "./fitness-goal";
 import type { StrengthRows } from "@/lib/domain/arm-strength";
 import { enoughWord, setsPerWeek, type Attention, type CardioSource, type MuscleSource, type SetWeek } from "@/lib/domain/muscle-attention";
-import { enoughSets } from "@/lib/domain/strength";
 import { MUSCLE_LABEL, type MuscleId } from "@/lib/domain/types";
 import { dateShort, dec, duration } from "@/lib/format";
-import { VO2_RUNS, WEEK_MINUTES, type FitnessPoint } from "@/lib/domain/fitness";
+import { VO2_RUNS, type FitnessPoint } from "@/lib/domain/fitness";
 import type { Minutes } from "./analysis";
 import { ChartCard, SimpleBars, Trend } from "./charts";
 import { MuscleRows } from "./muscle-rows";
@@ -23,7 +22,7 @@ type Sources = Record<MuscleId, MuscleSource[]>;
 /** Een balk per spier met de sets per week. */
 export function SetsPerMuscle({ data, from }: { data: Attention; from: Sources }) {
   const used = data.muscles.filter((m) => m.value), none = data.muscles.filter((m) => !m.value).map((m) => MUSCLE_LABEL[m.id].toLowerCase()), skipped = data.skipped > 0 && skippedText("strength", data.skipped);
-  const rows = used.map((m) => ({ id: m.id, name: MUSCLE_LABEL[m.id], level: m.level, value: dec(m.value), enough: enoughSets(m.id), sum: `${dec(m.value * 4)} sets in vier weken, dus ${dec(m.value)} per week. Genoeg is ${enoughSets(m.id)}.`, sources: from[m.id] }));
+  const rows = used.map((m) => ({ id: m.id, name: MUSCLE_LABEL[m.id], level: m.level, value: dec(m.value), enough: m.enough, sum: `${dec(m.value * 4)} sets in vier weken, dus ${dec(m.value)} per week. Genoeg is ${m.enough}.`, sources: from[m.id] }));
   return <><h2 className="text-base">Sets per spier</h2><p className="mb-1.5 text-sm text-fg-2">Gemiddeld per week, laatste 4 weken</p><MuscleRows rows={rows} />{(none.length > 0 || skipped) && <p className="mt-2 text-sm text-fg-2">{none.length > 0 && `Niets: ${none.join(", ")}. `}{skipped}</p>}</>;
 }
 /** Kracht op Analyse: eerst hoeveel sets je per week doet, dan of elke spier genoeg sets krijgt, dan hoe sterk je bent per apparaat. */
@@ -40,11 +39,11 @@ export function StrengthPart({ data, rows, from, weeks }: { data: Attention; fro
 }
 
 /** Conditie op Analyse: je minuten per week en waar die vandaan komen. De lijn van je VO2 max komt erbij zodra er genoeg loops zijn. */
-export function CardioPart({ minutes, runs, line, goal, sources }: { minutes: Minutes; runs: { count: number; enough: boolean }; line: FitnessPoint[]; goal: Aim | null; sources: CardioSource[] }) {
+export function CardioPart({ minutes, target, runs, line, goal, sources }: { minutes: Minutes; target: number; runs: { count: number; enough: boolean }; line: FitnessPoint[]; goal: Aim | null; sources: CardioSource[] }) {
   const most = Math.max(1, ...sources.map((s) => s.seconds));
   return (
     <div className="space-y-3">
-      {minutes.weeks.some((w) => w.minutes) && <ChartCard title="Cardio per week" sub="Gemiddeld, laatste 4 weken" value={`${dec(minutes.now)} min`} table={{ head: ["Week tot en met", "Minuten"], rows: [...minutes.weeks].reverse().map((w) => [dateShort(w.to), w.minutes]) }}><SimpleBars data={minutes.weeks.map((w) => ({ key: w.to, label: dateShort(w.to), long: `${dateShort(w.from)} tot en met ${dateShort(w.to)}`, value: w.minutes }))} unit="min" height={190} target={{ value: WEEK_MINUTES, label: "Doel" }} /></ChartCard>}
+      {minutes.weeks.some((w) => w.minutes) && <ChartCard title="Cardio per week" sub="Gemiddeld, laatste 4 weken" value={`${dec(minutes.now)} min`} table={{ head: ["Week tot en met", "Minuten"], rows: [...minutes.weeks].reverse().map((w) => [dateShort(w.to), w.minutes]) }}><SimpleBars data={minutes.weeks.map((w) => ({ key: w.to, label: dateShort(w.to), long: `${dateShort(w.from)} tot en met ${dateShort(w.to)}`, value: w.minutes }))} unit="min" height={190} target={{ value: target, label: "Doel" }} /></ChartCard>}
       {sources.length ? <Card><h2 className="mb-1.5 text-base">Cardio <span className="text-sm font-normal text-fg-2">laatste 4 weken</span></h2>
         <ul>{sources.map((s) => <li key={s.id}><Link href={`/activiteiten?dag=${s.last}`} className="-mx-2 grid min-h-10 grid-cols-[6.5rem_1fr_4rem] items-center gap-3 rounded-[10px] px-2 hover:bg-raised"><span className="truncate font-medium">{s.name}</span><span aria-hidden className="h-2.5 overflow-hidden rounded-[4px] bg-track"><span className="block h-full rounded-[4px]" style={{ width: `${(s.seconds / most) * 100}%`, background: `var(--c-${s.category})` }} /></span><span className="figure text-right">{duration(s.seconds)}</span></Link></li>)}</ul></Card>
         : <Nothing text="In de laatste vier weken staat er nog geen cardio." href="/activiteiten/nieuw" label="Activiteit toevoegen" />}
