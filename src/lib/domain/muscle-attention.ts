@@ -29,12 +29,6 @@ const ENOUGH_MINUTES = 20;
 /** Je buik werkt bij lopen alleen mee. Zonder nadruk is dat genoeg: met een week volgens je doel moet elke spier groen kunnen worden. */
 const enoughSeconds = (m: MuscleId, focus: MuscleId[]) => (!focus.length && m === "abs" ? ENOUGH_MINUTES / 2 : ENOUGH_MINUTES) * 60;
 
-export type SetWeek = { from: string; to: string; sets: number };
-/** Sets per zeven dagen over alle oefeningen samen, van oud naar nieuw. De laatste loopt tot en met vandaag, net als bij `cardioWeeks`. */
-export const setWeeks = (lifts: LiftSession[], today: string, weeks: number): SetWeek[] => Array.from({ length: weeks }, (_, i) => { const to = addDays(today, -WEEK_DAYS * (weeks - 1 - i)), from = addDays(to, 1 - WEEK_DAYS); return { from, to, sets: lifts.filter((l) => l.date >= from && l.date <= to).reduce((n, l) => n + workSets(l).length, 0) }; });
-/** Gemiddeld aantal sets per week, heel getal. */
-export const setsPerWeek = (weeks: SetWeek[]) => Math.round(weeks.reduce((n, w) => n + w.sets, 0) / weeks.length);
-
 export type Attention = {
   /** Aantal activiteiten dat meetelt, en dat niet aan spieren toe te wijzen is. */
   counted: number; skipped: number;

@@ -9,7 +9,6 @@ import { strengthRows } from "@/lib/domain/arm-strength";
 import { bodyGoals, bodyRows, movingAverage } from "@/lib/domain/body";
 import { addDays } from "@/lib/domain/dates";
 import { cardioMinutes, cardioWeeks, fitnessLine, fitnessRuns } from "@/lib/domain/fitness";
-import { setWeeks } from "@/lib/domain/muscle-attention";
 import { proteinTrend } from "@/lib/domain/protein-trend";
 import { raceView } from "@/lib/domain/race";
 import { SAME } from "@/lib/domain/strength-tests";
@@ -40,7 +39,7 @@ export default async function Analyse({ searchParams }: { searchParams: Promise<
       {d.aims.race && <RaceCard v={raceView(d.activities, ctx.today, d.aims.race)} />}
       <div className="grid grid-cols-2 gap-3">
         <FitnessTile minutes={minutes} target={d.aims.minutes} line={vo2} runs={runs} perWeek={often.cardio} goal={ctx.weekGoal.cardio} />
-        <StrengthTile weeks={setWeeks(d.lifts, ctx.today, 4)} perWeek={often.strength} goal={ctx.weekGoal.strength} stronger={{ up: change.filter((c) => c >= SAME).length, down: change.filter((c) => c <= -SAME).length, of: change.length }} />
+        <StrengthTile weeks={gymVisits(d.activities, ctx.weekGoal.strength, ctx.today).weeks} perWeek={often.strength} goal={ctx.weekGoal.strength} stronger={{ up: change.filter((c) => c >= SAME).length, down: change.filter((c) => c <= -SAME).length, of: change.length }} />
         {/* Zonder voeding blijft er één tegel over, die dan de hele breedte krijgt. */}
         <div className={app.food ? "contents" : "col-span-2 grid"}><BodyTile last={points.at(-1)} line={line} rows={body} goals={bodyGoals(points, outcome, ctx.today, ctx.tz)} today={ctx.today} /></div>
         {app.food && <ProteinTile trend={proteinTrend(food, ctx.today, ctx.protein.grams)} />}
