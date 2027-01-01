@@ -18,7 +18,7 @@ describe("doelen", () => {
   it("een andere nadruk verandert het plan voor de gym", () => {
     const lifts = ["2026-12-20", "2026-12-24"].flatMap((d) => [lift("quads", d), lift("chest", d)]), plan = (focus: MuscleId[]) => gymPlan(data({ lifts, aims: { ...AIMS, focus } })), times = (focus: MuscleId[]) => Object.fromEntries(plan(focus).machines.map((m) => [m.id, m.times]));
     expect(times(AIMS.focus)).toEqual({ quads: 1, chest: 2 }); expect(times(["quads"])).toEqual({ quads: 2, chest: 1 });
-    expect(plan(["quads"]).how).toContain("nadruk op je quadriceps"); expect(plan(["quads"]).extras).toEqual([]); expect(plan(AIMS.focus).extras.map((e) => e.name)).toEqual(["Shoulder press"]);
+    expect(plan(["quads"]).how).toContain("nadruk op je quadriceps"); expect(plan(["quads"]).extras).toEqual([]); expect([...plan([]).extras, ...plan([]).home]).toEqual([]); expect(plan([]).how).toBe("Doe het hele rondje twee keer."); expect(new Set(Object.values(times([])))).toEqual(new Set([2])); expect(plan(AIMS.focus).extras.map((e) => e.name)).toEqual(["Shoulder press"]);
   });
   it("tips vragen nooit om meer herhalingen dan je doel", () => {
     const rows = ["2026-12-03", "2026-12-10", "2026-12-17", "2026-12-24"].map((d) => lift("quads", d, 8)), heavier = (maxReps: number) => tipsFor(data({ lifts: rows, aims: { ...AIMS, maxReps } }), "strength").some((t) => t.key === "heavier");
