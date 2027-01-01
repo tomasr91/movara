@@ -33,7 +33,7 @@ try {
     for (const w of d.workouts) {
       // Wat COMMIT uit Garmin of een andere app overnam, slaan we over.
       // De beschrijving van elk apparaat (tekst, plaatjes) is veel en heeft Movara niet nodig.
-      const exercises = (Array.isArray(w?.exercises) ? w.exercises : []).filter((e) => e?.source?.code !== "connected_app").map(({ exercise, ...e }) => e);
+      const exercises = (Array.isArray(w?.exercises) ? w.exercises : []).filter((e) => e?.source?.code !== "connected_app").map(({ exercise: _, ...e }) => e);
       if (w?.code && exercises.length) seen.set(w.code, { ...w, exercises });
     }
   }

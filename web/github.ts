@@ -5,8 +5,8 @@ export const folderOf = (repo: string): string | null => repo.split("/")[2] ?? n
 export class SyncError extends Error {}
 const API = (import.meta.env.VITE_GITHUB_URL as string | undefined) ?? "https://api.github.com";
 
-export function toBase64(b: Uint8Array) { let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }
-export const fromBase64 = (t: string) => Uint8Array.from(atob(t.replace(/\s/g, "")), (c) => c.charCodeAt(0));
+function toBase64(b: Uint8Array) { let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }
+const fromBase64 = (t: string) => Uint8Array.from(atob(t.replace(/\s/g, "")), (c) => c.charCodeAt(0));
 
 export function github({ repo: full, token }: Repo) {
   const repo = full.split("/").slice(0, 2).join("/"), folder = folderOf(full), root = folder ? `/contents/personen/${folder}/` : "/contents/";

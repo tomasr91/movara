@@ -1,4 +1,4 @@
-# Publiceert de versie zonder server op GitHub Pages bij elke push naar main, na typecheck en tests.
+# Publiceert Movara op GitHub Pages bij elke push naar main, na typecheck en tests.
 # Bevat geen geheimen en geen persoonlijke gegevens.
 name: Publiceren
 
@@ -28,7 +28,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build:web
+      - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

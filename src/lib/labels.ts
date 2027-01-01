@@ -1,5 +1,5 @@
 import { RUN_MARKS } from "./domain/activity-stats";
-import { clock, dec, duration, km, paceText } from "./format";
+import { clock, dec, km, paceText } from "./format";
 import { pace } from "./domain/activity-stats";
 import type { ActivityRow } from "./domain/types";
 
@@ -26,4 +26,3 @@ export function headline(a: ActivityRow): string {
   return a.avgHr ? `gem. ${a.avgHr} bpm` : "";
 }
 export const nameOf = (a: Pick<ActivityRow, "title" | "typeName">) => a.title || a.typeName;
-export const durationText = duration;

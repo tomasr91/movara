@@ -1,6 +1,6 @@
 import { AIMS } from "@/lib/domain/aims";
 import { describe, expect, it } from "vitest";
-import { fitnessChange, fitnessLine, pacing, trusted, withEasy, zoneShare } from "@/lib/domain/fitness";
+import { fitnessLine, pacing, trusted, withEasy, zoneShare } from "@/lib/domain/fitness";
 import { easyHr, toActivity, toRest } from "@/lib/domain/garmin-parse";
 import { tipsFor } from "@/lib/domain/sport-tip";
 import type { CoachData } from "@/lib/domain/insights";
@@ -14,7 +14,6 @@ describe("conditie", () => {
   it("maakt één lijn van het laatste jaar en vergelijkt pas als beide periodes er zijn", () => {
     const rows = [run("2026-12-20", { vo2max: 47 }), run("2026-10-01", { vo2max: 45 }), run("2026-11-30"), run("2025-10-01", { vo2max: 40 })];
     expect(fitnessLine(rows, today)).toEqual([{ date: "2026-10-01", value: 45 }, { date: "2026-12-20", value: 47 }]);
-    expect(fitnessChange(rows, today)).toEqual({ from: 45, now: 47, change: 2 }); expect(fitnessChange(rows.slice(0, 1), today)).toBeNull();
   });
   it("telt tijd boven de rustige zone, maar niet uit een paar minuten", () => {
     expect(zoneShare([run("2026-12-20", { hrZones: { seconds: [0, 600, 1200, 600, 0], easy: 134 } })])).toEqual({ above: 0.75, hard: 0.25, easy: 134, count: 1 });

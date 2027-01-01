@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "~/link";
 import { FitnessGoal, type Aim } from "./fitness-goal";
 import type { StrengthRows } from "@/lib/domain/arm-strength";
 import { enoughWord, setsPerWeek, type Attention, type CardioSource, type MuscleSource, type SetWeek } from "@/lib/domain/muscle-attention";

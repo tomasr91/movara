@@ -1,4 +1,3 @@
-"use client";
 import { ArrowDown, ArrowUp, CalendarDays, ChevronRight, CircleCheck, Dumbbell, Equal, HeartPulse, Medal, Repeat2, Route, Undo2, type LucideIcon } from "lucide-react";
 import type { Fact } from "@/lib/domain/fact";
 import type { CardioView, Effort, LiftRow, NextStep, StrengthView, Trend } from "@/lib/domain/report-view";

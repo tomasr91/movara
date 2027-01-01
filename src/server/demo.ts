@@ -1,5 +1,4 @@
 import { DINNER } from "@/lib/domain/food-plan";
-import "server-only";
 import { eq, isNull } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { addDays, dayInZone, isoWeekday, zonedToUtc } from "@/lib/domain/dates";

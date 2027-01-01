@@ -6,16 +6,16 @@ import AppLayout from "@/app/(app)/layout";
 import Loading from "@/app/(app)/loading";
 import NotFound from "@/app/(app)/not-found";
 import { LinkButton } from "@/components/ui";
-import { cookies } from "./shims/next-headers";
-import { NotFoundError, RedirectError } from "./shims/next-navigation";
+import { cookies } from "./cookies";
+import { NotFoundError, RedirectError } from "./navigation";
 import { getLoc, navigate, refresh, subscribe, type Loc } from "./router";
 import { hasData, useSync } from "./sync";
 
 type Args = { params: Promise<Record<string, string>>; searchParams: Promise<Record<string, string>> };
 type Page = { default: (a: Args) => ReactNode | Promise<ReactNode>; metadata?: { title?: string }; generateMetadata?: (a: Args) => Promise<{ title?: string }> };
 
-/** De pagina's van de app. Twee daarvan gaan over de server en hebben hier een eigen versie. */
-const files: Record<string, () => Promise<unknown>> = { ...import.meta.glob(["../src/app/*/**/page.tsx", "!../src/app/login/**"]), "/(app)/instellingen/gegevens/page.tsx": () => import("./pages/gegevens"), "/(app)/instellingen/integraties/page.tsx": () => import("./pages/integraties") };
+/** De pagina's van de app. */
+const files = import.meta.glob("../src/app/*/**/page.tsx");
 const routes = [...new Map(Object.entries(files).map(([f, load]) => {
   const parts = f.replace(/^.*\(app\)/, "").replace(/\/page\.tsx$/, "").split("/").filter(Boolean);
   return [parts.join("/"), { parts, load: load as () => Promise<Page> }] as const;

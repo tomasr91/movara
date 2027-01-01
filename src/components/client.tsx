@@ -1,7 +1,6 @@
-"use client";
 import { X } from "lucide-react";
-import { usePathname } from "next/navigation";
-import Link from "next/link";
+import { usePathname } from "~/navigation";
+import Link from "~/link";
 import { Dialog, Switch as RSwitch } from "radix-ui";
 import { useEffect, useId, useRef, useState, useTransition, type ComponentProps, type ReactNode } from "react";
 import { toast } from "sonner";

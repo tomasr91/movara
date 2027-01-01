@@ -1,4 +1,3 @@
-import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { muscleNames } from "@/lib/domain/aims";
 import { averagePerWeek, totals } from "@/lib/domain/activity-stats";
@@ -11,7 +10,7 @@ import { CATEGORIES, CATEGORY_LABEL, GOAL_LABEL, MUSCLE_IDS, MUSCLE_LABEL } from
 import type { Ctx } from "./context";
 import { anthropicKey, anthropicOptions, KEY_INVALID } from "./keys";
 
-export const MODEL = process.env.COACH_MODEL || "claude-opus-5-6";
+const MODEL = "claude-opus-5-6";
 export const aiAvailable = (ctx: Ctx) => !!anthropicKey() && ctx.settings.aiEnabled;
 
 const api = () => new Anthropic(anthropicOptions());
@@ -31,7 +30,7 @@ Werkwijze:
 - Schrijf platte tekst met korte alinea's. Gebruik geen kopjes, tabellen of emoji.`;
 
 /** Berekende samenvatting. Namen en notities van activiteiten gaan bewust niet mee. */
-export function summarizeForAi(d: CoachData) {
+function summarizeForAi(d: CoachData) {
   const since = (n: number) => addDays(d.today, -n), avg = (xs: number[]) => (xs.length ? round(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
   const recent = d.activities.filter((a) => a.date > since(28)), t = totals(recent), before = totals(d.activities.filter((a) => a.date > since(56) && a.date <= since(28)));
   const muscle = weeklyMuscleSets(d.lifts, d.today, 4), slope = weeklySlope(d.weights.filter((w) => w.date > since(35))), prot = d.protein.filter((p) => p.date > since(28) && p.date < d.today), rec = d.recovery.filter((r) => r.date > since(14)), nums = (xs: (number | null)[]) => xs.filter((x): x is number => x !== null);

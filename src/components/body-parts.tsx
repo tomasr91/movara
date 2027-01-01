@@ -1,4 +1,3 @@
-"use client";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import type { BodyPart, BodyRow, DayValue } from "@/lib/domain/body";

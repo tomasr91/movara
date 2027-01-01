@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import Link from "next/link";
+import Link from "~/link";
 import type { DayItem } from "@/lib/domain/activity-stats";
 import type { ActivityRow } from "@/lib/domain/types";
 import { dateRelative, duration, km } from "@/lib/format";

@@ -17,7 +17,6 @@ export function clock(s: number) {
   const t = Math.max(0, Math.round(s)), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), r = t % 60;
   return h ? `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}` : `${m}:${String(r).padStart(2, "0")}`;
 }
-export const hours = (s: number) => `${nf(1).format(s / 3600)} u`;
 
 export function paceText(value: number, unit: PaceUnit) {
   return unit === "km_h" ? `${dec(value)} km/u` : `${clock(value)} /${unit === "min_km" ? "km" : "100 m"}`;
@@ -26,7 +25,6 @@ export function paceText(value: number, unit: PaceUnit) {
 const at = (d: string) => new Date(`${d}T12:00:00Z`);
 const df = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("nl-NL", { timeZone: "UTC", ...o });
 export const dateLong = (d: string) => df({ weekday: "long", day: "numeric", month: "long" }).format(at(d));
-export const dateFull = (d: string) => df({ day: "numeric", month: "long", year: "numeric" }).format(at(d));
 /** Dag van de week met een korte maand, voor waar weinig ruimte is. */
 export const dateDay = (d: string) => df({ weekday: "long", day: "numeric", month: "short" }).format(at(d)).replace(".", "");
 export const dateShort = (d: string) => df({ day: "numeric", month: "short" }).format(at(d));

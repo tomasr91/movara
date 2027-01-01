@@ -1,32 +1,29 @@
-"use client";
-import { ArrowDown, ArrowUp, Check, CloudOff, Ellipsis, Flame, Minus, Pause, Play, Plus, Repeat2, SkipForward, StickyNote, Trash2 } from "lucide-react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { ArrowDown, ArrowUp, Check, CloudOff, Ellipsis, Flame, Plus, Repeat2, SkipForward, StickyNote, Trash2 } from "lucide-react";
+import Link from "~/link";
+import { useRouter } from "~/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { cn } from "@/lib/cn";
-import { clock, dateRelative, dec, inputNum, parseNum } from "@/lib/format";
+import { dateRelative, dec, inputNum, parseNum } from "@/lib/format";
 import { uuidv7 } from "@/lib/uuid";
-import { discardWorkout, finishWorkout, syncWorkout, type SessionPayload } from "@/server/actions/training";
+import { syncWorkout, type SessionPayload } from "@/server/actions/training";
 import type { LibraryExercise } from "@/server/queries";
-import type { ExerciseInfo } from "@/server/training";
-import { ConfirmButton, Field, Input, NumberInput, Sheet, Textarea } from "./client";
+import type { LastTime } from "@/server/training";
+import { Field, Input, Sheet, Textarea } from "./client";
 import { ExercisePicker } from "./exercise-picker";
 import { Button } from "./ui";
 
 type SetState = { id: string; w: string; r: string; rir: number | null; isWarmup: boolean; completed: boolean; notes: string };
 type Ex = { id: string; exerciseId: string; replacedExerciseId: string | null; skipped: boolean; notes: string; targetSets: number | null; repMin: number | null; repMax: number | null; targetRir: number | null; targetWeightKg: number | null; restSeconds: number | null; sets: SetState[] };
-type State = { id: string; revision: number; notes: string; pausedAt: string | null; pausedSeconds: number; exercises: Ex[] };
-type Props = { initial: State; name: string; startedAt: string; completed: boolean; activityId: string | null; library: LibraryExercise[]; info: Record<string, ExerciseInfo>; today: string; defaultRest: number };
+type State = { id: string; revision: number; notes: string; exercises: Ex[] };
+type Props = { initial: State; name: string; activityId: string | null; library: LibraryExercise[]; last: Record<string, LastTime>; today: string };
 
 const store = { get: (k: string) => { try { return JSON.parse(localStorage.getItem(k) ?? "null"); } catch { return null; } }, set: (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* opslag vol of uit */ } }, del: (k: string) => { try { localStorage.removeItem(k); } catch { /* idem */ } } };
 const payload = (s: State, client: string): SessionPayload => ({
-  id: s.id, client, revision: s.revision, notes: s.notes, paused: !!s.pausedAt, pausedSeconds: Math.round(s.pausedSeconds),
+  id: s.id, client, revision: s.revision, notes: s.notes,
   exercises: s.exercises.map((e) => ({ ...e, sets: e.sets.map(({ w, r, ...x }) => ({ ...x, weightKg: Math.min(1000, Math.max(0, parseNum(w) ?? 0)), reps: Math.min(500, Math.max(0, Math.round(parseNum(r) ?? 0))) })) })),
 });
-const elapsedAt = (s: State, startedAt: string, now: number) => Math.max(0, ((s.pausedAt ? Date.parse(s.pausedAt) : now) - Date.parse(startedAt)) / 1000 - s.pausedSeconds);
-
-/** Slaat wijzigingen op in de browser en daarna op de server. Werkt door zonder verbinding. */
+/** Slaat wijzigingen meteen apart op en zet ze daarna in de database, zodat er bij sluiten niets verdwijnt. */
 function useSession(initial: State) {
   const [s, setS] = useState(initial), [status, setStatus] = useState<"saved" | "saving" | "offline" | "conflict">("saved");
   const ref = useRef(initial), client = useRef(""), dirty = useRef(false), busy = useRef<Promise<boolean> | null>(null), timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined), key = `movara-sessie-${initial.id}`;
@@ -66,29 +63,13 @@ function useSession(initial: State) {
     // Alleen bij openen: daarna is de lokale stand leidend.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  return { s, update, flush, status, clear: () => { dirty.current = false; clearTimeout(timer.current); store.del(key); } };
-}
-
-function useTick(on: boolean) {
-  const [now, set] = useState(0);
-  useEffect(() => { const t = () => set(Date.now()), f = setTimeout(t, 0); if (!on) return () => clearTimeout(f); const i = setInterval(t, 1000); return () => { clearTimeout(f); clearInterval(i); }; }, [on]);
-  return now;
+  return { s, update, flush, status };
 }
 
 export function SessionView(p: Props) {
-  const router = useRouter(), { s, update, flush, status, clear } = useSession(p.initial), by = useMemo(() => new Map(p.library.map((e) => [e.id, e])), [p.library]);
-  const [picker, setPicker] = useState<{ replace: string | null } | null>(null), [menu, setMenu] = useState<string | null>(null), [finish, setFinish] = useState(false), [rest, setRest] = useState<{ end: number; total: number } | null>(null), [busy, setBusy] = useState(false);
-  const now = useTick(!p.completed && !s.pausedAt), secs = now ? elapsedAt(s, p.startedAt, now) : null, live = s.exercises.filter((e) => !e.skipped), all = live.flatMap((e) => e.sets), done = all.filter((x) => x.completed), work = done.filter((x) => !x.isWarmup);
-  const vol = work.reduce((n, x) => n + (parseNum(x.w) ?? 0) * (parseNum(x.r) ?? 0), 0);
-
-  // Scherm aan houden tijdens de training, als de browser dat kan.
-  useEffect(() => {
-    if (p.completed) return;
-    let lock: { release: () => Promise<void> } | null = null;
-    const get = () => { if (document.visibilityState === "visible") navigator.wakeLock?.request("screen").then((l) => { lock = l; }, () => {}); };
-    get(); document.addEventListener("visibilitychange", get);
-    return () => { document.removeEventListener("visibilitychange", get); void lock?.release().catch(() => {}); };
-  }, [p.completed]);
+  const router = useRouter(), { s, update, flush, status } = useSession(p.initial), by = useMemo(() => new Map(p.library.map((e) => [e.id, e])), [p.library]);
+  const [picker, setPicker] = useState<{ replace: string | null } | null>(null), [menu, setMenu] = useState<string | null>(null), [busy, setBusy] = useState(false);
+  const live = s.exercises.filter((e) => !e.skipped).flatMap((e) => e.sets).filter((x) => !x.isWarmup);
 
   const ex = (id: string, fn: (e: Ex) => Ex) => update((x) => ({ ...x, exercises: x.exercises.map((e) => (e.id === id ? fn(e) : e)) }));
   const set = (eid: string, sid: string, v: Partial<SetState>) => ex(eid, (e) => ({ ...e, sets: e.sets.map((x) => (x.id === sid ? { ...x, ...v } : x)) }));
@@ -97,31 +78,18 @@ export function SessionView(p: Props) {
       const r = parseNum(x.r), w = parseNum(x.w || "0");
       if (r === null || r < 1 || !Number.isInteger(r)) return void toast.error("Vul het aantal herhalingen in.");
       if (w === null || w < 0 || (w === 0 && !by.get(e.exerciseId)?.bodyweight)) return void toast.error("Vul het gewicht in.");
-      const t = e.restSeconds ?? p.defaultRest;
-      if (!p.completed && t > 0 && !x.isWarmup) setRest({ end: Date.now() + t * 1000, total: t });
     }
     set(e.id, x.id, { completed: !x.completed });
   };
   const blank = (e: Ex | null, warm = false): SetState => { const l = e?.sets.filter((x) => !x.isWarmup).at(-1); return { id: uuidv7(), w: warm && l ? inputNum(Math.round(((parseNum(l.w) ?? 0) * 0.5) / 2.5) * 2.5) : (l?.w ?? ""), r: l?.r ?? "", rir: null, isWarmup: warm, completed: false, notes: "" }; };
-  const prefill = (eid: string, n: number, repMin: number | null): SetState[] => { const last = p.info[eid]?.last?.sets ?? []; return Array.from({ length: n }, (_, i) => { const l = last[Math.min(i, last.length - 1)]; return { id: uuidv7(), w: l ? inputNum(l.w) : by.get(eid)?.bodyweight ? "0" : "", r: l ? String(l.r) : String(repMin ?? 8), rir: null, isWarmup: false, completed: false, notes: "" }; }); };
+  const prefill = (eid: string, n: number, repMin: number | null): SetState[] => { const last = p.last[eid]?.sets ?? []; return Array.from({ length: n }, (_, i) => { const l = last[Math.min(i, last.length - 1)]; return { id: uuidv7(), w: l ? inputNum(l.w) : by.get(eid)?.bodyweight ? "0" : "", r: l ? String(l.r) : String(repMin ?? 8), rir: null, isWarmup: false, completed: false, notes: "" }; }); };
   const pick = (l: LibraryExercise) => {
     const target = picker?.replace;
     if (target) ex(target, (e) => ({ ...e, exerciseId: l.id, replacedExerciseId: e.replacedExerciseId === l.id ? null : (e.replacedExerciseId ?? e.exerciseId), targetWeightKg: null, skipped: false, sets: prefill(l.id, Math.max(1, e.sets.filter((x) => !x.isWarmup).length), e.repMin) }));
     else update((x) => ({ ...x, exercises: [...x.exercises, { id: uuidv7(), exerciseId: l.id, replacedExerciseId: null, skipped: false, notes: "", targetSets: 3, repMin: l.compound ? 6 : 10, repMax: l.compound ? 10 : 15, targetRir: null, targetWeightKg: null, restSeconds: null, sets: prefill(l.id, 3, l.compound ? 6 : 10) }] }));
     setPicker(null); setMenu(null);
   };
-  const pause = () => update((x) => (x.pausedAt ? { ...x, pausedSeconds: x.pausedSeconds + (Date.now() - Date.parse(x.pausedAt)) / 1000, pausedAt: null } : { ...x, pausedAt: new Date().toISOString() }));
   const leave = async () => { setBusy(true); if (await flush()) router.push(p.activityId ? `/activiteiten/${p.activityId}` : "/activiteiten"); else { toast.error("Nog niet opgeslagen. Controleer je verbinding."); setBusy(false); } };
-  const complete = async (durationS: number) => {
-    setBusy(true);
-    if (!(await flush())) { toast.error("Nog niet opgeslagen. Je sets staan veilig op dit apparaat, probeer het zo weer."); setBusy(false); return; }
-    try {
-      const r = await finishWorkout({ id: s.id, durationS });
-      if (!r.ok) { toast.error(r.error); setBusy(false); return; }
-      clear(); toast.success("Training opgeslagen"); router.push(`/activiteiten/${r.data.activityId}`);
-    } catch { toast.error("Geen verbinding. Probeer het zo weer."); setBusy(false); }
-  };
-  const drop = async () => { setBusy(true); clear(); const r = await discardWorkout({ id: s.id }).catch(() => null); if (r?.ok) { router.push("/activiteiten"); router.refresh(); } else { setBusy(false); toast.error("Verwijderen is niet gelukt."); } };
   const m = s.exercises.find((e) => e.id === menu), mi = s.exercises.findIndex((e) => e.id === menu);
   const move = (d: -1 | 1) => update((x) => { const n = [...x.exercises]; [n[mi], n[mi + d]] = [n[mi + d], n[mi]]; return { ...x, exercises: n }; });
   const row = "flex min-h-12 w-full items-center gap-3 rounded-[10px] px-2 text-left font-medium hover:bg-raised disabled:opacity-40 [&_svg]:size-5";
@@ -131,15 +99,14 @@ export function SessionView(p: Props) {
       <header className="sticky top-0 z-20 -mx-4 mb-4 border-b bg-bg px-4 py-3 sm:-mx-6 sm:px-6">
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1"><h1 className="display truncate text-xl leading-tight">{p.name}</h1>
-            <p className="flex items-center gap-2 text-sm text-fg-2">{!p.completed && <span className="figure tabular-nums text-fg" suppressHydrationWarning>{secs === null ? "0:00" : clock(secs)}</span>}<span>{work.length} van {all.filter((x) => !x.isWarmup).length} sets</span>{status === "offline" && <span className="inline-flex items-center gap-1 text-warn" role="status"><CloudOff className="size-4" />Bewaard op dit apparaat</span>}</p></div>
-          {p.completed ? <Button variant="primary" disabled={busy} onClick={leave}>Klaar</Button> : <><Button size="icon" aria-label={s.pausedAt ? "Hervatten" : "Pauzeren"} onClick={pause}>{s.pausedAt ? <Play /> : <Pause />}</Button><Button variant="primary" onClick={() => setFinish(true)}>Afronden</Button></>}
+            <p className="flex items-center gap-2 text-sm text-fg-2"><span>{live.filter((x) => x.completed).length} van {live.length} sets</span>{status === "offline" && <span className="inline-flex items-center gap-1 text-warn" role="status"><CloudOff className="size-4" />Bewaard op dit apparaat</span>}</p></div>
+          <Button variant="primary" disabled={busy} onClick={leave}>Klaar</Button>
         </div>
       </header>
       {status === "conflict" && <div role="alert" className="mb-4 rounded-2xl border border-line-strong bg-card p-4"><p className="font-medium">Deze training is ergens anders bijgewerkt</p><p className="mb-3 text-fg-2">Laad de laatste stand om verder te gaan.</p><Button onClick={() => location.reload()}>Opnieuw laden</Button></div>}
-      {s.pausedAt && !p.completed && <div className="mb-4 flex items-center justify-between rounded-2xl border bg-card p-4"><span className="font-medium">Gepauzeerd</span><Button size="sm" onClick={pause}><Play />Hervatten</Button></div>}
 
       <div className="space-y-4">
-        {s.exercises.map((e) => { const l = by.get(e.exerciseId), nm = l?.name ?? "Oefening", i = p.info[e.exerciseId], sug = i?.suggestion, warm = e.sets.filter((x) => x.isWarmup).length; return (
+        {s.exercises.map((e) => { const l = by.get(e.exerciseId), nm = l?.name ?? "Oefening", last = p.last[e.exerciseId], warm = e.sets.filter((x) => x.isWarmup).length; return (
           <section key={e.id} aria-label={nm} className={cn("rounded-2xl border bg-card p-4", e.skipped && "opacity-60")}>
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1"><h2 className="font-semibold leading-snug">{nm}</h2>
@@ -147,8 +114,7 @@ export function SessionView(p: Props) {
               {e.skipped ? <Button size="sm" onClick={() => ex(e.id, (x) => ({ ...x, skipped: false }))}>Toch doen</Button> : <Button variant="ghost" size="icon" aria-label={`Opties voor ${nm}`} className="-mr-2 -mt-2" onClick={() => setMenu(e.id)}><Ellipsis /></Button>}
             </div>
             {!e.skipped && <>
-              {i?.last && <p className="mt-2 text-sm text-fg-2">Vorige keer, {dateRelative(i.last.date, p.today).toLowerCase()}: <span className="figure text-fg">{i.last.sets.map((x) => (x.w ? `${dec(x.w, 2)}×${x.r}` : x.r)).join("  ")}</span></p>}
-              {sug && !p.completed && <div className="mt-2 flex items-center gap-3 rounded-[10px] bg-raised px-3 py-2"><div className="min-w-0 flex-1"><p className="text-sm font-medium">{sug.title}</p><p className="text-2xs text-fg-2">{sug.reason}</p></div>{sug.kind !== "review" && sug.reps !== null && <Button size="sm" className="shrink-0" onClick={() => ex(e.id, (x) => ({ ...x, sets: x.sets.map((y) => (y.completed || y.isWarmup ? y : { ...y, ...(sug.weightKg !== null ? { w: inputNum(sug.weightKg) } : {}), r: String(sug.reps) })) }))}>Neem over</Button>}</div>}
+              {last && <p className="mt-2 text-sm text-fg-2">Vorige keer, {dateRelative(last.date, p.today).toLowerCase()}: <span className="figure text-fg">{last.sets.map((x) => (x.w ? `${dec(x.w, 2)}×${x.r}` : x.r)).join("  ")}</span></p>}
               <div className="mt-3">
                 <div aria-hidden className="mb-1 grid grid-cols-[1.75rem_1fr_1fr_3.75rem_2.75rem] gap-2 text-center text-2xs text-fg-3"><span>Set</span><span>{l?.bodyweight ? "Extra kg" : "Kg"}</span><span>Herh.</span><span>RIR</span><span /></div>
                 <ol className="space-y-1.5">{e.sets.map((x, n) => { const label = x.isWarmup ? "Warming-up" : `Set ${n + 1 - warm}`; return (
@@ -167,11 +133,9 @@ export function SessionView(p: Props) {
         {!s.exercises.length && <p className="rounded-2xl border border-dashed border-line-strong px-5 py-10 text-center text-fg-2">Kies je eerste oefening om te beginnen.</p>}
         <Button className="w-full" onClick={() => setPicker({ replace: null })}><Plus />Oefening toevoegen</Button>
         <Field label="Notitie bij deze training">{(id) => <Textarea id={id} maxLength={2000} value={s.notes} onChange={(e) => update((x) => ({ ...x, notes: e.target.value }))} />}</Field>
-        {!p.completed && <ConfirmButton variant="danger" className="w-full" disabled={busy} title="Training weggooien?" text="Alle sets van deze training verdwijnen. Dit kan niet ongedaan worden gemaakt." confirm="Weggooien" onConfirm={drop}>Training weggooien</ConfirmButton>}
-        {p.completed && <p className="text-center text-sm text-fg-2">Wijzigingen worden meteen opgeslagen en je records worden opnieuw berekend. <Link className="underline underline-offset-4" href={`/activiteiten/${p.activityId}/bewerken`}>Datum of duur wijzigen</Link></p>}
+        <p className="text-center text-sm text-fg-2">Wijzigingen worden meteen opgeslagen en je records worden opnieuw berekend. <Link className="underline underline-offset-4" href={`/activiteiten/${p.activityId}/bewerken`}>Datum of duur wijzigen</Link></p>
       </div>
 
-      {rest && <RestBar rest={rest} onChange={setRest} />}
       <ExercisePicker library={p.library} open={!!picker} onOpenChange={(o) => !o && setPicker(null)} title={picker?.replace ? "Oefening vervangen" : "Oefening toevoegen"} first={picker?.replace ? by.get(s.exercises.find((e) => e.id === picker.replace)?.exerciseId ?? "")?.alternatives : undefined} used={s.exercises.map((e) => e.exerciseId)} onPick={pick} />
 
       <Sheet open={!!m} onOpenChange={(o) => !o && setMenu(null)} title={by.get(m?.exerciseId ?? "")?.name ?? ""}>
@@ -186,7 +150,6 @@ export function SessionView(p: Props) {
         </div><Field label="Notitie" className="mt-3">{(id) => <Textarea id={id} maxLength={500} value={m.notes} onChange={(e) => ex(m.id, (x) => ({ ...x, notes: e.target.value }))} />}</Field></>}
       </Sheet>
       <SetMenu menu={menu} s={s} close={() => setMenu(null)} set={set} remove={(eid, sid) => { ex(eid, (e) => ({ ...e, sets: e.sets.filter((x) => x.id !== sid) })); setMenu(null); }} />
-      <FinishSheet open={finish} onOpenChange={setFinish} busy={busy} minutes={Math.max(1, Math.round((secs ?? 0) / 60))} sets={work.length} open_={all.length - done.length} volume={vol} onFinish={complete} />
     </div>
   );
 }
@@ -199,34 +162,5 @@ function SetMenu({ menu, s, close, set, remove }: { menu: string | null; s: Stat
         <Button className="w-full" onClick={() => { set(eid, sid, { isWarmup: !x.isWarmup }); close(); }}><Flame />{x.isWarmup ? "Telt als werkset" : "Is een warming-up"}</Button>
         <Button variant="danger" className="w-full" onClick={() => remove(eid, sid)}><Trash2 />Set verwijderen</Button></div>}
     </Sheet>
-  );
-}
-
-function FinishSheet({ open, onOpenChange, minutes, sets, open_, volume, onFinish, busy }: { open: boolean; onOpenChange: (o: boolean) => void; minutes: number; sets: number; open_: number; volume: number; onFinish: (s: number) => void; busy: boolean }) {
-  const [own, setOwn] = useState<string | null>(null), n = own === null ? minutes : parseNum(own);
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange} title="Training afronden" description={open_ ? `${open_} ${open_ === 1 ? "set is" : "sets zijn"} niet afgevinkt en ${open_ === 1 ? "telt" : "tellen"} niet mee.` : undefined}>
-      <dl className="mb-4 grid grid-cols-2 gap-4"><div><dt className="text-sm text-fg-2">Werksets</dt><dd className="figure text-2xl">{sets}</dd></div><div><dt className="text-sm text-fg-2">Volume</dt><dd className="figure text-2xl">{dec(volume, 0)} kg</dd></div></dl>
-      <Field label="Duur" hint="Vergeten te stoppen? Pas de duur hier aan.">{(id) => <NumberInput id={id} unit="min" value={own ?? String(minutes)} onChange={(e) => setOwn(e.target.value)} />}</Field>
-      <Button variant="primary" size="lg" className="mt-4 w-full" disabled={busy || !sets || !n || n < 1 || n > 2880} onClick={() => onFinish(Math.round(n! * 60))}>{busy ? "Opslaan" : sets ? "Opslaan en afronden" : "Vink eerst een set af"}</Button>
-    </Sheet>
-  );
-}
-
-function RestBar({ rest, onChange }: { rest: { end: number; total: number }; onChange: (r: { end: number; total: number } | null) => void }) {
-  const now = useTick(true), left = now ? Math.ceil((rest.end - now) / 1000) : rest.total, rang = useRef(false);
-  useEffect(() => { rang.current = false; }, [rest.end]);
-  useEffect(() => {
-    if (!now || left > 0 || rang.current) return;
-    rang.current = true; navigator.vibrate?.([200, 100, 200]);
-    try { const a = new AudioContext(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.15, a.currentTime); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.5); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + 0.5); o.onended = () => void a.close(); } catch { /* geen geluid */ }
-    const t = setTimeout(() => onChange(null), 4000); return () => clearTimeout(t);
-  }, [now, left, onChange]);
-  const shift = (d: number) => onChange({ end: Math.max(Date.now(), rest.end + d * 1000), total: Math.max(15, rest.total + d) });
-  return (
-    <div role="timer" aria-label="Rusttijd" className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t bg-card lg:left-60">
-      <div className="h-1 bg-track"><div className="h-full origin-left bg-accent transition-transform duration-1000 ease-linear" style={{ transform: `scaleX(${Math.max(0, Math.min(1, left / rest.total))})` }} /></div>
-      <div className="mx-auto flex max-w-2xl items-center gap-2 px-4 py-2.5"><span className="figure flex-1 text-2xl">{left > 0 ? clock(left) : "Volgende set"}</span><Button size="icon" aria-label="15 seconden korter" onClick={() => shift(-15)}><Minus /></Button><Button size="icon" aria-label="15 seconden langer" onClick={() => shift(15)}><Plus /></Button><Button onClick={() => onChange(null)}>Overslaan</Button></div>
-    </div>
   );
 }

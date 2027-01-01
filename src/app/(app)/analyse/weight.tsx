@@ -7,7 +7,7 @@ import { dateRelative, dec } from "@/lib/format";
 import type { Ctx } from "@/server/context";
 import { weightPoints } from "@/server/queries";
 
-/** Gewicht over het laatste jaar, achter Analyse. Geen component maar een functie: de versie zonder server kent geen async deelcomponenten. */
+/** Gewicht over het laatste jaar, achter Analyse. Geen component maar een functie: web/app.tsx kent geen async deelcomponenten. */
 export async function weightSection(ctx: Ctx) {
   const { today } = ctx, w = await weightPoints(ctx.profileId), parts = bodyRows(w, today), split = bodySplit(w), avg = movingAverage(w);
   const kg = w.map((p, i) => ({ date: p.date, value: avg[i].value, raw: p.value })).filter((p) => p.date >= addDays(today, -365));

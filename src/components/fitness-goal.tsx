@@ -1,4 +1,3 @@
-"use client";
 import { useState } from "react";
 import { dateShort, dec, inputNum, parseNum } from "@/lib/format";
 import { saveFitnessGoal } from "@/server/actions/settings";

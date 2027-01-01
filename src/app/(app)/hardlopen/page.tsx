@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import Link from "next/link";
+import Link from "~/link";
 import { TipLine } from "@/components/plan";
 import { RunToday } from "@/components/run-plan";
 import { PageHeader, Section } from "@/components/ui";

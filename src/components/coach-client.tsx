@@ -1,6 +1,5 @@
-"use client";
 import { ArrowUp, Square, Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "~/navigation";
 import { useEffect, useRef, useState } from "react";
 import { clearChat } from "@/server/actions/coach";
 import { callApi } from "./api";

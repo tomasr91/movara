@@ -1,17 +1,15 @@
-"use server";
 import { and, count, eq, inArray, isNull, like } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema as s, type Tx } from "@/db";
-import { dayInZone, isDay, zonedToUtc } from "@/lib/domain/dates";
+import { isDay, zonedToUtc } from "@/lib/domain/dates";
 import { stableId, uuidv7 } from "@/lib/uuid";
 import { action, UserError } from "../action";
-import { findDuplicate, preferOver } from "../activities";
 import { sourceId } from "../context";
 import { ownOrShared } from "../queries";
 import { rebuildRecords } from "../records";
 
 const SessionInput = z.object({
-  id: z.uuid(), client: z.string().max(64), revision: z.number().int().min(0), notes: z.string().max(2000), paused: z.boolean(), pausedSeconds: z.number().int().min(0).max(172_800),
+  id: z.uuid(), client: z.string().max(64), revision: z.number().int().min(0), notes: z.string().max(2000),
   exercises: z.array(z.object({
     id: z.uuid(), exerciseId: z.uuid(), replacedExerciseId: z.uuid().nullable(), skipped: z.boolean(), notes: z.string().max(500),
     targetSets: z.number().int().nullable(), repMin: z.number().int().nullable(), repMax: z.number().int().nullable(), targetRir: z.number().int().nullable(), targetWeightKg: z.number().nullable(), restSeconds: z.number().int().nullable(),
@@ -42,35 +40,10 @@ export const syncWorkout = action(SessionInput, async (i, ctx) => db.transaction
     if (sets.length) await tx.insert(s.workoutSets).values(sets);
   }
   const revision = w.revision + 1;
-  await tx.update(s.workouts).set({ revision, syncClient: i.client, notes: i.notes || null, pausedSeconds: i.pausedSeconds, pausedAt: i.paused ? (w.pausedAt ?? new Date()) : null }).where(eq(s.workouts.id, w.id));
-  if (w.status === "completed") await rebuildRecords(tx, ctx.profileId);
+  await tx.update(s.workouts).set({ revision, syncClient: i.client, notes: i.notes || null }).where(eq(s.workouts.id, w.id));
+  await rebuildRecords(tx, ctx.profileId);
   return { status: "ok" as const, revision };
 }), { revalidate: false });
-
-/** Rondt af: maakt de bijbehorende activiteit en werkt de records bij. */
-export const finishWorkout = action(z.object({ id: z.uuid(), durationS: z.number().int().min(60).max(172_800) }), async (i, ctx) => db.transaction(async (tx) => {
-  const [w] = await tx.select().from(s.workouts).where(and(eq(s.workouts.id, i.id), eq(s.workouts.profileId, ctx.profileId))).for("update");
-  if (!w) throw new UserError("Deze training bestaat niet meer.");
-  if (w.status === "completed") return { activityId: w.activityId! };
-  const we = await tx.select({ id: s.workoutExercises.id }).from(s.workoutExercises).where(eq(s.workoutExercises.workoutId, w.id));
-  const done = we.length ? await tx.select({ id: s.workoutSets.id }).from(s.workoutSets).where(and(inArray(s.workoutSets.workoutExerciseId, we.map((e) => e.id)), eq(s.workoutSets.completed, true))) : [];
-  if (!done.length) throw new UserError("Vink eerst minstens één set af.");
-  const [type] = await tx.select().from(s.activityTypes).where(and(eq(s.activityTypes.slug, "krachttraining"), isNull(s.activityTypes.profileId)));
-  const [a] = await tx.insert(s.activities).values({
-    profileId: ctx.profileId, typeId: type.id, sourceId: await sourceId(tx, ctx.profileId, "workout"), externalId: w.id, title: w.name, startedAt: w.startedAt, timezone: ctx.tz, localDate: dayInZone(w.startedAt, ctx.tz), durationS: i.durationS, notes: w.notes,
-  }).returning({ id: s.activities.id });
-  await tx.insert(s.activityMetrics).values({ activityId: a.id });
-  // Stond dezelfde training al in de lijst via een horloge, dan wint deze met sets.
-  const twin = await findDuplicate(tx, ctx.profileId, { id: a.id, category: "strength", startedAt: w.startedAt, durationS: i.durationS, distanceM: null });
-  if (twin) await preferOver(tx, a.id, twin);
-  await tx.update(s.workouts).set({ status: "completed", finishedAt: new Date(), pausedAt: null, activityId: a.id }).where(eq(s.workouts.id, w.id));
-  await rebuildRecords(tx, ctx.profileId);
-  return { activityId: a.id };
-}));
-
-export const discardWorkout = action(z.object({ id: z.uuid() }), async (i, ctx) => {
-  await db.delete(s.workouts).where(and(eq(s.workouts.id, i.id), eq(s.workouts.profileId, ctx.profileId), eq(s.workouts.status, "active")));
-});
 
 /**
  * Voegt één set toe voor een oefening buiten EGYM. Alle losse sets van een dag vormen samen één kleine training, los van die

@@ -1,7 +1,7 @@
 import { XMLParser } from "fast-xml-parser";
 
-export type TrackPoint = { lat: number | null; lon: number | null; ele: number | null; time: number | null; hr: number | null; dist: number | null };
-export type Track = {
+type TrackPoint = { lat: number | null; lon: number | null; ele: number | null; time: number | null; hr: number | null; dist: number | null };
+type Track = {
   name: string | null; sport: string | null; startedAt: Date; durationS: number; distanceM: number; elevationM: number | null;
   avgHr: number | null; maxHr: number | null; calories: number | null; splits: { km: number; seconds: number; hr?: number }[]; route: [number, number][];
 };
@@ -12,7 +12,7 @@ const num = (x: unknown) => { const n = Number(typeof x === "object" && x ? (x a
 const time = (x: unknown) => { const n = Date.parse(String(x ?? "")); return Number.isNaN(n) ? null : n; };
 type Node = Record<string, unknown>;
 
-export function haversine(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
+function haversine(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
   const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
   return 2 * 6_371_000 * Math.asin(Math.sqrt(h));

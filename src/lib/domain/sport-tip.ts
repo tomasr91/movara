@@ -33,7 +33,7 @@ export const fit = (n: number, t: Top) => { const s = t.step > 0 && Number.isInt
 export const heavier = (t: Top) => { const s = fit(t.weight * 1.05, t); return s > t.weight ? s : t.weight + (t.step > 0 && Number.isInteger(t.weight / t.step) ? t.step : 1); };
 
 /** Wat je doet als je kracht op een apparaat stilstaat. */
-export type Push = { move: "heavier" | "lighter"; weight: number; reps: number; /** Bij je onderrug: na een lichtere periode weer in kleine stappen omhoog. */ build: boolean };
+type Push = { move: "heavier" | "lighter"; weight: number; reps: number; /** Bij je onderrug: na een lichtere periode weer in kleine stappen omhoog. */ build: boolean };
 /** Minder herhalingen met meer gewicht. Je onderrug gaat eerst lichter en bouwt daarna rustig op. Null als je eerst nog alle herhalingen moet halen, of net opnieuw hebt opgebouwd. */
 function push(h: Top[], maxReps: number): Push | null {
   const t = h.at(-1)!;

@@ -40,7 +40,7 @@ const ICONS: Record<string, LucideIcon | typeof Runner> = {
 /** Wat je deed, gelijk in kalender en grafiek. Gym/cardio is een tweede tint van dezelfde kleur. */
 export const PLACE_COLOR: Record<Place, string> = { gym: "var(--c-strength)", gymCardio: "color-mix(in oklab, var(--c-strength) 58%, var(--fg))", cardio: "var(--c-run)" };
 export const PLACE_LABEL: Record<Place, string> = { gym: "Gym", gymCardio: "Gym/cardio", cardio: "Cardio" };
-export const catVar = (c: Category) => `var(--c-${c})`;
+const catVar = (c: Category) => `var(--c-${c})`;
 
 export function SportIcon({ icon, category, className }: { icon: string; category: Category; className?: string }) {
   const I = ICONS[icon] ?? Activity;
@@ -50,4 +50,3 @@ export function SportIcon({ icon, category, className }: { icon: string; categor
     </span>
   );
 }
-export const Dot = ({ category, className }: { category: Category; className?: string }) => <span aria-hidden className={cn("inline-block size-2.5 shrink-0 rounded-[3px]", className)} style={{ background: catVar(category) }} />;

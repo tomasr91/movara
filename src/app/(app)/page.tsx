@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Dumbbell, Settings, Utensils } from "lucide-react";
-import Link from "next/link";
+import Link from "~/link";
 import { DemoButton } from "@/components/demo-button";
 import { FoodDay } from "@/components/food-day";
 import { Mark, Runner } from "@/components/icons";

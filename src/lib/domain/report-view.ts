@@ -20,7 +20,7 @@ export type Effort = { key: "easy" | "firm" | "hard"; label: string; seconds: nu
 export type CardioView = { id: string; verdict: string; category: ActivityRow["category"]; icon: string; seconds: number; effort: Effort[]; stats: { label: string; value: string; delta?: string; better?: boolean }[]; splits: { km: number; pace: number }[]; gpsOff: boolean; /** Alleen bij een loop. */ analysis: RunAnalysis | null };
 /** Eén blokje voor de volgende keer. De uitleg staat achter een tik. */
 export type NextStep = { key: string; title: string; value: string | null; was: string | null; move: Move | "cardio"; slug: string | null; why: string; step: string | null };
-export type ReportView = { report: Report; strength: StrengthView | null; cardio: CardioView[]; next: NextStep[]; /** Je volgende loop, als je die dag liep. */ nextRun: RunPlan | null; /** Alleen als er echt iets bijzonders was, dus meestal null. */ fact: Fact | null; /** Je was net nog bezig, dus er kan nog iets bij komen. */ busy: boolean };
+type ReportView = { report: Report; strength: StrengthView | null; cardio: CardioView[]; next: NextStep[]; /** Je volgende loop, als je die dag liep. */ nextRun: RunPlan | null; /** Alleen als er echt iets bijzonders was, dus meestal null. */ fact: Fact | null; /** Je was net nog bezig, dus er kan nog iets bij komen. */ busy: boolean };
 
 /** Kleiner verschil dan dit is gelijk. */
 const SAME = 0.02;

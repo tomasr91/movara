@@ -2,11 +2,11 @@ import { expect, test, type Page } from "@playwright/test";
 
 export const iso = (daysAgo = 0) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Amsterdam" }).format(Date.now() - daysAgo * 86_400_000);
 
-/** Wat een gebruiker doet, gelijk voor de versie met en zonder server. De tests bouwen op elkaar voort. */
-export function flows(o: { page: () => Page; prefix: string; inDemo?: () => Promise<void> }) {
+/** Wat een gebruiker doet. De tests bouwen op elkaar voort. */
+export function flows(o: { page: () => Page }) {
   let page: Page;
   test.beforeEach(() => { page = o.page(); });
-  const go = (p: string) => page.goto(o.prefix + p), sheet = () => page.getByRole("dialog");
+  const go = (p: string) => page.goto(`/#${p}`), sheet = () => page.getByRole("dialog");
   const advanced = () => page.getByText("Geavanceerd", { exact: true }).click();
   const eaten = async () => { const d = page.getByTestId("gegeten"); if ((await d.getAttribute("open")) === null) await d.locator("summary").click(); };
 
@@ -214,7 +214,6 @@ export function flows(o: { page: () => Page; prefix: string; inDemo?: () => Prom
       await go("/voeding"); await expect(page.getByTestId("patroon").first()).toContainText("Streepje is je doel");
       await go("/sportschool"); await expect(page.getByTestId("apparaat").first()).toBeVisible();
       await page.getByTestId("apparaat").first().click(); await expect(sheet().locator("animate").first()).toBeAttached(); await page.keyboard.press("Escape"); await expect(sheet()).toHaveCount(0);
-      await o.inDemo?.();
       await go("/instellingen/gegevens"); await advanced(); await page.getByRole("main").getByRole("button", { name: "Naar mijn gegevens" }).click(); await expect(page.getByText("Demo-gegevens.")).toHaveCount(0);
       await go(`/activiteiten?dag=${iso(1)}`); await expect(page.getByTestId("rij")).toHaveCount(1);
     });

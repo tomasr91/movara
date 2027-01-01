@@ -5,10 +5,8 @@ Stand van december 2026. Bronnen staan onderaan.
 | Bron | Route | Status in Movara |
 | --- | --- | --- |
 | Garmin | Personal API, alleen lezen | Werkt. Activiteiten nagekeken met een echt account op 28 december 2026 |
-| COMMIT (EGYM) | eigen login, geen officiële koppeling | Alleen in de versie zonder server. Getest met nagebootste antwoorden, nog niet met een echt account |
+| COMMIT (EGYM) | eigen login, geen officiële koppeling | Werkt, met een echt account |
 | GPX en TCX | bestand kiezen | Werkt |
-| Apple Health | app of Opdracht op de iPhone stuurt naar `/api/import` | Ontvangst werkt; de verzendende app stel je zelf in |
-| Health Connect | app op Android stuurt naar `/api/import` | Zelfde |
 | Weegschaal Robi S11 (Fitdays) | hulpapp op de telefoon, via Health Connect | Gebouwd. Zie hieronder |
 | Strava | niet gebouwd | Garmin en bestanden dekken dit zonder een extra tussenpartij |
 
@@ -78,8 +76,7 @@ Na een nieuwe training stuurt de privé-repo een kort verslag als pushmelding, o
 Sinds oktober 2026 kan iedereen een persoonlijke sleutel maken voor het eigen account.
 
 1. Maak een sleutel op https://connect.garmin.com/app/settings/personalApiToken
-2. Zet hem in `GARMIN_PERSONAL_API_KEY`.
-3. Kies Instellingen, Koppelingen, Synchroniseren. Daarna haalt `/api/cron` elke nacht de laatste week op.
+2. Zet hem in de privé-repo als geheim `GARMIN_PERSONAL_API_KEY` (Settings, Secrets and variables, Actions). `data-repo/garmin.mjs` haalt daarna op, tegelijk met COMMIT.
 
 De sleutel verloopt, uiterlijk na een jaar. Movara haalt activiteiten, rusthartslag en hartslagzones op, en van elke activiteit één keer het bestand van het horloge. Daaruit komt ook de tijd per hartslag (`beats`). Stelt de eigenaar bij Hardlopen een eigen grens voor rustig lopen in (`user_settings.easy_hr`), dan gaat die voor op de zones van Garmin en rekent `withEasy` elke loop precies na. De pushmelding leest dezelfde grens uit `data/movara.json`. De adressen volgen Garmins officiële Python-client. De veldnamen van activiteiten in `src/lib/domain/garmin-parse.ts` kloppen met echte antwoorden. `data-repo/garmin.mjs` haalt elke keer een heel jaar op, zodat er niets mist als de app een tijd dicht was.
 
@@ -87,30 +84,6 @@ De sleutel verloopt, uiterlijk na een jaar. Movara haalt activiteiten, rustharts
 - **Tempo per kilometer** komt uit hetzelfde bestand, alleen voor hardlopen. Pauzes tellen niet mee.
 - **Zones** zijn de seconden per hartslagzone. De rustige grens is de bovenkant van zone 2 uit de instellingen van het account.
 - **Rusthartslag** telt pas als er op minstens vijf van de zeven dagen een meting is. Wie het horloge alleen bij het sporten draagt, krijgt een te hoge waarde.
-
-## Apple Health en Health Connect
-
-HealthKit en Health Connect zijn alleen vanaf de telefoon te lezen; een website kan er niet bij. Een app die JSON kan versturen, of de app Opdrachten, kan dit adres gebruiken:
-
-```http
-POST /api/import
-Authorization: Bearer <IMPORT_TOKEN>
-Content-Type: application/json
-```
-
-```json
-{
-  "source": "apple_health",
-  "activities": [
-    { "id": "uniek-per-activiteit", "sport": "running", "start": "2026-12-20T09:00:00+01:00", "duration_s": 1800, "distance_m": 5000, "avg_hr": 148, "max_hr": 171, "calories": 390, "elevation_m": 20, "title": "Duurloop" }
-  ],
-  "weights": [{ "date": "2026-12-20", "kg": 80.4, "fat_pct": 18.5 }],
-  "sleep": [{ "date": "2026-12-20", "minutes": 445 }],
-  "steps": [{ "date": "2026-12-20", "steps": 8200 }]
-}
-```
-
-`source` is `apple_health`, `health_connect` of `api`. Alle lijsten zijn optioneel. Bij een activiteit zijn `id`, `sport`, `start` en `duration_s` verplicht. Een app met een eigen vast formaat, zoals Health Auto Export, heeft een vertaalstap nodig.
 
 ## Dubbelen en correcties
 
@@ -122,6 +95,5 @@ Content-Type: application/json
 ## Bronnen
 
 - Garmin: https://developer.garmin.com/gc-developer-program/personal/personal-api, https://github.com/garmin/connect-personal-api-python, https://the5krunner.com/2026/10/22/garmin-personal-api/
-- Apple: https://developer.apple.com/HealthKit/
 - Health Connect: https://developer.android.com/health-and-fitness/health-connect/comparison-guide
 - Google Health API: https://developers.google.com/health/about?hl=en

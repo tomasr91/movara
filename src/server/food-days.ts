@@ -1,4 +1,3 @@
-import "server-only";
 import { addDays } from "@/lib/domain/dates";
 import type { FoodDay } from "@/lib/domain/food-patterns";
 import { hasDinner } from "@/lib/domain/food-plan";

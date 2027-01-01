@@ -26,7 +26,7 @@ export function weeklySlope(points: DayValue[]): { perWeek: number; n: number; d
 }
 
 /** Verwachte bandbreedte per week, als deel van het lichaamsgewicht. */
-export const WEIGHT_BAND: Record<Goal, [number, number] | null> = {
+const WEIGHT_BAND: Record<Goal, [number, number] | null> = {
   muscle: [0.001, 0.005], strength: [-0.001, 0.005], fat_loss: [-0.01, -0.0025], maintain: [-0.002, 0.002], endurance: null,
 };
 export function weightVerdict(goal: Goal, weight: number, perWeek: number): "ok" | "below" | "above" | null {
@@ -43,7 +43,7 @@ export type BodyPart = "muscle" | "fat" | "bone" | "water" | "bmr";
 /** Eén schatting van de weegschaal. `now` is de laatste meting, `change` het verschil tussen de weekgemiddelden van nu en ongeveer vier weken eerder. */
 export type BodyRow = { id: BodyPart; now: number; change: { value: number; days: number } | null; points: (DayValue & { raw: number })[] };
 /** Zo rekent de weegschaal zelf ook: vetvrije massa is spier plus bot. Water en organen zitten bij spier in. */
-export const muscleKg = (p: Pick<BodyPoint, "lean" | "bone">) => (p.lean !== null && p.bone !== null ? p.lean - p.bone : null);
+const muscleKg = (p: Pick<BodyPoint, "lean" | "bone">) => (p.lean !== null && p.bone !== null ? p.lean - p.bone : null);
 const PART: Record<BodyPart, (p: BodyPoint) => number | null> = {
   muscle: muscleKg,
   fat: (p) => p.fat, bone: (p) => p.bone, water: (p) => (p.water === null ? null : (p.water / p.value) * 100), bmr: (p) => p.bmr,
@@ -68,7 +68,7 @@ export function bodySplit(points: BodyPoint[]): { date: string; muscle: number; 
 
 /** Bovenkant van je range in gram eiwit per kg lichaamsgewicht, binnen de gangbare bandbreedte van 1,6 tot 2,2. */
 export const PROTEIN_PER_KG: Record<Goal, number> = { muscle: 1.8, strength: 1.8, fat_loss: 2.2, maintain: 1.6, endurance: 1.6 };
-export const PROTEIN_FALLBACK_G = 120;
+const PROTEIN_FALLBACK_G = 120;
 
 /** Je dag is goed vanaf 80% van de bovenkant, bij 1,8 gram per kilo dus ongeveer 1,4. */
 const FLOOR = 0.8;
@@ -82,21 +82,4 @@ export function proteinGoal(o: {
   if (o.mode === "manual" && o.manualG) return { ...range(o.manualG), basis: "manual" };
   if (!o.weightKg) return { ...range(PROTEIN_FALLBACK_G), basis: "fallback" };
   return { ...range(Math.round((o.weightKg * perKg) / 5) * 5), basis: "weight" };
-}
-
-/* -------------------------------------------------------------- Verbanden */
-
-export type Correlation = { r: number; n: number; strength: "none" | "weak" | "moderate" | "strong" };
-/** Pearson. Onder 12 waarnemingen zeggen we niets. */
-export function correlate(pairs: [number, number][]): Correlation | null {
-  const n = pairs.length;
-  if (n < 12) return null;
-  const mx = pairs.reduce((s, p) => s + p[0], 0) / n, my = pairs.reduce((s, p) => s + p[1], 0) / n;
-  let sxy = 0, sxx = 0, syy = 0;
-  for (const [x, y] of pairs) { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; syy += (y - my) ** 2; }
-  if (!sxx || !syy) return null;
-  const r = sxy / Math.sqrt(sxx * syy), a = Math.abs(r);
-  // Drempel volgt ruwweg het 95%-betrouwbaarheidsniveau bij deze steekproef.
-  if (a < 2 / Math.sqrt(n)) return { r, n, strength: "none" };
-  return { r, n, strength: a < 0.3 ? "weak" : a < 0.5 ? "moderate" : "strong" };
 }

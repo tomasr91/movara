@@ -1,21 +1,19 @@
-import "server-only";
 import { and, desc, eq } from "drizzle-orm";
-import { cookies } from "next/headers";
+import { cookies } from "~/cookies";
 import { cache } from "react";
 import { db, schema as s } from "@/db";
 import { movingAverage, proteinGoal } from "@/lib/domain/body";
 import { dayInZone } from "@/lib/domain/dates";
 import type { Goal } from "@/lib/domain/types";
 import { stableId } from "@/lib/uuid";
-import { requireSession } from "./session";
 
 export const MODE_COOKIE = "movara_mode";
 
-/** Laadt een profiel met instellingen. Ook bruikbaar buiten een verzoek (cron, import). */
+/** Laadt een profiel met instellingen. */
 export async function loadContext(isDemo: boolean) {
   let [row] = await db.select().from(s.userProfiles).innerJoin(s.userSettings, eq(s.userSettings.profileId, s.userProfiles.id)).where(eq(s.userProfiles.isDemo, isDemo));
   if (!row && isDemo) [row] = await db.select().from(s.userProfiles).innerJoin(s.userSettings, eq(s.userSettings.profileId, s.userProfiles.id)).where(eq(s.userProfiles.isDemo, false));
-  if (!row) throw new Error("Geen profiel gevonden. Draai eerst: npm run db:migrate");
+  if (!row) throw new Error("Geen profiel gevonden.");
   const profile = row.user_profiles, settings = row.user_settings;
   const scale = await db.select({ kg: s.bodyWeights.weightKg, date: s.bodyWeights.localDate }).from(s.bodyWeights).where(eq(s.bodyWeights.profileId, profile.id)).orderBy(desc(s.bodyWeights.localDate)).limit(7), w = scale[0];
   // Het eiwitdoel volgt het gemiddelde van een week. Anders schommelt het mee met elke weging.
@@ -30,7 +28,6 @@ export async function loadContext(isDemo: boolean) {
 export type Ctx = Awaited<ReturnType<typeof loadContext>>;
 
 export const getContext = cache(async (): Promise<Ctx> => {
-  await requireSession();
   return loadContext((await cookies()).get(MODE_COOKIE)?.value === "demo");
 });
 

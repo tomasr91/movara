@@ -9,7 +9,7 @@ export type Portion = { label: string; protein: number };
 export type Pick = { label: string; protein: number; times: number };
 /** `share` is het deel van je doel dat binnen is, `part` hoeveel gram nu past. */
 export type Need = FoodTip & { left: number; share: number; part: number | null; picks: Pick[]; /** Gram dat naar verwachting nog uit het avondeten komt. */ dinner: number };
-export type FoodPlan = { need: Need; moment: FoodTip | null };
+type FoodPlan = { need: Need; moment: FoodTip | null };
 type Input = {
   today: string; /** Uur van de dag, 0 tot 24. */ hour: number; protein: number; goal: number; entries: number; portions: Portion[]; /** Gram uit het avondeten dat nog komt, zie `dinnerAhead`. */ dinner?: number;
   activities: ActivityRow[];
@@ -20,7 +20,7 @@ export const MEAL_NAME = "Maaltijd";
 /** Zo heette de knop eerst. Eerder ingevulde dagen houden die naam. */
 export const DINNER = "Avondeten";
 export const isMeal = (name: string) => name === MEAL_NAME || name === DINNER;
-export type Eaten = { name: string; createdAt: Date };
+type Eaten = { name: string; createdAt: Date };
 /** Vanaf drie uur 's middags is een maaltijd je avondeten, net als een die je op een latere dag invult. */
 const DINNER_FROM = "15:00";
 /** Staat het avondeten er al? Een lunch alleen telt daar niet voor, een tweede maaltijd wel. */
@@ -46,7 +46,7 @@ const NAMES: [RegExp, string, string][] = [[/kwark/i, "een bak kwark", "twee bak
 const named = (label: string, n: 1 | 2) => { const k = NAMES.find(([r]) => r.test(label)); return k ? k[n] : n === 1 ? label.toLowerCase() : `twee keer ${label.toLowerCase()}`; };
 
 /** Hooguit drie porties die samen het dichtst bij `grams` komen. Liever weinig producten, en liever iets te veel dan te weinig. */
-export function choose(portions: Portion[], grams: number): Pick[] {
+function choose(portions: Portion[], grams: number): Pick[] {
   const p = portions.filter((x) => x.protein >= 5).slice(0, 8);
   let best: { cost: number; pick: number[] } | null = null;
   const walk = (from: number, pick: number[], sum: number) => {

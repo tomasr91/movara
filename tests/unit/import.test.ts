@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { authConfig, bearerOk, createSession, verifySession } from "@/lib/auth";
 import { toActivity } from "@/lib/domain/garmin-parse";
 import { parseTrackFile, sportSlug, TrackError } from "@/lib/domain/track-file";
 
@@ -22,15 +21,4 @@ describe("bestanden", () => {
 describe("garmin", () => {
   it("leest een activiteit", () => expect(toActivity({ activityId: 7, startTimeGMT: "2026-06-01 06:00:00", duration: 1800.4, distance: 5012.3, averageHR: 151, activityType: { typeKey: "running" }, activityName: "Rondje" })).toMatchObject({ externalId: "7", typeSlug: "hardlopen", durationS: 1800, distanceM: 5012, avgHr: 151, startedAt: new Date("2026-06-01T06:00:00Z") }));
   it("slaat onvolledige regels over", () => { expect(toActivity({ activityId: 7 })).toBeNull(); expect(toActivity({ startTimeGMT: "2026-06-01 06:00:00", duration: 10 })).toBeNull(); });
-});
-
-describe("toegang", () => {
-  const secret = "s".repeat(32);
-  it("blijft in productie dicht zonder wachtwoord", () => { expect(authConfig({ NODE_ENV: "production" }).mode).toBe("misconfigured"); expect(authConfig({ NODE_ENV: "production", APP_PASSWORD: "kort", SESSION_SECRET: secret }).mode).toBe("misconfigured"); expect(authConfig({ NODE_ENV: "production", APP_PASSWORD: "lang-genoeg-1", SESSION_SECRET: secret }).mode).toBe("password"); });
-  it("sessie is geldig, verloopt en is niet te vervalsen", async () => {
-    const t = await createSession(secret, 0);
-    expect(await verifySession(t, secret, 1000)).toBe(true); expect(await verifySession(t, secret, 91 * 86_400_000)).toBe(false);
-    expect(await verifySession(t, "x".repeat(32), 1000)).toBe(false); expect(await verifySession(`${t}0`, secret, 1000)).toBe(false); expect(await verifySession(undefined, secret)).toBe(false);
-  });
-  it("importtoken moet kloppen en bestaan", async () => { expect(await bearerOk("Bearer geheim-geheim-geheim", "geheim-geheim-geheim")).toBe(true); expect(await bearerOk("Bearer fout", "geheim-geheim-geheim")).toBe(false); expect(await bearerOk("Bearer kort", "kort")).toBe(false); expect(await bearerOk("Bearer ", "")).toBe(false); expect(await bearerOk(null, undefined)).toBe(false); });
 });

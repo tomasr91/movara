@@ -1,4 +1,3 @@
-"use client";
 import { FileUp } from "lucide-react";
 import { useRef, useState } from "react";
 import { importFiles } from "@/server/actions/activities";

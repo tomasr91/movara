@@ -1,5 +1,5 @@
-import Link from "next/link";
-import { notFound } from "next/navigation";
+import Link from "~/link";
+import { notFound } from "~/navigation";
 import { BodyMap, exerciseLevel } from "@/components/body-map";
 import { ChartCard, Trend } from "@/components/charts";
 import { Badge, Card, Empty, PageHeader, Rows, Section, Stat, Stats } from "@/components/ui";

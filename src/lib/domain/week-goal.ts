@@ -19,4 +19,3 @@ export function weekCounts(rows: ActivityRow[], from: string, to: string): WeekG
 export const lastWeek = (rows: ActivityRow[], today: string) => weekCounts(rows, addDays(today, -6), today);
 /** Gemiddeld per week over de laatste vier weken. */
 export const perWeek = (rows: ActivityRow[], today: string): WeekGoal => { const n = weekCounts(rows, addDays(today, -27), today); return { strength: n.strength / 4, cardio: n.cardio / 4 }; };
-export const goalMet = (n: WeekGoal, goal: WeekGoal) => n.strength >= goal.strength && n.cardio >= goal.cardio;

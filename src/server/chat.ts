@@ -6,13 +6,9 @@ import { KEY_HOW } from "@/server/keys";
 import { getContext } from "@/server/context";
 import { coachData } from "@/server/queries";
 
-export const maxDuration = 120;
 /** Streamt het antwoord als regels JSON. Een gesprek wordt pas bewaard als het antwoord compleet is. */
-export async function POST(req: Request) {
+export async function chat(req: Request) {
   const ctx = await getContext();
-  // Alleen verzoeken vanaf de eigen pagina.
-  const origin = req.headers.get("origin");
-  if (origin && new URL(origin).host !== (req.headers.get("x-forwarded-host") ?? req.headers.get("host"))) return Response.json({ error: "Niet toegestaan" }, { status: 403 });
   if (!aiAvailable(ctx)) return Response.json({ error: `AI staat uit. ${KEY_HOW} en zet AI aan bij Instellingen.` }, { status: 503 });
   const body = z.object({ message: z.string().trim().min(1).max(2000) }).safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: "Stel een vraag van maximaal 2000 tekens." }, { status: 422 });

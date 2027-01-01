@@ -64,13 +64,13 @@ erDiagram
 
 ## Beveiliging
 
-Alle tabellen hebben row level security aan, zonder policies. De Data API van Supabase kan er dus niet bij. De app verbindt server-side als eigenaar van de tabellen.
+Alle gegevens staan in de browser van de gebruiker en in diens privé-repo. Alle tabellen houden row level security aan, zonder policies, voor het geval iemand het schema ooit op een server zet.
 
 `user_settings.quick_foods` bewaart de snelknoppen op Home als lijst van product, naam en gram. Aanpassen kan bij Instellingen, Voeding, op verzoek van de eigenaar niet op Home. Op Home staan alleen knoppen voor wat hij echt eet, met Maaltijd en Gram eiwit voor de rest. Leeg betekent de beginstand uit `src/lib/domain/quick-foods.ts`.
 
 Trainingsschema's zijn sinds 26 december 2026 uit de app gehaald, misschien voor later. De tabellen `workout_plans` en `workout_plan_exercises` en de gegevens erin blijven staan. De schermen en acties staan nog in commit 3c2c630.
 
-Een training starten kan sinds dezelfde dag ook niet meer in de app; sets komen uit COMMIT. `finishWorkout` en de actieve stand van het sessiescherm blijven alleen om een training die nog openstond af te ronden.
+Een training starten kan sinds dezelfde dag ook niet meer in de app; sets komen uit COMMIT. Het sessiescherm is er alleen om sets van een gedane training aan te passen. De timer, het pauzeren en het afronden staan nog in commit 7269971.
 
 Sinds 27 december 2026 beantwoordt elk scherm één vraag, met drie tabjes. Coach (`/coach`) is bereikbaar onderaan Analyse, en `/lichaam` stuurt door naar Analyse, Gewicht.
 

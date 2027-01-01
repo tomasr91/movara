@@ -1,4 +1,3 @@
-"use client";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import type { Attention } from "@/lib/domain/muscle-attention";
 import { MUSCLE_LABEL, type MuscleId } from "@/lib/domain/types";

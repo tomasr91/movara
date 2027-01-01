@@ -1,38 +1,20 @@
-"use server";
 import { and, eq, isNull } from "drizzle-orm";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { cookies } from "~/cookies";
 import { z } from "zod";
 import { db, schema as s } from "@/db";
-import { authConfig, createSession, secretEquals, SESSION_COOKIE, SESSION_DAYS } from "@/lib/auth";
 import { isDay } from "@/lib/domain/dates";
 import { fitnessLine } from "@/lib/domain/fitness";
 import { GOALS, MUSCLE_IDS } from "@/lib/domain/types";
-import { action, UserError } from "../action";
+import { action } from "../action";
 import { recountWalks } from "../activities";
 import { MODE_COOKIE, loadContext } from "../context";
 import { fillDemo } from "../demo";
-import { syncGarmin } from "../integrations/garmin";
 import { sportActivities } from "../queries";
 import { rebuildRecords } from "../records";
 import { deleteProfile } from "../wipe";
 
-const cookieBase = { httpOnly: true, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production" } as const;
-
-export async function login(_: { error: string } | null, form: FormData): Promise<{ error: string }> {
-  const cfg = authConfig(), to = String(form.get("naar") ?? "/");
-  if (cfg.mode === "password") {
-    // Vaste vertraging remt gokken af.
-    await new Promise((r) => setTimeout(r, 700));
-    if (!(await secretEquals(String(form.get("password") ?? ""), cfg.password))) return { error: "Dit wachtwoord klopt niet." };
-    (await cookies()).set(SESSION_COOKIE, await createSession(cfg.secret), { ...cookieBase, maxAge: SESSION_DAYS * 86_400 });
-  }
-  redirect(/^\/(?![/\\])/.test(to) ? to : "/");
-}
-export async function logout() { (await cookies()).delete(SESSION_COOKIE); redirect("/login"); }
-
 export const setDemoMode = action(z.object({ on: z.boolean() }), async (i) => {
-  if (i.on) { if (!(await loadContext(true)).isDemo) await fillDemo(); (await cookies()).set(MODE_COOKIE, "demo", { ...cookieBase, maxAge: 30 * 86_400 }); }
+  if (i.on) { if (!(await loadContext(true)).isDemo) await fillDemo(); (await cookies()).set(MODE_COOKIE, "demo"); }
   else (await cookies()).delete(MODE_COOKIE);
 });
 
@@ -40,7 +22,7 @@ export const saveSettings = action(z.object({
   name: z.string().trim().max(60), birthYear: z.number().int().min(1900, "Controleer je geboortejaar.").max(new Date().getFullYear(), "Controleer je geboortejaar.").nullable(), heightCm: z.number().min(100, "Controleer je lengte.").max(250, "Controleer je lengte.").nullable(),
   timezone: z.string().refine((t) => { try { new Intl.DateTimeFormat("nl", { timeZone: t }); return true; } catch { return false; } }, "Onbekende tijdzone."),
   trackCalories: z.boolean(), calorieGoal: z.number().int().min(800, "Controleer je caloriedoel.").max(8000, "Controleer je caloriedoel.").nullable(),
-  walkMinMinutes: z.number().int().min(0).max(240), walkMinKm: z.number().min(0).max(50), longWalkKm: z.number().min(1).max(100), defaultRestSeconds: z.number().int().min(0).max(900), aiEnabled: z.boolean(),
+  walkMinMinutes: z.number().int().min(0).max(240), walkMinKm: z.number().min(0).max(50), longWalkKm: z.number().min(1).max(100), aiEnabled: z.boolean(),
 }), async ({ name, birthYear, heightCm, ...set }, ctx) => db.transaction(async (tx) => {
   await tx.update(s.userProfiles).set({ name, birthYear, heightCm }).where(eq(s.userProfiles.id, ctx.profileId));
   const [settings] = await tx.update(s.userSettings).set(set).where(eq(s.userSettings.profileId, ctx.profileId)).returning();
@@ -78,9 +60,6 @@ export const saveAims = action(z.object({
 
 /* ----------------------------------------------------------- Gegevensbeheer */
 
-export const syncGarminNow = action(z.object({ days: z.number().int().min(1).max(1825) }), async (i, ctx) => {
-  try { return await syncGarmin(ctx, i.days); } catch (e) { throw new UserError((e as Error).message); }
-});
 export const recalculate = action(z.object({}), async (_, ctx) => { await db.transaction((tx) => rebuildRecords(tx, ctx.profileId)); });
 export const wipeData = action(z.object({ confirm: z.literal("WIS ALLES", "Typ WIS ALLES om te bevestigen.") }), async (_, ctx) => db.transaction(async (tx) => {
   await deleteProfile(tx, ctx.profileId);

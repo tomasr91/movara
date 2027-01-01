@@ -1,4 +1,3 @@
-import "server-only";
 import { eq } from "drizzle-orm";
 import { schema as s, type Tx } from "@/db";
 import { runRecords } from "@/lib/domain/activity-stats";

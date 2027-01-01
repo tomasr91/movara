@@ -1,4 +1,4 @@
-import { APP_ID } from "../app-id";
+import { APP_ID } from "./app-id";
 /** Alleen gebruikt voor de demo-stand: die onthoudt dit toestel zelf. */
 const key = (n: string) => `${APP_ID}:${n}`;
 export const cookies = async () => ({

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "~/link";
 import { cn } from "@/lib/cn";
 import { HEAT_KINDS, type HeatDay, type HeatKind, type Place } from "@/lib/domain/activity-stats";
 import { dateLong, monthShort } from "@/lib/format";

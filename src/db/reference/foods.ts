@@ -175,7 +175,7 @@ Linzensoep|kom|linzen-gekookt:200,aardappelen-gekookt:75,spinazie:75
 Linzencurry met rijst|bord|linzen-gekookt:200,zilvervliesrijst-gekookt:150,spinazie:100
 `;
 
-export type FoodSeed = {
+type FoodSeed = {
   slug: string; name: string; protein: number; kcal: number; carbs: number; fat: number; servingG: number; servingLabel: string;
 };
 

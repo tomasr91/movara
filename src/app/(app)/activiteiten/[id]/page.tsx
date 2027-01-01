@@ -1,6 +1,6 @@
 import { Pencil } from "lucide-react";
-import Link from "next/link";
-import { notFound } from "next/navigation";
+import Link from "~/link";
+import { notFound } from "~/navigation";
 import { DeleteActivity } from "@/components/delete-activity";
 import { SportIcon } from "@/components/icons";
 import { RouteMap } from "@/components/route-map";

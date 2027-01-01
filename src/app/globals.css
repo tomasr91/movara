@@ -52,7 +52,6 @@
 @utility select-arrow { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); background-position: right 0.75rem center; background-repeat: no-repeat; }
 /* Ruimte voor de vaste balk onderin (60px), met 16px lucht. Meer niet, anders scrolt een pagina die past toch door. */
 @utility pb-under-nav { padding-bottom: calc(77px + env(safe-area-inset-bottom)); }
-@utility pb-under-bar { padding-bottom: calc(141px + env(safe-area-inset-bottom)); }
 @utility pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 
 .recharts-surface:focus, .recharts-wrapper *:focus:not(:focus-visible) { outline: none; }

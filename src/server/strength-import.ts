@@ -1,4 +1,3 @@
-import "server-only";
 import { and, count, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { schema as s, type Tx } from "@/db";
 import type { IncomingSession, IncomingTest, Machine } from "@/lib/domain/commit-parse";

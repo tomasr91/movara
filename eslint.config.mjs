@@ -1,5 +1,5 @@
-import next from "eslint-config-next/core-web-vitals";
-import ts from "eslint-config-next/typescript";
+import hooks from "eslint-plugin-react-hooks";
+import ts from "typescript-eslint";
 
-const config = [...next, ...ts, { ignores: ["dist/**", "dist-demo/**", "web/public/**", ".next/**", "drizzle/**", "next-env.d.ts", "data-repo/verslag.mjs"] }];
-export default config;
+export default ts.config({ ignores: ["dist/**", "web/public/**", "drizzle/**", "data-repo/verslag.mjs"] }, ts.configs.recommended, hooks.configs.flat["recommended-latest"],
+  { rules: { "@typescript-eslint/no-unused-vars": ["error", { args: "after-used", argsIgnorePattern: "^_", varsIgnorePattern: "^_", destructuredArrayIgnorePattern: "^_" }] } });

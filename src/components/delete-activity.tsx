@@ -1,6 +1,5 @@
-"use client";
 import { Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "~/navigation";
 import { toast } from "sonner";
 import { deleteActivity } from "@/server/actions/activities";
 import { useAction } from "./client";

@@ -1,4 +1,3 @@
-"use client";
 import { ArrowUp, Clock3, Pause, PictureInPicture2, Play, RefreshCw, SkipForward, Timer, Volume2, VolumeX, Zap } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { BLOCK_COLOR, BLOCK_COUNTS, BLOCK_TEXT, blockAt, blockCues, blockPlan, nextText, planLength, type BlockCount, type Cue } from "@/lib/domain/blocks";

@@ -21,10 +21,11 @@ const BY_ICON: Record<string, Share> = {
   racket: { quads: 0.75, calves: 0.75, shoulders: 0.75, glutes: 0.5, hamstrings: 0.5, abs: 0.5, back: 0.25, lower_back: 0.25, biceps: 0.25, triceps: 0.25 },
   yoga: { abs: 0.5, back: 0.5, lower_back: 0.5, shoulders: 0.25, glutes: 0.25, hamstrings: 0.25 },
 };
-export const ATTENTION_DAYS = 28, WEEK_DAYS = 7;
+const ATTENTION_DAYS = 28;
+export const WEEK_DAYS = 7;
 
 /** Genoeg per week: 4 sets waar de nadruk ligt en 2 elders (`enoughSets`), 20 minuten zwaar meedoen bij cardio, of een mengsel. Een vuistregel. */
-export const ENOUGH_MINUTES = 20;
+const ENOUGH_MINUTES = 20;
 
 export type SetWeek = { from: string; to: string; sets: number };
 /** Sets per zeven dagen over alle oefeningen samen, van oud naar nieuw. De laatste loopt tot en met vandaag, net als bij `cardioWeeks`. */

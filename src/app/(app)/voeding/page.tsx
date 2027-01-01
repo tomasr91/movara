@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { redirect } from "~/navigation";
 import { Dumbbell } from "lucide-react";
 import { FoodNeed, FoodPatternCard } from "@/components/food-need";
 import { TipLine } from "@/components/plan";

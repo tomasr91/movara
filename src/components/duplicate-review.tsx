@@ -1,4 +1,3 @@
-"use client";
 import type { ActivityRow } from "@/lib/domain/types";
 import { dateRelative, duration, km } from "@/lib/format";
 import { nameOf, SOURCE_LABEL } from "@/lib/labels";

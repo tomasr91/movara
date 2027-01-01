@@ -2,7 +2,6 @@
 // Bestanden in assets/ blijven op het toestel staan: verhoog v1 hier en in block-timer.tsx als het beeld verandert.
 // Alleen nodig als src/lib/domain/blocks.ts verandert: node scripts/blokken.mjs (vraagt om ffmpeg en Playwright).
 import { spawn } from "node:child_process";
-import { copyFileSync } from "node:fs";
 import { build } from "esbuild";
 
 import { chromium } from "@playwright/test";
@@ -31,6 +30,5 @@ for (const count of [6, 8]) {
     for (const s of shots) if (!ff.stdin.write(Buffer.from(s, "base64"))) await new Promise((ok) => ff.stdin.once("drain", ok));
   }
   ff.stdin.end(); await new Promise((ok, no) => ff.on("close", (code) => (code ? no(new Error(`ffmpeg ${code}`)) : ok())));
-  copyFileSync(file, `public/assets/blokken-${count}-v1.webm`);
 }
 await browser.close();

@@ -7,7 +7,7 @@ import type { ActivityRow } from "./types";
  * doel bent. Alles komt uit tempo en hartslag. Ontbreekt daar iets, dan is dat onderdeel null en staat het niet in het verslag.
  */
 export type RunAnalysis = { easy: EasyPace | null; held: Held | null; fitter: Fitter | null; goal: GoalView };
-export type RunKm = { km: number; pace: number; hr: number; easy: boolean };
+type RunKm = { km: number; pace: number; hr: number; easy: boolean };
 /** `pace` is het gemiddelde van de kilometers onder `under`. Null als dat er te weinig zijn. */
 export type EasyPace = { pace: number | null; under: number; kms: RunKm[] };
 /** Meters per hartslag in de eerste en de tweede helft. `change` -0,05 is 5% minder ver per hartslag. */
@@ -21,7 +21,7 @@ const median = (n: number[]) => { const s = [...n].sort((a, b) => a - b), m = s.
 const full = (a: ActivityRow) => (a.splits ?? []).filter((s) => s.km >= 0.99 && s.hr).map((s, i) => ({ km: i + 1, pace: s.seconds / s.km, hr: s.hr! }));
 
 /** Onder welke hartslag het rustig is: je eigen grens, anders die van je zones. */
-export const easyUnder = (a: ActivityRow, own?: number | null) => own ?? (a.hrZones?.easy ? a.hrZones.easy + 1 : null);
+const easyUnder = (a: ActivityRow, own?: number | null) => own ?? (a.hrZones?.easy ? a.hrZones.easy + 1 : null);
 
 /** Je rustige tempo in deze loop, op vijf seconden. Eén kilometer kan toeval zijn, dus pas vanaf twee. */
 export function easyPace(raw: ActivityRow, own?: number | null): EasyPace | null {

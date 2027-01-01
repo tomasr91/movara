@@ -1,4 +1,3 @@
-"use client";
 import { muscleNames } from "@/lib/domain/aims";
 import { useState } from "react";
 import { cn } from "@/lib/cn";

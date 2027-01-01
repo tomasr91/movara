@@ -1,20 +1,23 @@
 # Architectuur
 
-Next.js (App Router), TypeScript, Tailwind, PostgreSQL via Drizzle, Recharts. Componenten volgen de opzet van shadcn/ui: eigen code op Radix, in `src/components`.
+TypeScript, React, Tailwind, Recharts en Vite. De database is PostgreSQL in WebAssembly (PGlite) via Drizzle, opgeslagen in de browser. Er is geen server. Componenten volgen de opzet van shadcn/ui: eigen code op Radix, in `src/components`.
 
 ```
-src/app          schermen en API-routes
+src/app/(app)    schermen; de map is het adres
 src/components   interface
 src/lib/domain   rekenregels, zonder database of React, met unittests
-src/server       queries, serveracties, AI, Garmin
-src/db           schema en referentiegegevens
+src/server       queries, acties en AI (de naam is van eerder, alles draait in de browser)
+src/db           schema, referentiegegevens en het openen van de database
+web              start, router, bewaren in de privé-repo en meldingen
+data-repo        bestanden voor de privé-repo: ophalen en meldingen
+android          hulpapp voor de weegschaal
 ```
 
-Schermen zijn servercomponenten die direct uit de database lezen. Wijzigingen lopen via serveracties, die invoer met zod controleren en het profiel uit de sessie halen, nooit uit de aanvraag.
+In de code verwijst `@/` naar `src` en `~/` naar `web`. Schermen zijn async functies die direct uit de database lezen. Wijzigingen lopen via acties, die invoer met zod controleren en het profiel uit `getContext` halen.
 
 ## Keuzes die afwijken van het voorstel
 
-**Supabase alleen als database.** Movara heeft één gebruiker. Supabase Auth zou accounts, e-mail en regels per tabel toevoegen zonder dat het iets oplost. De toegang is één wachtwoord met een ondertekende cookie van 90 dagen. RLS staat aan zonder regels, zodat de publieke Supabase-API niets teruggeeft. De app werkt daardoor op elke PostgreSQL. Wie later meer gebruikers wil: elke tabel heeft al een `profile_id`.
+**Geen server.** Movara heeft één gebruiker, en de gegevens horen op het eigen toestel en in een eigen privé-repo. Een versie met server is op 1 januari 2027 weggehaald omdat niemand hem gebruikte; hij staat nog in commit 7269971. Elke tabel heeft een `profile_id`, zodat de demo apart blijft.
 
 **Geen foto's meer.** Voortgangsfoto's en het herkennen van eten op een foto zijn weg op verzoek van de eigenaar; de schermen staan in commit 8100138. De tabel `progress_photos` en het bewaren ervan (`web/store.ts`, `web/sync.ts`) blijven, zodat eerder gemaakte foto's niet verdwijnen.
 
@@ -29,33 +32,19 @@ Schermen zijn servercomponenten die direct uit de database lezen. Wijzigingen lo
 - **Vergelijkingen** met de vorige week, maand of het vorige jaar lopen tot dezelfde dag.
 - **Eiwitdoel**: gemiddeld gewicht van de laatste 7 dagen × factor bij het hoofddoel, of een eigen getal. Het doel wordt per dag bewaard, zodat een wijziging oude dagen niet verandert.
 - **Korte wandelingen** worden bewaard als dagelijkse beweging en tellen niet als sportmoment. De grens is instelbaar.
-- **Verbanden** in Herstel verschijnen pas bij genoeg meetdagen en heten altijd "mogelijk".
 
 ## AI
 
-Standaardmodel is `claude-opus-5-6`, aan te passen met `COACH_MODEL`. Anthropic bewaart verzoeken bij dit model tot 30 dagen. Namen, notities en routes gaan niet mee. AI is uit te zetten bij Instellingen.
+Het model is `claude-opus-5-6` (`src/server/ai.ts`). Anthropic bewaart verzoeken bij dit model tot 30 dagen. Namen, notities en routes gaan niet mee. AI is uit te zetten bij Instellingen.
 
-## De versie zonder server (`web/`)
+## In de browser
 
-Zelfde schermen, regels en query's als de serverversie. `vite.config.mts` vervangt alleen de naden:
-
-| Serverbestand | In de browser |
-|---|---|
-| `src/db/index.ts` (Postgres) | `web/db.ts`: PGlite, Postgres in WebAssembly, opgeslagen in IndexedDB |
-| `src/server/session.ts`, `keys.ts`, `integrations/garmin.ts`, `src/components/api.tsx` | `web/session.ts`, `keys.ts`, `garmin.ts`, `api.tsx` |
-| `next/link`, `next/navigation`, `next/headers`, `next/cache` | `web/shims/` en `web/router.ts` (adressen achter `#`) |
-| Pagina's Integraties en Gegevens | `web/pages/` |
-
-- Pagina's zijn async functies. `web/app.tsx` roept ze aan en toont het resultaat. Geef serverpagina's dus geen async deelcomponenten.
+- Adressen staan achter `#` (`web/router.ts`), want GitHub Pages kent geen andere paden.
+- Pagina's zijn async functies. `web/app.tsx` roept ze aan en toont het resultaat. Geef pagina's dus geen async deelcomponenten.
 - Gebruik `db` niet op het hoogste niveau van een module: in de browser bestaat hij pas na het openen.
 - Binnen `db.transaction` alleen `tx` gebruiken. PGlite heeft één verbinding, dus `db` wacht dan eeuwig.
 - Eén venster tegelijk opent de database (Web Lock). Een nieuw venster neemt hem over.
 - `web/store.ts` maakt één JSON van alle eigen gegevens en voert wijzigingen door. Een nieuwe tabel met `profile_id` moet in `ROOTS`.
 - `web/sync.ts` bewaart in de privé-repo en voegt samen per onderdeel, met de vorige stand als vergelijking (`src/lib/domain/merge.ts`). Daarom hebben dagmetingen, bronnen en standaardbibliotheken een vaste id (`stableId`).
 - Om de paar seconden na een wijziging gaat er ook een kopie naar een tweede IndexedDB. Is de database onleesbaar, dan komt die terug.
-- Een lopende training gaat pas mee als hij is afgerond.
 - `@electric-sql/pglite` staat vast op één versie: een nieuwe Postgres-hoofdversie kan de bestaande bestanden niet openen. De kopie vangt dat op, maar test het eerst.
-
-## Losse demo
-
-`npm run build:demo` maakt in `dist-demo` een demo met alleen verzonnen gegevens, bijvoorbeeld om als artefact te delen. Hij bewaart niets, vraagt geen sleutels en maakt nergens verbinding mee. De afwijkende onderdelen staan in `web/demo`; `vite.config.mts` wisselt ze in als `VITE_DEMO=1`.

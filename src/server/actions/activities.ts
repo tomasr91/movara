@@ -1,4 +1,3 @@
-"use server";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema as s, type Tx } from "@/db";

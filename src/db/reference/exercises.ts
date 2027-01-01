@@ -7,7 +7,7 @@ export const MUSCLES: { id: MuscleId; name: string }[] = [
   { id: "glutes", name: "Billen" }, { id: "calves", name: "Kuiten" },
 ];
 
-export type ExerciseSeed = {
+type ExerciseSeed = {
   slug: string; name: string; equipment: string; compound: boolean; bodyweight: boolean; increment: number;
   primary: MuscleId[]; secondary: MuscleId[]; steps: string[]; alternatives: string[];
 };

@@ -1,4 +1,3 @@
-import "server-only";
 import { and, asc, desc, eq, gt, isNull, like, not, or, sql } from "drizzle-orm";
 import { QueryBuilder } from "drizzle-orm/pg-core";
 import { cache } from "react";
@@ -113,7 +112,6 @@ export const records = cache((profileId: string) =>
     detail: s.personalRecords.detail, activityId: s.personalRecords.activityId, exerciseId: s.personalRecords.exerciseId, exerciseName: s.exercises.name,
   }).from(s.personalRecords).leftJoin(s.exercises, eq(s.exercises.id, s.personalRecords.exerciseId))
     .where(eq(s.personalRecords.profileId, profileId)).orderBy(desc(s.personalRecords.achievedOn), desc(s.personalRecords.id)));
-export type RecordRow = Awaited<ReturnType<typeof records>>[number];
 
 /* ----------------------------------------------------------------- Voeding */
 
@@ -130,11 +128,11 @@ export const nutritionDays = cache(async (ctx: Ctx) => {
 export const weightPoints = cache(async (profileId: string) =>
   (await db.select({ id: s.bodyWeights.id, date: s.bodyWeights.localDate, value: s.bodyWeights.weightKg, fat: s.bodyWeights.fatPct, lean: s.bodyWeights.leanKg, bone: s.bodyWeights.boneKg, water: s.bodyWeights.waterKg, bmr: s.bodyWeights.bmrKcal }).from(s.bodyWeights).where(eq(s.bodyWeights.profileId, profileId)).orderBy(asc(s.bodyWeights.localDate))));
 
-export const recoveryLogs = cache(async (profileId: string) =>
+const recoveryLogs = cache(async (profileId: string) =>
   db.select({ date: s.recoveryLogs.localDate, fatigue: s.recoveryLogs.fatigue, soreness: s.recoveryLogs.soreness, recovery: s.recoveryLogs.recovery, restingHr: s.recoveryLogs.restingHr, hrvMs: s.recoveryLogs.hrvMs })
     .from(s.recoveryLogs).where(eq(s.recoveryLogs.profileId, profileId)).orderBy(asc(s.recoveryLogs.localDate)));
 
-export const strengthTests = cache(async (profileId: string): Promise<StrengthTest[]> =>
+const strengthTests = cache(async (profileId: string): Promise<StrengthTest[]> =>
   db.select({ exerciseId: s.exercises.id, exerciseSlug: s.exercises.slug, exerciseName: s.exercises.name, date: s.strengthTests.localDate, kg: s.strengthTests.kg }).from(s.strengthTests)
     .innerJoin(s.exercises, eq(s.exercises.id, s.strengthTests.exerciseId)).where(eq(s.strengthTests.profileId, profileId)).orderBy(asc(s.strengthTests.localDate)));
 
@@ -167,10 +165,6 @@ export const looseSets = cache(async (profileId: string): Promise<LooseSet[]> =>
     .innerJoin(s.activities, eq(s.activities.id, s.workouts.activityId)).innerJoin(s.exercises, eq(s.exercises.id, s.workoutExercises.exerciseId))
     .where(and(eq(s.workouts.profileId, profileId), like(s.activities.externalId, "sets:%"), isNull(s.activities.deletedAt), eq(s.workoutSets.completed, true)))
     .orderBy(asc(s.activities.localDate), asc(s.workoutSets.id)));
-
-export const activeWorkout = cache(async (profileId: string) =>
-  (await db.select({ id: s.workouts.id, name: s.workouts.name, startedAt: s.workouts.startedAt, pausedAt: s.workouts.pausedAt, pausedSeconds: s.workouts.pausedSeconds }).from(s.workouts)
-    .where(and(eq(s.workouts.profileId, profileId), eq(s.workouts.status, "active"))))[0] ?? null);
 
 export const activityTypes = cache((profileId: string) =>
   db.select().from(s.activityTypes).where(and(ownOrShared(s.activityTypes.profileId, profileId), isNull(s.activityTypes.archivedAt))).orderBy(asc(s.activityTypes.sortOrder), asc(s.activityTypes.name)));

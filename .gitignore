@@ -1,12 +1,7 @@
 node_modules
-.next
 .env
-backups
-.env.local
 *.tsbuildinfo
-next-env.d.ts
 test-results
 playwright-report
 .DS_Store
 dist
-dist-demo

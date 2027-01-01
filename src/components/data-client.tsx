@@ -1,14 +1,8 @@
-"use client";
-import { RefreshCw } from "lucide-react";
 import { useState } from "react";
-import { recalculate, syncGarminNow, wipeData } from "@/server/actions/settings";
-import { Field, Input, Select, Sheet, useAction } from "./client";
+import { recalculate, wipeData } from "@/server/actions/settings";
+import { Field, Input, Sheet, useAction } from "./client";
 import { Button } from "./ui";
 
-export function GarminSync() {
-  const [days, set] = useState("30"), a = useAction(syncGarminNow, { success: (r) => r });
-  return <div className="flex gap-2"><Select aria-label="Periode" value={days} onChange={(e) => set(e.target.value)}><option value="7">Laatste week</option><option value="30">Laatste 30 dagen</option><option value="180">Laatste half jaar</option><option value="730">Laatste twee jaar</option></Select><Button variant="primary" disabled={a.pending} onClick={() => a.run({ days: Number(days) })}><RefreshCw className={a.pending ? "animate-spin" : ""} />{a.pending ? "Bezig" : "Synchroniseren"}</Button></div>;
-}
 export function Recalculate() { const a = useAction(recalculate, { success: "Records opnieuw berekend" }); return <Button disabled={a.pending} onClick={() => a.run({})}>Opnieuw berekenen</Button>; }
 export function Wipe({ demo }: { demo: boolean }) {
   const [open, setOpen] = useState(false), [t, set] = useState(""), a = useAction(wipeData, { success: "Alles is gewist", done: () => { setOpen(false); set(""); } });

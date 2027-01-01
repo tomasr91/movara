@@ -26,16 +26,6 @@ export const cardioWeeks = (rows: ActivityRow[], today: string, weeks = 8) => Ar
 export const cardioMinutes = (rows: ActivityRow[], today: string) => Math.round(minutes(rows, addDays(today, -27), today) / 4);
 
 const mean = (n: number[]) => n.reduce((a, b) => a + b, 0) / n.length;
-/** Vanaf één punt verschil: een schatting van het horloge schommelt zelf al een paar tienden. */
-export const VO2_STEP = 1;
-/** De laatste zes weken tegenover de vier maanden ervoor. Null als een van beide ontbreekt. */
-export function fitnessChange(rows: ActivityRow[], today: string): { from: number; now: number; change: number } | null {
-  const line = fitnessLine(rows, today), cut = addDays(today, -42), now = line.filter((p) => p.date > cut), old = line.filter((p) => p.date <= cut && p.date > addDays(today, -168));
-  if (!now.length || !old.length) return null;
-  const a = mean(old.map((p) => p.value)), b = mean(now.map((p) => p.value));
-  return { from: a, now: b, change: b - a };
-}
-
 /**
  * Je eigen grens voor rustig lopen gaat voor op de zones van Garmin. Zone 1 en 2 lopen dan door tot die grens, en wat daarvan
  * in zone 3 viel schuift mee. Kan dat voor een loop niet precies, dan vervallen de zones: liever niets dan een andere grens.

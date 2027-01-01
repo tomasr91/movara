@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound } from "~/navigation";
 import { ActivityForm } from "@/components/forms/activity-form";
 import { PageHeader } from "@/components/ui";
 import { timeInZone } from "@/lib/domain/dates";

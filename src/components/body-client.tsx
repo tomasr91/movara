@@ -1,4 +1,3 @@
-"use client";
 import { Trash2 } from "lucide-react";
 import { deleteWeight } from "@/server/actions/body";
 import { useAction } from "./client";

@@ -1,16 +1,15 @@
-"use client";
 import { useState } from "react";
 import { inputNum, parseNum } from "@/lib/format";
 import { saveSettings } from "@/server/actions/settings";
 import { Field, Input, NumberInput, Switch, useAction } from "./client";
 import { Advanced, Button, Card, Section } from "./ui";
 
-type S = { name: string; birthYear: number | null; heightCm: number | null; timezone: string; trackCalories: boolean; calorieGoal: number | null; walkMinMinutes: number; walkMinKm: number; longWalkKm: number; defaultRestSeconds: number; aiEnabled: boolean };
+type S = { name: string; birthYear: number | null; heightCm: number | null; timezone: string; trackCalories: boolean; calorieGoal: number | null; walkMinMinutes: number; walkMinKm: number; longWalkKm: number; aiEnabled: boolean };
 export function SettingsForm({ initial, aiMissing }: { initial: S; aiMissing: string | null }) {
-  const [v, set] = useState(initial), [n, setN] = useState({ birthYear: inputNum(initial.birthYear), heightCm: inputNum(initial.heightCm), calorieGoal: inputNum(initial.calorieGoal), walkMinMinutes: inputNum(initial.walkMinMinutes), walkMinKm: inputNum(initial.walkMinKm), longWalkKm: inputNum(initial.longWalkKm), defaultRestSeconds: inputNum(initial.defaultRestSeconds) });
+  const [v, set] = useState(initial), [n, setN] = useState({ birthYear: inputNum(initial.birthYear), heightCm: inputNum(initial.heightCm), calorieGoal: inputNum(initial.calorieGoal), walkMinMinutes: inputNum(initial.walkMinMinutes), walkMinKm: inputNum(initial.walkMinKm), longWalkKm: inputNum(initial.longWalkKm) });
   const a = useAction(saveSettings, { success: "Instellingen opgeslagen" });
   const num = (k: keyof typeof n, label: string, unit: string, hint?: string, placeholder?: string) => <Field label={label} hint={hint}>{(id) => <NumberInput id={id} unit={unit} placeholder={placeholder} value={n[k]} onChange={(e) => setN({ ...n, [k]: e.target.value })} />}</Field>;
-  const submit = () => a.run({ ...v, birthYear: parseNum(n.birthYear), heightCm: parseNum(n.heightCm), calorieGoal: parseNum(n.calorieGoal), walkMinMinutes: parseNum(n.walkMinMinutes) ?? initial.walkMinMinutes, walkMinKm: parseNum(n.walkMinKm) ?? initial.walkMinKm, longWalkKm: parseNum(n.longWalkKm) ?? initial.longWalkKm, defaultRestSeconds: parseNum(n.defaultRestSeconds) ?? initial.defaultRestSeconds });
+  const submit = () => a.run({ ...v, birthYear: parseNum(n.birthYear), heightCm: parseNum(n.heightCm), calorieGoal: parseNum(n.calorieGoal), walkMinMinutes: parseNum(n.walkMinMinutes) ?? initial.walkMinMinutes, walkMinKm: parseNum(n.walkMinKm) ?? initial.walkMinKm, longWalkKm: parseNum(n.longWalkKm) ?? initial.longWalkKm });
   return (
     <form onSubmit={(e) => { e.preventDefault(); submit(); }}>
       <Section title="Profiel"><Card className="space-y-4">

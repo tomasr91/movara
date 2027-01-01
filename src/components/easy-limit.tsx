@@ -1,4 +1,3 @@
-"use client";
 import { Pencil } from "lucide-react";
 import { useState } from "react";
 import { parseNum } from "@/lib/format";

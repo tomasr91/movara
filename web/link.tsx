@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { hrefFor, navigate } from "../router";
+import { hrefFor, navigate } from "./router";
 
 export default function Link({ href, scroll, replace, onClick, prefetch: _, ...p }: Omit<ComponentProps<"a">, "href"> & { href: string; scroll?: boolean; replace?: boolean; prefetch?: boolean }) {
   return <a {...p} href={hrefFor(href)} onClick={(e) => {

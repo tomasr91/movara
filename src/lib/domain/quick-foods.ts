@@ -11,7 +11,7 @@ export const MAX_QUICK_FOODS = 250;
 
 const product = (slug: string) => stableId(`product:${slug}`);
 /** Beginstand tot de gebruiker zelf kiest. */
-export const DEFAULT_QUICK_FOODS: QuickFood[] = [
+const DEFAULT_QUICK_FOODS: QuickFood[] = [
   { foodId: product("griekse-yoghurt-0"), label: "Yoghurt", grams: 150, top: true },
   { foodId: product("magere-kwark"), label: "Kwark", grams: 250, top: true },
   { foodId: product("whey-eiwitpoeder"), label: "Scoop whey", grams: 30, top: true },
@@ -50,7 +50,7 @@ export function quickFoods(saved: QuickFood[] | null, foods: { id: string }[]): 
   return (saved ?? DEFAULT_QUICK_FOODS).filter((q) => known.has(q.foodId) && keeps(q)).map((q) => ({ ...q, top: q.top ?? true }));
 }
 
-export type Placed = { item: QuickFood; at: number };
+type Placed = { item: QuickFood; at: number };
 /** Verdeelt de knoppen over bovenaan en Meer. `at` is de plek in de volledige lijst. */
 export function layoutQuickFoods(items: QuickFood[]): { top: Placed[]; more: Placed[] } {
   const all = items.map((item, at) => ({ item, at }));

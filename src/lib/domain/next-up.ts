@@ -4,7 +4,7 @@ import { tipsFor } from "./sport-tip";
 import { CARDIO_MIN_S, type WeekGoal } from "./week-goal";
 
 /** Wat je de eerstvolgende keer het beste kunt doen. De reden is een feit uit je eigen gegevens, nooit een aansporing. */
-export type NextUp = { key: "gym" | "run"; reason: string };
+type NextUp = { key: "gym" | "run"; reason: string };
 
 /** Eén rustige loop per week. De andere cardio doe je na je kracht in de gym. */
 const RUNS = 1;

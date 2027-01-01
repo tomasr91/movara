@@ -1,4 +1,3 @@
-"use client";
 import { Check, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { MUSCLE_IDS, MUSCLE_LABEL, type MuscleId } from "@/lib/domain/types";

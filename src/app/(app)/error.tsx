@@ -1,4 +1,3 @@
-"use client";
 import { Button } from "@/components/ui";
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (

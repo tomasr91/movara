@@ -1,5 +1,5 @@
 import { asc, eq } from "drizzle-orm";
-import Link from "next/link";
+import Link from "~/link";
 import { Chat } from "@/components/coach-client";
 import { Card, PageHeader } from "@/components/ui";
 import { db, schema as s } from "@/db";

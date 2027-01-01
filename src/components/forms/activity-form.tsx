@@ -1,6 +1,5 @@
-"use client";
 import { Plus } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "~/navigation";
 import { useState } from "react";
 import { CATEGORIES, CATEGORY_LABEL, type Category } from "@/lib/domain/types";
 import { parseDuration, parseNum } from "@/lib/format";
@@ -8,8 +7,8 @@ import { addActivityType, saveActivity } from "@/server/actions/activities";
 import { Field, Input, NumberInput, Select, Sheet, Switch, Textarea, useAction } from "../client";
 import { Button, Card } from "../ui";
 
-export type TypeOption = { id: string; name: string; category: string; hasDistance: boolean; hasElevation: boolean; isDailyMovement: boolean };
-export type ActivityDraft = { id?: string; typeId: string; date: string; time: string; duration: string; distance: string; title: string; notes: string; avgHr: string; maxHr: string; calories: string; elevation: string };
+type TypeOption = { id: string; name: string; category: string; hasDistance: boolean; hasElevation: boolean; isDailyMovement: boolean };
+type ActivityDraft = { id?: string; typeId: string; date: string; time: string; duration: string; distance: string; title: string; notes: string; avgHr: string; maxHr: string; calories: string; elevation: string };
 
 export function ActivityForm({ types, initial, today }: { types: TypeOption[]; initial: ActivityDraft; today: string }) {
   const [v, set] = useState(initial), router = useRouter(), [error, setError] = useState<string | null>(null), t = types.find((x) => x.id === v.typeId);

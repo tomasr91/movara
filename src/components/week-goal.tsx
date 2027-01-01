@@ -1,5 +1,4 @@
-"use client";
-import Link from "next/link";
+import Link from "~/link";
 import { useState } from "react";
 import type { WeekGoal as Goal } from "@/lib/domain/week-goal";
 import { saveWeekGoal } from "@/server/actions/settings";

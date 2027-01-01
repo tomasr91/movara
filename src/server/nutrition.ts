@@ -1,4 +1,3 @@
-import "server-only";
 import { and, asc, desc, eq, gte, isNull, sql } from "drizzle-orm";
 import { cache } from "react";
 import { db, schema as s } from "@/db";

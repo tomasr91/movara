@@ -12,7 +12,7 @@ import type { LiftSession, MuscleId } from "./types";
 import { CARDIO_MIN_S } from "./week-goal";
 
 export type Move = "lighter" | "heavier" | "more_sets" | "same";
-export const MOVE_LABEL: Record<Move, string> = { lighter: "Lichter", heavier: "Zwaarder", more_sets: "Extra set", same: "Zo laten" };
+const MOVE_LABEL: Record<Move, string> = { lighter: "Lichter", heavier: "Zwaarder", more_sets: "Extra set", same: "Zo laten" };
 /** Hoe vaak je een apparaat vandaag doet, één set per keer. */
 export type Times = 1 | 2 | 3;
 /** `now` is wat je vandaag doet, `why` waarom. */
@@ -25,7 +25,7 @@ export type Phase = "round" | "after";
  * `first` gaat over rust nemen en staat boven alles, `how` legt de aantallen uit. Is `roundDone` waar, dan gaan de apparaten over de
  * volgende keer. `extras` is het advies voor vandaag, `own` wat je er zelf bij doet.
  */
-export type GymPlan = { first: SportTip | null; phase: Phase; roundDone: boolean; how: string; machines: MachineAdvice[]; extras: Extra[]; /** Wat je thuis doet, los van de gym. */ home: Extra[]; own: Extra[]; strength: SportTip[]; cardio: SportTip[]; /** Seconden gefietst in de gym vandaag, vanaf een kwartier. */ rode: number };
+type GymPlan = { first: SportTip | null; phase: Phase; roundDone: boolean; how: string; machines: MachineAdvice[]; extras: Extra[]; /** Wat je thuis doet, los van de gym. */ home: Extra[]; own: Extra[]; strength: SportTip[]; cardio: SportTip[]; /** Seconden gefietst in de gym vandaag, vanaf een kwartier. */ rode: number };
 
 const CARDIO = "/analyse?deel=cardio";
 /** De volgorde van het rondje langs de apparaten. Wat hier niet in staat, komt daarna. */

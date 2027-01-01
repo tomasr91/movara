@@ -1,4 +1,3 @@
-"use client";
 import { setDemoMode } from "@/server/actions/settings";
 import { useAction } from "./client";
 import { Button } from "./ui";

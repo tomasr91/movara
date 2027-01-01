@@ -15,9 +15,9 @@ export type Aims = {
 export const AIMS: Aims = { focus: ["shoulders", "biceps", "triceps"], strength: 2, cardio: 1, minutes: 60, maxReps: 10, vo2max: null };
 
 /** Vanaf zoveel sets per week is een spier genoeg getraind om te groeien: ongeveer het minimum waarbij groei aantoonbaar is. */
-export const ENOUGH_SETS = 4;
+const ENOUGH_SETS = 4;
 /** Vanaf zoveel sets per week is een spier genoeg getraind om hem bij te houden. */
-export const KEEP_SETS = 2;
+const KEEP_SETS = 2;
 /** Grotere spieren waar je armen en schouders in meewerken. Die groeien mee, dus ook daar is meer de bedoeling. */
 const HELPS: Partial<Record<MuscleId, MuscleId>> = { shoulders: "chest", triceps: "chest", biceps: "back" };
 /** De spieren die moeten groeien: je nadruk, en wat daarbij hoort. */
@@ -36,5 +36,5 @@ export function muscleNames(muscles: MuscleId[]): string {
 export const enoughText = (focus: MuscleId[]) => (growing(focus).length === MUSCLE_IDS.length ? `${ENOUGH_SETS} sets voor elke spier` : `${ENOUGH_SETS} sets voor je ${muscleNames(growing(focus))} en ${KEEP_SETS} voor de rest`);
 
 /** Wat er van je doelen in je instellingen staat, in de schrijfwijze van de database. */
-export type AimSettings = { focusMuscles: string[] | null; weekStrength: number; weekCardio: number; weekMinutes: number; maxReps: number };
+type AimSettings = { focusMuscles: string[] | null; weekStrength: number; weekCardio: number; weekMinutes: number; maxReps: number };
 export const toAims = (x: AimSettings, vo2max: number | null): Aims => ({ focus: x.focusMuscles ? MUSCLE_IDS.filter((m) => x.focusMuscles!.includes(m)) : AIMS.focus, strength: x.weekStrength, cardio: x.weekCardio, minutes: x.weekMinutes, maxReps: x.maxReps, vo2max });

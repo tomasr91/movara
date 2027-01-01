@@ -6,9 +6,9 @@ Persoonlijke sportapp, één gebruiker, mobiel eerst. Interface en documentatie 
 - Elke query filtert op `profile_id` uit `getContext()`. De demo is een apart profiel (cookie `movara_mode`).
 - Schrijven gaat via `action(schema, fn)` in `src/server/action.ts`. Raakt het trainingen of activiteiten, roep dan `rebuildRecords` aan.
 - Datums zijn lokale dagen (`JJJJ-MM-DD`) in de tijdzone van de gebruiker, via `src/lib/domain/dates.ts`. Gebruik niet `new Date().toISOString().slice(0, 10)`.
-- Schema wijzigen: `src/db/schema.ts`, dan `npm run db:generate` en `npm run db:migrate`. Elke tabel houdt RLS aan.
+- Schema wijzigen: `src/db/schema.ts`, dan `npm run db:generate`. De app werkt zijn eigen database bij het openen bij. Elke tabel houdt RLS aan.
 - Teksten: zinnen met een gewone hoofdletter, geen uitroeptekens, geen emoji. Verbanden heten "mogelijk".
 - Grafieken komen uit `src/components/charts.tsx`: nooit twee y-assen, altijd een tabelweergave.
-- Er zijn twee vormen uit dezelfde code: zonder server op GitHub Pages (`web/`, dit gebruikt de eigenaar) en met Next.js. Zie docs/ARCHITECTUUR.md voor de regels daarvan. Deze repo is openbaar: nooit persoonlijke gegevens of sleutels.
+- De app draait helemaal in de browser en staat op GitHub Pages; er is geen server. `web/` is de start, de opslag en het bewaren in de privé-repo. Zie docs/ARCHITECTUUR.md. Deze repo is openbaar: nooit persoonlijke gegevens of sleutels.
 - Wijzig je iets in `src/lib/domain`, draai dan `npm run build:verslag` en zet `data-repo/` ook in de privé-repo. De pushmelding gebruikt dat bestand.
-- Voor oplevering: `npm test`, `npm run typecheck`, `npm run lint`, `npm run build && npm run test:e2e`. En `npm run build:web && npm run test:web`.
+- Voor oplevering: `npm test`, `npm run typecheck`, `npm run lint`, `npm run build && npm run test:e2e`.

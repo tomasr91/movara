@@ -20,9 +20,9 @@ export type CoachData = {
   recovery: { date: string; fatigue: number | null; soreness: number | null; recovery: number | null; restingHr: number | null; hrvMs: number | null }[];
 };
 
-export type Confidence = "low" | "medium" | "high";
-export type Topic = "kracht" | "spieren" | "voeding" | "gewicht" | "herstel" | "belasting" | "conditie" | "frequentie";
-export type Insight = {
+type Confidence = "low" | "medium" | "high";
+type Topic = "kracht" | "spieren" | "voeding" | "gewicht" | "herstel" | "belasting" | "conditie" | "frequentie";
+type Insight = {
   key: string; tone: "attention" | "positive" | "neutral"; priority: number; topic: Topic;
   title: string; observation: string; evidence: { label: string; value: string }[];
   cause: string; confidence: Confidence; confidenceReason: string; nextStep: string; metric: string | null;
@@ -44,7 +44,7 @@ const unit = (l: LiftSession) => (l.bodyweight ? "herh." : "kg");
 /* ------------------------------------------------------------------ Regels */
 
 /** Oefeningen met krachtmetingen volgen we daarop, en niet op hun sets. */
-export const untested = (d: CoachData) => { const ids = new Set(d.tests.map((t) => t.exerciseId)); return [...liftsByExercise(d.lifts).values()].filter((h) => !ids.has(h[0].exerciseId)); };
+const untested = (d: CoachData) => { const ids = new Set(d.tests.map((t) => t.exerciseId)); return [...liftsByExercise(d.lifts).values()].filter((h) => !ids.has(h[0].exerciseId)); };
 
 /** Eén signaal voor alle apparaten samen, met het apparaat voorop dat het langst stilstaat. */
 function testStall(d: CoachData): Insight | null {

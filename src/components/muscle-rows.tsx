@@ -1,4 +1,3 @@
-"use client";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import type { MuscleSource } from "@/lib/domain/muscle-attention";
 import { dateShort, dec, duration } from "@/lib/format";
@@ -7,7 +6,7 @@ import { EnoughBar } from "./enough";
 import { SportIcon } from "./icons";
 import { MachineIcon } from "./machine-picture";
 
-export type MuscleRow = { id: string; name: string; level: number; /** Sets per week, rechts naast de balk. */ value: string; /** Hoeveel er genoeg is, erachter. */ enough: number; /** Waar de balk van gemaakt is, in één regel. */ sum: string; sources: MuscleSource[] };
+type MuscleRow = { id: string; name: string; level: number; /** Sets per week, rechts naast de balk. */ value: string; /** Hoeveel er genoeg is, erachter. */ enough: number; /** Waar de balk van gemaakt is, in één regel. */ sum: string; sources: MuscleSource[] };
 const HOLD_MS = 300, MOVED = 10;
 /** Hoe zwaar iets meetelt. Bij cardio is dat een schatting, dus in woorden. */
 const share = (kind: MuscleSource["kind"], f: number) => kind === "strength" ? (f < 1 ? "telt half, werkt alleen mee" : null) : f >= 1 ? "werkt volop mee" : f >= 0.7 ? "werkt flink mee" : f >= 0.4 ? "werkt half mee" : "werkt een beetje mee";

@@ -1,4 +1,3 @@
-"use client";
 import { useState } from "react";
 import { inputNum, parseNum } from "@/lib/format";
 import { saveFood } from "@/server/actions/nutrition";

@@ -12,7 +12,7 @@ import { importSessions, importTests } from "@/server/strength-import";
 import { stableId } from "@/lib/uuid";
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { schema as s } from "@/db";
-import { changes, db, getMeta, setMeta, SCHEMA } from "./db";
+import { changes, db, getMeta, setMeta, SCHEMA } from "@/db";
 import { APP_ID } from "./app-id";
 import { folderOf, github, SyncError, type Repo } from "./github";
 import { refresh } from "./router";
@@ -24,7 +24,7 @@ import { apply, dump, parseDump, photoData, photoIds, toHex, type Dump } from ".
  * als "alles verwijderd" gelezen kan worden.
  */
 const FILE = "data/movara.json", K = { repo: `${APP_ID}:repo`, token: `${APP_ID}:sleutel`, at: `${APP_ID}:bewaard`, error: `${APP_ID}:bewaarfout`, fetched: `${APP_ID}:opgehaald` };
-export type Status = { repo: string | null; at: string | null; error: string | null; busy: boolean; /** Laatste keer dat de repo zelf bij Garmin en COMMIT keek, ook als er niets nieuws was. */ fetched: string | null };
+type Status = { repo: string | null; at: string | null; error: string | null; busy: boolean; /** Laatste keer dat de repo zelf bij Garmin en COMMIT keek, ook als er niets nieuws was. */ fetched: string | null };
 let status: Status;
 const subs = new Set<() => void>();
 const load = (busy = false): Status => ({ repo: localStorage.getItem(K.token) ? localStorage.getItem(K.repo) : null, at: localStorage.getItem(K.at), error: localStorage.getItem(K.error), busy, fetched: localStorage.getItem(K.token) ? localStorage.getItem(K.fetched) : null });

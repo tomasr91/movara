@@ -1,4 +1,3 @@
-import "server-only";
 import { and, eq, gte, inArray, isNull, lte, ne, notExists, sql } from "drizzle-orm";
 import { schema as s, type Tx } from "@/db";
 import { isDuplicate, walkCounts } from "@/lib/domain/activity-stats";

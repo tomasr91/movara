@@ -1,4 +1,3 @@
-"use client";
 import { ChevronRight } from "lucide-react";
 import type { RunAnalysis } from "@/lib/domain/run-analysis";
 import { clock, dateShort, dec } from "@/lib/format";

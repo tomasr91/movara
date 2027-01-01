@@ -2,7 +2,7 @@ import { addDays, weekStart } from "./dates";
 import { MUSCLE_IDS, type LiftSession, type MuscleId, type SetRow } from "./types";
 
 /** Boven 12 herhalingen wordt een 1RM-schatting onbetrouwbaar. */
-export const E1RM_MAX_REPS = 12;
+const E1RM_MAX_REPS = 12;
 export const SECONDARY_SET_FACTOR = 0.5;
 
 export const round = (n: number, d = 1) => Math.round((n + Number.EPSILON) * 10 ** d) / 10 ** d;
@@ -18,7 +18,7 @@ export function e1rm(weightKg: number, reps: number): number | null {
 export const volume = (sets: SetRow[]) =>
   sets.reduce((sum, s) => (s.isWarmup ? sum : sum + s.weightKg * s.reps), 0);
 
-export type LiftSummary = {
+type LiftSummary = {
   topWeight: number; topReps: number; totalReps: number; volume: number; e1rm: number | null; sets: number;
 };
 export function summarize(session: LiftSession): LiftSummary {
@@ -44,8 +44,8 @@ export function performance(session: LiftSession): number | null {
 
 /* ------------------------------------------------------- Persoonlijke records */
 
-export type RecordKind = "weight" | "reps" | "e1rm";
-export type LiftRecord = {
+type RecordKind = "weight" | "reps" | "e1rm";
+type LiftRecord = {
   kind: RecordKind; exerciseId: string; activityId: string; date: string;
   value: number; previous: number | null; detail: string;
 };
@@ -89,7 +89,7 @@ export function liftRecords(sessions: LiftSession[]): LiftRecord[] {
 
 /* ------------------------------------------------------ Progressieve overload */
 
-export type Suggestion = {
+type Suggestion = {
   kind: "first" | "add_rep" | "add_weight" | "hold" | "review";
   title: string; reason: string; weightKg: number | null; reps: number | null;
 };
@@ -149,7 +149,7 @@ export function suggest(
 
 /* ----------------------------------------------------------------- Stagnatie */
 
-export type Stagnation = { stalled: boolean; days: number; best: number; bestDate: string; sessions: number; sinceBest: number };
+type Stagnation = { stalled: boolean; days: number; best: number; bestDate: string; sessions: number; sinceBest: number };
 
 /**
  * Stagnatie = al 28 dagen of langer geen betere prestatie, terwijl er in die
@@ -185,7 +185,7 @@ export function progress(history: LiftSession[], today: string, windowDays = 84)
 
 /* ------------------------------------------------------------- Spiergroepen */
 
-export type MuscleStat = {
+type MuscleStat = {
   muscle: MuscleId; sets: number; directSets: number; volume: number;
   /** Aantal verschillende trainingen waarin de spiergroep direct is getraind. */
   sessions: number;
@@ -218,8 +218,3 @@ export function weeklyMuscleSets(sessions: LiftSession[], today: string, weeks =
     frequency: round(stats[m].sessions / weeks, 1), volume: Math.round(stats[m].volume / weeks),
   }])) as Record<MuscleId, { sets: number; direct: number; frequency: number; volume: number }>;
 }
-
-/** Richtlijn voor spiergroei: ongeveer 10 tot 20 sets per spiergroep per week. */
-export const SETS_LOW = 10;
-export const SETS_HIGH = 20;
-export const setZone = (n: number) => (n === 0 ? "none" : n < 6 ? "low" : n < SETS_LOW ? "below" : n <= SETS_HIGH ? "target" : "high");

@@ -1,10 +1,10 @@
 import { cva } from "./variants";
 import { ChevronRight } from "lucide-react";
-import Link from "next/link";
+import Link from "~/link";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-export const button = cva(
+const button = cva(
   "inline-flex select-none items-center whitespace-nowrap justify-center gap-2 rounded-[10px] font-medium transition-[background-color,border-color,opacity,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-[18px] [&_svg]:shrink-0",
   {
     variant: {

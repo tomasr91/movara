@@ -1,4 +1,3 @@
-"use client";
 import { cn } from "@/lib/cn";
 import type { MachineAdvice, Times } from "@/lib/domain/plan";
 import { FIGURES, small, type Frame, type Part } from "./machine-figure";

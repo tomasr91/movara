@@ -5,11 +5,11 @@ import { schema as s } from "@/db";
 import type { Doc, Docs } from "@/lib/domain/merge";
 import { rebuildRecords } from "@/server/records";
 import { stableId } from "@/lib/uuid";
-import { db, pg, SCHEMA } from "./db";
+import { db, pg, SCHEMA } from "@/db";
 
 /** Eén bestand met alle eigen gegevens. Per onderdeel de rij uit de tabel, met wat eraan vastzit. */
 export type Dump = { app: "movara"; schema: number; docs: Docs };
-export const OWN = stableId("profiel");
+const OWN = stableId("profiel");
 
 type Child = { t: PgTable; sql: string; clear?: string };
 type Root = { t: PgTable; pk: string[]; owner?: string; where?: string; kids?: Child[]; row?: string };

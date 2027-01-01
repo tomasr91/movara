@@ -5,7 +5,7 @@ import { CATEGORIES, type ActivityRow, type Category, type PaceUnit } from "./ty
 
 const between = (rows: ActivityRow[], a: string, b: string) => rows.filter((r) => r.date >= a && r.date <= b);
 
-export type Totals = {
+type Totals = {
   count: number; seconds: number; meters: number; days: number; volumeKg: number;
   byCategory: Record<Category, { count: number; seconds: number; meters: number }>;
 };
@@ -20,11 +20,7 @@ export function totals(rows: ActivityRow[]): Totals {
 }
 
 export const inWeek = (rows: ActivityRow[], day: string) => between(rows, weekStart(day), addDays(weekStart(day), 6));
-/** De laatste `n` dagen, vandaag meegerekend. */
-export const inLastDays = (rows: ActivityRow[], day: string, n: number) => between(rows, addDays(day, 1 - n), day);
 export const inMonth = (rows: ActivityRow[], day: string) => between(rows, monthStart(day), addDays(addMonths(monthStart(day), 1), -1));
-export const inYear = (rows: ActivityRow[], day: string) => rows.filter((r) => r.date.slice(0, 4) === day.slice(0, 4));
-export const inRange = between;
 
 /** Gemiddeld per week over de weken waarin gegevens konden bestaan. */
 export function averagePerWeek(rows: ActivityRow[], from: string, today: string) {
@@ -39,7 +35,7 @@ export const PLACES = ["gym", "gymCardio", "cardio"] as const;
 export type Place = (typeof PLACES)[number];
 /** Kracht, en alles wat uit COMMIT komt, dus ook alleen fietsen op een apparaat. */
 const inGym = (r: ActivityRow) => r.category === "strength" || r.source === "commit";
-export type Moment = ActivityRow & { place: Place; /** Was je in de gym, ook als je er alleen fietste. */ gym: boolean; /** Alle activiteiten waar dit moment uit bestaat. */ ids: string[] };
+type Moment = ActivityRow & { place: Place; /** Was je in de gym, ook als je er alleen fietste. */ gym: boolean; /** Alle activiteiten waar dit moment uit bestaat. */ ids: string[] };
 
 const GAP = 30 * 60_000, GYM_GAP = 2 * 3600_000;
 /**
@@ -134,7 +130,7 @@ export const RUN_MARKS = [
   { m: 1000, label: "1 km" }, { m: 5000, label: "5 km" }, { m: 10000, label: "10 km" },
   { m: 15000, label: "15 km" }, { m: 21097, label: "halve marathon" }, { m: 42195, label: "marathon" },
 ];
-export type RunRecord = { kind: string; activityId: string; date: string; value: number; previous: number | null; detail: string };
+type RunRecord = { kind: string; activityId: string; date: string; value: number; previous: number | null; detail: string };
 
 /**
  * Tempo-records gelden voor het gemiddelde tempo van lopen van minstens die
@@ -165,7 +161,7 @@ export function runRecords(rows: (ActivityRow & { splits?: { km: number; seconds
 
 /* --------------------------------------------------------- Dubbele herkenning */
 
-export type DuplicateCandidate = { id: string; category: Category; startedAt: Date; durationS: number; distanceM: number | null };
+type DuplicateCandidate = { id: string; category: Category; startedAt: Date; durationS: number; distanceM: number | null };
 /** Zelfde soort sport, minstens de helft overlap in tijd en een vergelijkbare afstand. */
 export function isDuplicate(a: DuplicateCandidate, b: DuplicateCandidate): boolean {
   if (a.category !== b.category) return false;

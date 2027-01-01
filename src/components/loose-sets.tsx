@@ -1,4 +1,3 @@
-"use client";
 import { Check, ChevronLeft, Plus, Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";

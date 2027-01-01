@@ -1,6 +1,5 @@
-"use client";
 import { CalendarCheck, ChevronDown, ChevronRight, Pencil, Plus, Search, Trash2 } from "lucide-react";
-import Link from "next/link";
+import Link from "~/link";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { cn } from "@/lib/cn";

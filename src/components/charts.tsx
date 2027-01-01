@@ -1,5 +1,4 @@
-"use client";
-import { useRouter } from "next/navigation";
+import { useRouter } from "~/navigation";
 import { Table2, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -30,7 +29,7 @@ function ticks(lo: number, hi: number, u: Unit, n = 4): number[] {
 }
 const axis = { stroke: "var(--fg-3)", fontSize: 12, tickLine: false, axisLine: false } as const;
 
-export type TableData = { head: string[]; rows: (string | number)[][] };
+type TableData = { head: string[]; rows: (string | number)[][] };
 /** Kader voor elke grafiek: titel, optioneel een cijfer, en een tabelweergave. */
 export function ChartCard({ title, sub, table, children, className, value }: { title: string; sub?: string; table?: TableData; children: ReactNode; className?: string; value?: ReactNode }) {
   const [asTable, set] = useState(false);
@@ -47,7 +46,7 @@ export function ChartCard({ title, sub, table, children, className, value }: { t
     </Card>
   );
 }
-export const NoData = ({ children = "Nog geen gegevens in deze periode." }: { children?: ReactNode }) => <div className="grid h-40 place-items-center rounded-xl bg-raised/60 px-6 text-center text-sm text-fg-2">{children}</div>;
+const NoData = ({ children = "Nog geen gegevens in deze periode." }: { children?: ReactNode }) => <div className="grid h-40 place-items-center rounded-xl bg-raised/60 px-6 text-center text-sm text-fg-2">{children}</div>;
 
 const Tip = ({ title, rows, hint }: { title: string; rows: { label: string; value: string; color?: string }[]; hint?: string }) => (
   <div className="rounded-[10px] border bg-card px-3 py-2 text-sm shadow-[0_4px_16px_rgb(0_0_0/0.12)]">
@@ -95,7 +94,7 @@ export function SimpleBars({ data, unit, color = "var(--accent)", target, height
   );
 }
 
-export type TrendPoint = { date: string; value: number; raw?: number | null; id?: string };
+type TrendPoint = { date: string; value: number; raw?: number | null; id?: string };
 /** Trendlijn. `raw` toont losse metingen als punten achter het gemiddelde. */
 export function Trend({ data, unit, color = "var(--accent)", target, reversed, height = 220, valueLabel = "Waarde", rawLabel = "Meting", href }: { data: TrendPoint[]; unit: Unit; color?: string; target?: { value: number; label: string }; reversed?: boolean; height?: number; valueLabel?: string; rawLabel?: string; href?: string }) {
   const router = useRouter();
@@ -119,12 +118,6 @@ export function Trend({ data, unit, color = "var(--accent)", target, reversed, h
       </ResponsiveContainer>
     </div>
   );
-}
-
-export function Sparkline({ values, color = "var(--fg-3)", reversed, className }: { values: number[]; color?: string; reversed?: boolean; className?: string }) {
-  if (values.length < 2) return <span className={className} />;
-  const lo = Math.min(...values), hi = Math.max(...values), r = hi - lo || 1, pts = values.map((v, i) => { const y = (v - lo) / r; return [2 + (i / (values.length - 1)) * 92, 3 + (reversed ? y : 1 - y) * 22]; });
-  return <svg viewBox="0 0 98 28" className={cn("h-7 w-[98px]", className)} aria-hidden><polyline points={pts.map((p) => p.join(",")).join(" ")} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /><circle cx={pts.at(-1)![0]} cy={pts.at(-1)![1]} r="3" fill={color} /></svg>;
 }
 
 /** Tempo per kilometer rond je gemiddelde: omhoog is sneller. Zo is ook een klein verschil te zien, zonder een as die ergens halverwege begint. */

@@ -2,8 +2,8 @@ import { AIMS } from "@/lib/domain/aims";
 import { lastFetched } from "@/lib/domain/dates";
 import { describe, expect, it } from "vitest";
 import { heatmap, isDuplicate, moments, monthTrend, runRecords, totals, walkCounts } from "@/lib/domain/activity-stats";
-import { correlate, movingAverage, proteinGoal, weeklySlope } from "@/lib/domain/body";
-import { addDays, addMonths, buckets, dayInZone, isoWeek, weekStart, zonedToUtc } from "@/lib/domain/dates";
+import { movingAverage, proteinGoal, weeklySlope } from "@/lib/domain/body";
+import { addDays, addMonths, dayInZone, isoWeek, weekStart, zonedToUtc } from "@/lib/domain/dates";
 import { analyse, type CoachData } from "@/lib/domain/insights";
 import { e1rm, liftRecords, muscleStats, stagnation, suggest, summarize, volume } from "@/lib/domain/strength";
 import type { ActivityRow, LiftSession, SetRow } from "@/lib/domain/types";
@@ -32,14 +32,6 @@ describe("datums", () => {
     expect(zonedToUtc("2026-10-25", "12:00", "Europe/Amsterdam").toISOString()).toBe("2026-10-25T11:00:00.000Z");
   });
   it("een late avond hoort bij de lokale dag", () => expect(dayInZone(new Date("2026-06-30T22:30:00Z"), "Europe/Amsterdam")).toBe("2026-07-01"));
-  it("periodes sluiten op elkaar aan", () => {
-    for (const p of ["week", "maand", "kwartaal", "jaar", "alles"] as const) {
-      const b = buckets(p, "2026-12-25", "2025-02-10");
-      b.slice(1).forEach((x, i) => expect(x.start).toBe(addDays(b[i].end, 1)));
-      expect(b.at(-1)!.end >= "2026-12-25").toBe(true);
-    }
-    expect(buckets("alles", "2026-12-25", "2025-02-10")[0].start).toBe("2025-02-01");
-  });
 });
 
 describe("kracht", () => {
@@ -149,10 +141,6 @@ describe("lichaam en voeding", () => {
     // Bij 70 kilo is dat 100 tot 125 gram.
     expect(proteinGoal({ ...o, perKg: null, goal: "muscle", weightKg: 70 })).toMatchObject({ grams: 100, top: 125 });
     expect(proteinGoal({ ...o, weightKg: null }).basis).toBe("fallback");
-  });
-  it("geen verband bij te weinig data", () => {
-    expect(correlate([[1, 1], [2, 2]])).toBeNull();
-    expect(correlate(Array.from({ length: 20 }, (_, i) => [i, i * 2] as [number, number]))).toMatchObject({ strength: "strong" });
   });
 });
 

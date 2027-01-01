@@ -54,7 +54,7 @@ test("opent zonder login en is installeerbaar", async () => {
   await page.evaluate(() => navigator.serviceWorker.ready);
 });
 
-const f = flows({ page: () => page, prefix: "/#" });
+const f = flows({ page: () => page });
 f.basis();
 
 test("werkt offline en houdt de gegevens vast", async () => {
@@ -203,7 +203,10 @@ test("back-upbestand, en eerder gemaakte foto's blijven bewaard", async ({ brows
   await page.goto("/#/lichaam"); await expect(page.getByText("88,2").first()).toBeVisible(); await expect(page.locator("main").getByText(/foto/i)).toHaveCount(0);
   await save(page);
   const [d] = await Promise.all([page.waitForEvent("download"), page.getByText("Geavanceerd").click().then(() => page.getByRole("button", { name: "Downloaden" }).click())]), dump = JSON.parse((await import("node:fs")).readFileSync(await d.path(), "utf8"));
-  const [csv] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Sets" }).click()]); expect(csv.suggestedFilename()).toMatch(/sets.*\.csv$/);
+  for (const [knop, naam] of [["Activiteiten", "activiteiten"], ["Sets", "sets"], ["Voeding", "voeding"], ["Gewicht", "gewicht"]]) {
+    const [csv] = await Promise.all([page.waitForEvent("download"), page.getByRole("main").getByRole("button", { name: knop, exact: true }).click()]);
+    expect(csv.suggestedFilename()).toMatch(new RegExp(`${naam}.*\\.csv$`)); expect((await import("node:fs")).readFileSync(await csv.path(), "utf8")).toContain(";");
+  }
   // Foto's hebben geen scherm meer, maar wat er al stond gaat mee in de back-up en de repo.
   const id = "7d0c2f0e-5b1a-4c55-9a53-0a4a6f7b1c22", own = (Object.values(dump.docs) as { row: { profile_id?: string } }[]).find((x) => x.row.profile_id)!.row.profile_id;
   dump.docs[`progress_photos/${id}`] = { row: { id, profile_id: own, local_date: "2026-01-05", pose: "front", mime: "image/jpeg", created_at: "2026-01-05T08:00:00Z" } }; dump.photos = { [id]: "\\xffd8ffd9" };
