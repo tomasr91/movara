@@ -7,7 +7,7 @@ Deze repo bouwt twee apps. Ze delen de gegevens, de rekenregels en de bouwstenen
 | Movara | `src/app` | `/movara/` | de eerste gebruiker |
 | Movara, tweede persoon | `apps/twee` | `/movara/twee/` | de tweede gebruiker |
 
-`twee` is alleen de naam van de map en het adres. Op het scherm heet de app Movara. Hieronder heet de tweede app Twee.
+`twee` is alleen de naam van de map en het adres. In de app staat Movara, en onder het icoon op de telefoon Movara 2. Hieronder heet de tweede app Twee.
 
 ## Wat hoort waar
 
@@ -23,6 +23,7 @@ Deze repo bouwt twee apps. Ze delen de gegevens, de rekenregels en de bouwstenen
 - Een pagina in `apps/twee/pages` verwijst nu met één regel naar die van Movara (`export { default, metadata } from "@/app/..."`). Wil je een pagina voor Twee anders, vervang dan die ene regel door een eigen scherm. Movara merkt daar niets van.
 - In gedeelde code is `$app` de map van de app die gebouwd wordt. Gebruik liever een veld in de configuratie (`AppConfig` in `src/app-config.ts`) dan een vergelijking met de naam van de app.
 - Doelen staan per persoon in de database, bij Instellingen, Doelen. De configuratie bepaalt alleen waar een leeg profiel mee begint. Tips rekenen met de doelen.
+- Beide apps op één telefoon: het adres van de tweede valt binnen dat van de eerste. Staat Movara er al op, dan opent Android die in plaats van de tweede te installeren. Verwijder Movara dan, installeer eerst `/movara/twee/` en daarna `/movara/` (bron: https://web.dev/articles/building-multiple-pwas-on-the-same-domain).
 - De apps hebben op een toestel elk een eigen opslag (`id` in de configuratie). Wijzig die naam niet zodra de app in gebruik is.
 
 ## Het loopdoel
