@@ -8,6 +8,6 @@ export default {
   nav: [{ href: "/", label: "Home", icon: "home" }, { href: "/activiteiten", label: "Activiteiten", icon: "activity" }, { href: "/analyse", label: "Analyse", icon: "chart" }],
   settings: [{ href: "/instellingen", label: "Profiel" }, { href: "/instellingen/doelen", label: "Doelen" }, { href: "/instellingen/voeding", label: "Voeding" }, { href: "/instellingen/integraties", label: "Koppelingen" }, { href: "/instellingen/gegevens", label: "Gegevens" }],
   food: true,
-  start: { goal: "muscle", weekStrength: 2, weekCardio: 1, weekMinutes: 60, focus: null, race: null },
+  start: { goal: "muscle", weekStrength: 2, weekCardio: 1, weekMinutes: 60, maxReps: 10, focus: null, race: null },
   demo: { slower: 0, part: 1, weight: [77.4, 3.6] },
 } satisfies AppConfig as AppConfig;

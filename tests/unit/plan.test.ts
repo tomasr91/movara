@@ -1,4 +1,4 @@
-import { AIMS } from "@/lib/domain/aims";
+import { AIMS, fewer } from "@/lib/domain/aims";
 import { describe, expect, it } from "vitest";
 import type { CoachData } from "@/lib/domain/insights";
 import { gymPlan, runPlan } from "@/lib/domain/plan";
@@ -22,6 +22,11 @@ describe("overzicht voor de gym", () => {
     const [m] = gymPlan(data({ lifts: [lift("leg-extension", d, 73, [10])], tests: still("leg-extension") })).machines;
     expect(m).toMatchObject({ move: "heavier", label: "Zwaarder, 8 keer", now: "6 tot 8 herhalingen met 77 kg", next: { value: "8 × 77 kg", was: "was 10 × 73 kg" } });
     expect(gymPlan(data({ lifts: [lift("leg-extension", d, 73, [14])] })).machines[0].now).toBe("10 herhalingen met 73 kg");
+  });
+  it("houdt langere sets aan als je daarvoor koos", () => {
+    const aims = { ...AIMS, maxReps: 15 }, [m] = gymPlan(data({ aims, lifts: [lift("leg-extension", d, 73, [15])], tests: still("leg-extension") })).machines;
+    expect(m).toMatchObject({ move: "heavier", label: "Zwaarder, 12 keer", now: "10 tot 12 herhalingen met 77 kg", next: { value: "12 × 77 kg", was: "was 15 × 73 kg" } });
+    expect(gymPlan(data({ aims, lifts: [lift("leg-extension", d, 73, [15])] })).machines[0].now).toBe("15 herhalingen met 73 kg"); expect([5, 8, 10, 15, 20].map((n) => fewer(n).text)).toEqual(["3 tot 5", "6 tot 8", "6 tot 8", "10 tot 12", "14 tot 16"]);
   });
   it("zet je benen niet zwaarder als je vandaag of gisteren liep", () => {
     const at = (day: string) => gymPlan(data({ lifts: [lift("leg-extension", d, 73, [10])], tests: still("leg-extension"), activities: [act("run", day, 30)] })).machines[0];
