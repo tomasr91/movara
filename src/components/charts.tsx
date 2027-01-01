@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { Table2, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { Area, Bar, BarChart, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { cn } from "@/lib/cn";
 import { clock, dateShort, dec, duration } from "@/lib/format";
 import { PLACES, type WeekMix } from "@/lib/domain/activity-stats";
@@ -78,16 +78,16 @@ export function MixBars({ data, height = 190 }: { data: ({ label: string; long: 
 }
 
 /** Enkele reeks staven, met optioneel een doellijn. */
-export function SimpleBars({ data, unit, color = "var(--accent)", target, height = 200 }: { data: { key: string; label: string; long: string; value: number }[]; unit: Unit; color?: string; target?: { value: number; label: string }; height?: number }) {
+export function SimpleBars({ data, unit, color = "var(--accent)", target, height = 200 }: { data: { key: string; label: string; long: string; value: number; /** Eigen kleur voor deze staaf. */ color?: string }[]; unit: Unit; color?: string; target?: { value: number; label: string }; height?: number }) {
   if (!data.some((d) => d.value > 0)) return <NoData />;
-  const yt = ticks(0, Math.max(...data.map((d) => d.value), target?.value ?? 0), unit), left = !!target && data.at(-1)!.value >= target.value && data[0].value < target.value;
+  const yt = ticks(0, Math.max(...data.map((d) => d.value), target?.value ?? 0), unit), left = !!target && data.slice(-3).some((d) => d.value >= target.value) && data[0].value < target.value;
   return (
     <div style={{ height }} role="img" aria-label="Staafdiagram. Gebruik de tabelweergave voor alle waarden.">
       <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 340, height }}>
         <BarChart data={data} margin={{ top: 16, right: 0, left: -12, bottom: 0 }} barCategoryGap="22%">
           <CartesianGrid vertical={false} stroke="var(--grid)" /><XAxis dataKey="label" {...axis} minTickGap={14} /><YAxis {...axis} width={48} tickFormatter={(v) => tick(v, unit)} ticks={yt} domain={[0, yt.at(-1)!]} />
-          <Tooltip cursor={{ fill: "var(--raised)" }} isAnimationActive={false} content={({ active, payload }) => { const p = payload?.[0]?.payload; return active && p ? <Tip title={p.long} rows={[{ label: "Waarde", value: fmt(p.value, unit), color }, ...(target ? [{ label: target.label, value: fmt(target.value, unit) }] : [])]} /> : null; }} />
-          <Bar dataKey="value" fill={color} radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false} />
+          <Tooltip cursor={{ fill: "var(--raised)" }} isAnimationActive={false} content={({ active, payload }) => { const p = payload?.[0]?.payload; return active && p ? <Tip title={p.long} rows={[{ label: "Waarde", value: fmt(p.value, unit), color: p.color ?? color }, ...(target ? [{ label: target.label, value: fmt(target.value, unit) }] : [])]} /> : null; }} />
+          <Bar dataKey="value" fill={color} radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false}>{data.map((d) => <Cell key={d.key} fill={d.color ?? color} />)}</Bar>
           {target && <ReferenceLine y={target.value} stroke="var(--fg-2)" strokeWidth={1.5} strokeDasharray="6 4" label={{ value: `${target.label} ${fmt(target.value, unit)}`, position: left ? "insideTopLeft" : "insideTopRight", fill: "var(--fg-2)", fontSize: 12, dy: -18 }} />}
         </BarChart>
       </ResponsiveContainer>

@@ -165,7 +165,7 @@ test("COMMIT uit de repo wordt een training met sets, en alleen een vollediger v
   // Zelf een set verbeteren blijft kunnen, en een nieuwe ophaalronde laat dat staan.
   await open(); await page.getByRole("link", { name: "Sets aanpassen" }).click(); await page.getByLabel("Set 1, gewicht").first().fill("52,5"); await page.getByRole("button", { name: "Klaar" }).click(); await expect(page.locator("main")).toContainText("52,5");
   put("c4", [set(10, 42.5), set(9, 47.5), set(8, 47.5)]); await save(page); await open(); await expect(page.locator("main")).toContainText("52,5");
-  await page.goto("/#/analyse"); await expect(page.getByTestId("onderdeel").first()).toContainText("sets per week, laatste 4 weken"); await expect(page.getByTestId("week-sets")).toHaveCount(4);
+  await page.goto("/#/analyse"); await expect(page.getByTestId("onderdeel").filter({ hasText: "Kracht" })).toContainText(/sets per week.*Laatste 4 weken/); await expect(page.getByRole("img", { name: /^Sets per week, van oud naar nieuw/ })).toBeVisible();
   await page.goto("/#/analyse?deel=kracht"); await expect(page.getByRole("heading", { name: "Sets per week" })).toBeVisible(); await expect(page.getByRole("listitem").filter({ hasText: "Borst" })).toContainText("0,5 van 4 sets");
   // Een balk legt zichzelf uit, met een tik en met ingedrukt houden. Het menu van de browser blijft weg.
   const bar = page.getByRole("button", { name: /^Triceps/, includeHidden: true }), sheet = page.getByRole("dialog"); await bar.click(); await expect(sheet.getByTestId("bron")).toContainText("telt half"); await expect(sheet).toContainText("Chest press"); await page.getByRole("button", { name: "Sluiten" }).click(); await expect(sheet).toHaveCount(0);

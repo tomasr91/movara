@@ -161,13 +161,13 @@ export function flows(o: { page: () => Page; prefix: string; inDemo?: () => Prom
       await figure.dispatchEvent("pointerdown", at); await expect(tip).toContainText("Quadriceps"); await expect(tip).toContainText("Genoeg"); await figure.dispatchEvent("pointerup", at); await expect(tip).toHaveCount(0);
       const only = page.getByRole("button", { name: "Cardio", exact: true }); await expect(only).toHaveAttribute("aria-pressed", "false"); await expect(figure).toHaveAccessibleName(/cardio en kracht samen/);
       await only.click(); await expect(figure).toHaveAccessibleName(/dagen, cardio$/); await only.click(); await expect(figure).toHaveAccessibleName(/cardio en kracht samen/);
-      // Eén scherm met drie onderdelen, elk met een eigen pagina erachter.
+      // Een dashboard met vier onderwerpen, elk met een eigen pagina erachter.
       const part = (name: string) => page.getByRole("link", { name: new RegExp(`^${name}`) }), back = () => page.getByRole("main").getByRole("link", { name: "Analyse", exact: true }).click();
-      await go("/analyse"); await expect(page.getByTestId("onderdeel")).toHaveCount(3); await expect(page.getByRole("radio")).toHaveCount(0); await expect(page.locator("main")).toContainText("Nog te weinig metingen");
+      await go("/analyse"); await expect(page.getByTestId("onderdeel")).toHaveCount(4); await expect(page.getByRole("radio")).toHaveCount(0); await expect(page.getByTestId("onderdeel").filter({ hasText: "Voeding" })).toContainText("Doel"); await page.getByTestId("onderdeel").filter({ hasText: "Voeding" }).click(); await expect(page.getByRole("heading", { name: "Voeding" })).toBeVisible(); await back();
       // 30 minuten hardlopen vandaag en 90 minuten fietsen gisteren.
       await part("Conditie").click(); await expect(page.getByRole("heading", { name: "Conditie" })).toBeVisible(); await expect(page.getByRole("listitem").filter({ hasText: "Fietsen" })).toContainText("1:30 u"); await back();
       await part("Kracht").click(); await expect(page.getByText(/2 krachttrainingen zonder sets tellen niet mee\./)).toBeVisible(); await back();
-      await part("Gewicht").click(); await expect(page).toHaveURL(/deel=gewicht/); await expect(page.getByRole("button", { name: "Wegen", exact: true })).toBeVisible();
+      await part("Lichaam").click(); await expect(page).toHaveURL(/deel=gewicht/); await expect(page.getByRole("button", { name: "Wegen", exact: true })).toBeVisible();
     });
 
     test("weekdoel op Home, zonder tip", async () => {

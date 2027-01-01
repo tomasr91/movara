@@ -16,7 +16,7 @@ const mean = (n: number[]) => n.reduce((a, b) => a + b, 0) / n.length, share = (
  * Alleen dagen die af zijn. Zonder avondeten weten we niet of iemand weinig at of weinig invulde, dus zo'n dag telt pas mee als
  * het doel toch al gehaald is.
  */
-const complete = (d: FoodDay) => d.goal > 0 && ((d.items.length >= 2 && d.dinner) || dayProtein(d.items) >= d.goal);
+export const complete = (d: FoodDay) => d.goal > 0 && ((d.items.length >= 2 && d.dinner) || dayProtein(d.items) >= d.goal);
 
 /** Wat opvalt in je eten en waar je iets aan kunt doen, hooguit twee. Is er niets, dan blijft de lijst leeg. */
 export function foodPatterns({ today, days, sport, portions }: Input): FoodPattern[] {
