@@ -1,5 +1,5 @@
 import { DeleteWeight } from "@/components/body-client";
-import { BodyChart, BodyGoals } from "@/components/body-parts";
+import { BodyChart, BodyGoals, GoalSteps } from "@/components/body-parts";
 import { Empty, LinkButton, Rows, Section } from "@/components/ui";
 import { bodyGoals, bodyRows, movingAverage } from "@/lib/domain/body";
 import { addDays } from "@/lib/domain/dates";
@@ -20,4 +20,10 @@ export async function weightSection(ctx: Ctx) {
       </>}
     </>
   );
+}
+
+/** Alle tussendoelen en je einddoel voor spier en vet, achter Lichaam. */
+export async function stepsSection(ctx: Ctx) {
+  const [w, { outcome }] = await Promise.all([weightPoints(ctx.profileId), goals(ctx.profileId)]), aims = bodyGoals(w, outcome, ctx.today, ctx.tz);
+  return aims.length ? <GoalSteps goals={aims} today={ctx.today} /> : <Empty title="Nog geen doel" text="Kies een doel voor spier of vet. Zodra er een meting is, staan hier de stappen." action={<LinkButton href="/instellingen/doelen">Naar doelen</LinkButton>} />;
 }

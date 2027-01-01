@@ -14,19 +14,19 @@ import { getContext } from "@/server/context";
 import { foodDays } from "@/server/food-days";
 import { coachData, goals, weightPoints } from "@/server/queries";
 import { foodSection } from "./food";
-import { weightSection } from "./weight";
+import { stepsSection, weightSection } from "./weight";
 
 export const metadata = { title: "Analyse" };
-const TITLE = { kracht: "Kracht", cardio: "Conditie", gewicht: "Lichaam", voeding: "Voeding" };
+const TITLE = { kracht: "Kracht", cardio: "Conditie", gewicht: "Lichaam", voeding: "Voeding", doelen: "Op weg naar je doel" };
 
 /** Het dashboard: vier onderwerpen met de belangrijkste cijfers; achter elk zit een eigen pagina (`deel`). */
 export default async function Analyse({ searchParams }: { searchParams: Promise<{ deel?: string }> }) {
-  const ctx = await getContext(), { deel } = await searchParams, d = await coachData(ctx), part = deel === "kracht" || deel === "cardio" || deel === "gewicht" || deel === "voeding" ? deel : null;
+  const ctx = await getContext(), { deel } = await searchParams, d = await coachData(ctx), part = deel === "kracht" || deel === "cardio" || deel === "gewicht" || deel === "voeding" || deel === "doelen" ? deel : null;
   const strength = strengthRows(d), runs = fitnessRuns(d.activities, ctx.today), minutes = { now: cardioMinutes(d.activities, ctx.today), weeks: cardioWeeks(d.activities, ctx.today) }, vo2 = fitnessLine(d.activities, ctx.today);
   if (part) return (
     <div className="mx-auto max-w-xl">
-      <PageHeader back={{ href: "/analyse", label: "Analyse" }} title={TITLE[part]} />
-      {part === "kracht" ? <StrengthPart data={muscleAttention(d.activities, d.lifts, ctx.today, d.aims.focus).strength} from={muscleSources(d.activities, d.lifts, ctx.today).strength} rows={strength} focus={d.aims.focus} /> : part === "cardio" ? <CardioPart minutes={minutes} target={d.aims.minutes} runs={runs} line={vo2} sources={cardioSources(d.activities, ctx.today)} /> : part === "voeding" ? await foodSection(ctx) : await weightSection(ctx)}
+      <PageHeader back={part === "doelen" ? { href: "/analyse?deel=gewicht", label: "Lichaam" } : { href: "/analyse", label: "Analyse" }} title={TITLE[part]} />
+      {part === "kracht" ? <StrengthPart data={muscleAttention(d.activities, d.lifts, ctx.today, d.aims.focus).strength} from={muscleSources(d.activities, d.lifts, ctx.today).strength} rows={strength} focus={d.aims.focus} /> : part === "cardio" ? <CardioPart minutes={minutes} target={d.aims.minutes} runs={runs} line={vo2} sources={cardioSources(d.activities, ctx.today)} /> : part === "voeding" ? await foodSection(ctx) : part === "doelen" ? await stepsSection(ctx) : await weightSection(ctx)}
     </div>
   );
   const [points, food, { outcome }] = await Promise.all([weightPoints(ctx.profileId), foodDays(ctx), goals(ctx.profileId)]), body = bodyRows(points, ctx.today), line = movingAverage(points).filter((p) => p.date >= addDays(ctx.today, -90)), often = perWeek(d.activities, ctx.today), change = [...strength.arms.flatMap((a) => (a.fromSets ? [] : (a.trend ?? []))), ...strength.machines].flatMap((t) => t.change ?? []);
