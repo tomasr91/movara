@@ -37,5 +37,10 @@ export function strengthRows(d: CoachData): StrengthRows {
   return { arms: machines.length || used.size ? arms : [], machines };
 }
 
-/** In een paar tekens hoe het gaat: het verschil, "Nieuw" bij je eerste metingen of "Nog niet". */
-export const armWord = (a: ArmRow, pct: (n: number) => string) => (!a.trend ? "Nog niet" : a.trend.change === null ? "Nieuw" : Math.abs(a.trend.change) < SAME ? "Gelijk" : pct(a.trend.change));
+/** Een oefening met een verschil. `fromSets`: uit je sets berekend, niet gemeten. */
+export type Measured = { t: StrengthTrend; change: number; fromSets: boolean };
+/** Alles in drie groepen, per groep het grootste verschil vooraan. `fresh` zijn oefeningen die je nog te kort doet om te vergelijken. */
+export function strengthGroups({ arms, machines }: StrengthRows): { total: number; better: Measured[]; same: Measured[]; less: Measured[]; fresh: string[] } {
+  const all = [...arms.flatMap((a) => (a.trend ? [{ t: a.trend, fromSets: a.fromSets }] : [])), ...machines.map((t) => ({ t, fromSets: false }))], known = all.flatMap((x): Measured[] => (x.t.change === null ? [] : [{ ...x, change: x.t.change }])).sort((a, b) => Math.abs(b.change) - Math.abs(a.change));
+  return { total: known.length, better: known.filter((x) => x.change >= SAME), same: known.filter((x) => Math.abs(x.change) < SAME), less: known.filter((x) => x.change <= -SAME), fresh: all.filter((x) => x.t.change === null).map((x) => x.t.name) };
+}

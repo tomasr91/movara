@@ -210,7 +210,7 @@ export function flows(o: { page: () => Page }) {
       await go("/instellingen/gegevens"); await advanced(); await page.getByRole("button", { name: "Demo bekijken" }).click(); await expect(page.getByText("Demo-gegevens.")).toBeVisible({ timeout: 60_000 });
       await go("/coach"); await expect(page.getByTestId("keuze")).toHaveCount(0);
       await page.getByRole("link", { name: "Word ik sterker?" }).click(); await expect(page.getByTestId("oordeel")).toBeVisible(); await expect(page.getByRole("button", { name: /Leg extension/ })).toBeVisible();
-      await go("/coach?vraag=genoeg"); await expect(page.getByText("Sets per spier")).toBeVisible();
+      await go("/coach?vraag=genoeg"); await expect(page.getByText(/^Krijgen je .* genoeg\?$/)).toBeVisible();
       await go("/voeding"); await expect(page.getByTestId("patroon").first()).toContainText("Streepje is je doel");
       await go("/sportschool/training"); await expect(page.getByTestId("apparaat").first()).toBeVisible();
       await page.getByTestId("apparaat").first().click(); await expect(sheet().locator("animate").first()).toBeAttached(); await page.keyboard.press("Escape"); await expect(sheet()).toHaveCount(0);

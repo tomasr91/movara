@@ -1,7 +1,9 @@
+import { ChevronDown } from "lucide-react";
 import Link from "~/link";
 import { FitnessGoal, type Aim } from "./fitness-goal";
 import type { StrengthRows } from "@/lib/domain/arm-strength";
-import { enoughWord, setsPerWeek, type Attention, type CardioSource, type MuscleSource, type SetWeek } from "@/lib/domain/muscle-attention";
+import { muscleNames } from "@/lib/domain/aims";
+import { enoughWord, type Attention, type CardioSource, type MuscleSource } from "@/lib/domain/muscle-attention";
 import { MUSCLE_LABEL, type MuscleId } from "@/lib/domain/types";
 import { dateShort, dec, duration } from "@/lib/format";
 import { VO2_RUNS, type FitnessPoint } from "@/lib/domain/fitness";
@@ -19,21 +21,22 @@ export const amount = (tab: Tab, m: { value: number; level: number }) => tab ===
 const Nothing = ({ text, href, label }: { text: string; href: string; label: string }) => <div className="rounded-2xl border border-dashed border-line-strong px-5 py-8 text-center text-fg-2"><p>{text}</p><LinkButton href={href} className="mt-4">{label}</LinkButton></div>;
 
 type Sources = Record<MuscleId, MuscleSource[]>;
-/** Een balk per spier met de sets per week. */
-export function SetsPerMuscle({ data, from }: { data: Attention; from: Sources }) {
-  const used = data.muscles.filter((m) => m.value), none = data.muscles.filter((m) => !m.value).map((m) => MUSCLE_LABEL[m.id].toLowerCase()), skipped = data.skipped > 0 && skippedText("strength", data.skipped);
-  const rows = used.map((m) => ({ id: m.id, name: MUSCLE_LABEL[m.id], level: m.level, value: dec(m.value), enough: m.enough, sum: `${dec(m.value * 4)} sets in vier weken, dus ${dec(m.value)} per week. Genoeg is ${m.enough}.`, sources: from[m.id] }));
-  return <><h2 className="text-base">Sets per spier</h2><p className="mb-1.5 text-sm text-fg-2">Gemiddeld per week, laatste 4 weken</p><MuscleRows rows={rows} />{(none.length > 0 || skipped) && <p className="mt-2 text-sm text-fg-2">{none.length > 0 && `Niets: ${none.join(", ")}. `}{skipped}</p>}</>;
+/** Een balk per spier met de sets per week. Met een nadruk staan alleen die spieren open, de rest zit achter een tik. */
+export function SetsPerMuscle({ data, from, focus }: { data: Attention; from: Sources; focus: MuscleId[] }) {
+  const main = focus.length ? data.muscles.filter((m) => focus.includes(m.id)) : data.muscles.filter((m) => m.value), others = focus.length ? data.muscles.filter((m) => m.value && !focus.includes(m.id)) : [], skipped = data.skipped > 0 && skippedText("strength", data.skipped);
+  const rows = (list: typeof main) => list.map((m) => ({ id: m.id, name: MUSCLE_LABEL[m.id], level: m.level, value: dec(m.value), enough: m.enough, sum: `${dec(m.value * 4)} sets in vier weken, dus ${dec(m.value)} per week. Genoeg is ${m.enough}.`, sources: from[m.id] }));
+  return <><h2 className="text-base">{focus.length ? `Krijgen je ${muscleNames(focus)} genoeg?` : "Krijgen je spieren genoeg?"}</h2><p className="mb-1.5 text-sm text-fg-2">Sets per week, gemiddeld over 4 weken</p><MuscleRows rows={rows(main)} />
+    {others.length > 0 && <details className="group -mb-2 mt-2 border-t"><summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden"><span className="font-medium">Andere spieren</span><span className="flex items-center gap-2 text-sm text-fg-2">{others.filter((m) => m.level >= 1).length} van {others.length} genoeg<ChevronDown aria-hidden strokeWidth={1.75} className="size-4 text-fg-3 group-open:rotate-180" /></span></summary><div className="pb-2"><MuscleRows rows={rows(others)} /></div></details>}
+    {skipped && <p className="mt-3 text-sm text-fg-2">{skipped}</p>}</>;
 }
-/** Kracht op Analyse: eerst hoeveel sets je per week doet, dan of elke spier genoeg sets krijgt, dan hoe sterk je bent per apparaat. */
-export function StrengthPart({ data, rows, from, weeks }: { data: Attention; from: Sources; rows: StrengthRows; weeks: SetWeek[] }) {
+/** Kracht op Analyse beantwoordt twee vragen: word je sterker, en krijgen de spieren waar je op let genoeg sets. */
+export function StrengthPart({ data, rows, from, focus }: { data: Attention; from: Sources; rows: StrengthRows; focus: MuscleId[] }) {
   const skipped = data.skipped > 0 && skippedText("strength", data.skipped);
   return (
     <div className="space-y-3">
-      {weeks.some((w) => w.sets) && <ChartCard title="Sets per week" sub="Gemiddeld, laatste 4 weken" value={dec(setsPerWeek(weeks.slice(-4)))} table={{ head: ["Week tot en met", "Sets"], rows: [...weeks].reverse().map((w) => [dateShort(w.to), w.sets]) }}><SimpleBars data={weeks.map((w) => ({ key: w.to, label: dateShort(w.to), long: `${dateShort(w.from)} tot en met ${dateShort(w.to)}`, value: w.sets }))} unit="sets" color="var(--c-strength)" height={170} /></ChartCard>}
-      {data.counted ? <Card><SetsPerMuscle data={data} from={from} /></Card>
-        : <Nothing text={`In de laatste vier weken staan er nog geen sets. Die komen binnen via COMMIT.${skipped ? ` ${skipped}` : ""}`} href="/instellingen/integraties" label="COMMIT koppelen" />}
       {rows.arms.length + rows.machines.length > 0 && <StrengthTrends rows={rows} />}
+      {data.counted ? <Card><SetsPerMuscle data={data} from={from} focus={focus} /></Card>
+        : <Nothing text={`In de laatste vier weken staan er nog geen sets. Die komen binnen via COMMIT.${skipped ? ` ${skipped}` : ""}`} href="/instellingen/integraties" label="COMMIT koppelen" />}
     </div>
   );
 }

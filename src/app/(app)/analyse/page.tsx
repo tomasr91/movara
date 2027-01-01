@@ -26,7 +26,7 @@ export default async function Analyse({ searchParams }: { searchParams: Promise<
   if (part) return (
     <div className="mx-auto max-w-xl">
       <PageHeader back={{ href: "/analyse", label: "Analyse" }} title={TITLE[part]} />
-      {part === "kracht" ? <StrengthPart data={muscleAttention(d.activities, d.lifts, ctx.today, d.aims.focus).strength} from={muscleSources(d.activities, d.lifts, ctx.today).strength} rows={strength} weeks={setWeeks(d.lifts, ctx.today, 8)} /> : part === "cardio" ? <CardioPart minutes={minutes} target={d.aims.minutes} runs={runs} line={vo2} goal={aim} sources={cardioSources(d.activities, ctx.today)} /> : part === "voeding" ? await foodSection(ctx) : await weightSection(ctx)}
+      {part === "kracht" ? <StrengthPart data={muscleAttention(d.activities, d.lifts, ctx.today, d.aims.focus).strength} from={muscleSources(d.activities, d.lifts, ctx.today).strength} rows={strength} focus={d.aims.focus} /> : part === "cardio" ? <CardioPart minutes={minutes} target={d.aims.minutes} runs={runs} line={vo2} goal={aim} sources={cardioSources(d.activities, ctx.today)} /> : part === "voeding" ? await foodSection(ctx) : await weightSection(ctx)}
     </div>
   );
   const [points, food] = await Promise.all([weightPoints(ctx.profileId), foodDays(ctx)]), body = bodyRows(points, ctx.today), line = movingAverage(points).filter((p) => p.date >= addDays(ctx.today, -90)), often = perWeek(d.activities, ctx.today), change = [...strength.arms.flatMap((a) => (a.fromSets ? [] : (a.trend ?? []))), ...strength.machines].flatMap((t) => t.change ?? []);

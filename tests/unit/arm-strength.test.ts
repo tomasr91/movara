@@ -1,6 +1,6 @@
 import { AIMS } from "@/lib/domain/aims";
 import { expect, it } from "vitest";
-import { armWord, strengthRows } from "@/lib/domain/arm-strength";
+import { strengthGroups, strengthRows } from "@/lib/domain/arm-strength";
 import { cardioMinutes, cardioWeeks, fitnessRuns } from "@/lib/domain/fitness";
 import { reply } from "@/lib/domain/focus";
 import type { CoachData } from "@/lib/domain/insights";
@@ -10,7 +10,7 @@ const today = "2026-12-28", pct = (n: number) => `${Math.round(n * 100)}%`;
 const lift = (slug: string, m: MuscleId, date: string, weightKg: number) => ({ activityId: date, workoutId: date, exerciseId: slug, exerciseSlug: slug, exerciseName: slug, date, primary: [m], secondary: [], bodyweight: false, sets: [{ weightKg, reps: 10, rir: null, isWarmup: false }] }) as unknown as LiftSession;
 const test = (slug: string, date: string, kg: number) => ({ exerciseId: slug, exerciseSlug: slug, exerciseName: slug, date, kg });
 const data = (o: Partial<CoachData>): CoachData => ({ today, goal: "muscle", aims: AIMS, activities: [], lifts: [], tests: [], protein: [], proteinGoal: 150, weights: [], recovery: [], ...o });
-const row = [test("row", "2026-09-20", 100), test("row", "2026-12-20", 110)], words = (d: CoachData) => strengthRows(d).arms.map((a) => [a.name, armWord(a, pct)]);
+const row = [test("row", "2026-09-20", 100), test("row", "2026-12-20", 110)], words = (d: CoachData) => strengthRows(d).arms.map((a) => [a.name, !a.trend ? "Nog niet" : a.trend.change === null ? "Nieuw" : pct(a.trend.change)]);
 
 it("zet armen en schouders voorop, ook als er nog weinig te zien is", () => {
   expect(strengthRows(data({}))).toEqual({ arms: [], machines: [] });
@@ -30,4 +30,8 @@ it("telt cardio per week en wacht met VO2 max op genoeg goede loops", () => {
   expect(cardioWeeks(rows, today, 2)).toEqual([{ from: "2026-12-15", to: "2026-12-21", minutes: 30 }, { from: "2026-12-22", to: today, minutes: 60 }]); expect(cardioMinutes(rows, today)).toBe(23);
   const runs = ["2026-11-01", "2026-11-15", "2026-12-01", "2026-12-20"].map((d) => act("run", d, 40, { vo2max: 46 }));
   expect(fitnessRuns(runs, today)).toEqual({ count: 4, enough: true }); expect(fitnessRuns([...runs.slice(1), { ...runs[0], gpsOff: true }], today)).toEqual({ count: 3, enough: false });
+});
+it("verdeelt alles in sterker, gelijk en minder sterk", () => {
+  const two = (slug: string, now: number) => [test(slug, "2026-09-20", 100), test(slug, "2026-12-20", now)], g = strengthGroups(strengthRows(data({ tests: [...row, ...two("leg", 105), ...two("abs", 102), ...two("chest", 93)], lifts: [lift("press", "shoulders", today, 20)] })));
+  expect([g.better, g.same, g.less].map((l) => l.map((x) => x.t.slug))).toEqual([["row", "leg"], ["abs"], ["chest"]]); expect(g.total).toBe(4); expect(g.fresh).toEqual(["press"]);
 });

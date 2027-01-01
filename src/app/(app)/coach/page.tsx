@@ -17,12 +17,12 @@ export const metadata = { title: "Coach" };
 function Answer({ id, a, d }: { id: AskId; a: Reply; d: CoachData }) {
   const verdict = <><p data-testid="oordeel" className="display text-2xl">{a.verdict}</p><p className="mt-1 text-fg-2">{a.text}</p></>;
   let image: ReactNode = null;
-  if (id === "genoeg") image = <SetsPerMuscle data={muscleAttention(d.activities, d.lifts, d.today, d.aims.focus).strength} from={muscleSources(d.activities, d.lifts, d.today).strength} />;
+  if (id === "genoeg") image = <SetsPerMuscle data={muscleAttention(d.activities, d.lifts, d.today, d.aims.focus).strength} from={muscleSources(d.activities, d.lifts, d.today).strength} focus={d.aims.focus} />;
   return (
     <div className="mx-auto max-w-xl">
       <PageHeader back={{ href: "/coach", label: "Coach" }} title={ASK.find((x) => x.id === id)!.q} />
       <div className="space-y-3"><Card>{verdict}{image && <div className="mt-5">{image}</div>}</Card>
-        {id === "sterker" && <StrengthTrends rows={strengthRows(d)} />}</div>
+        {id === "sterker" && <StrengthTrends title="Per oefening" rows={strengthRows(d)} />}</div>
     </div>
   );
 }
