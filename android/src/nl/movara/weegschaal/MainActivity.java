@@ -21,7 +21,7 @@ import java.util.List;
 
 /** Eén scherm: de stappen die nog open staan, en daarna alleen of het werkt. */
 public final class MainActivity extends Activity {
-    private static final String WEIGHT = "android.permission.health.READ_WEIGHT", FAT = "android.permission.health.READ_BODY_FAT", BACKGROUND = "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND";
+    private static final String BACKGROUND = "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND";
     private TextView title, text;
     private Button main, second;
     private boolean busy, asked;
@@ -49,7 +49,7 @@ public final class MainActivity extends Activity {
         link(getIntent());
     }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); link(i); }
-    @Override protected void onResume() { super.onResume(); if (Sync.linked(this) && may(WEIGHT)) sync(); else show(); }
+    @Override protected void onResume() { super.onResume(); if (Sync.linked(this) && may(Sync.WEIGHT)) sync(); else show(); }
 
     /** Movara geeft de repo en de sleutel door. Een andere app kan dat ook proberen, dus eerst vragen waar het heen gaat. */
     private void link(Intent i) {
@@ -58,19 +58,23 @@ public final class MainActivity extends Activity {
         String repo = u.getQueryParameter("repo"), token = u.getQueryParameter("sleutel");
         setIntent(new Intent(this, MainActivity.class));
         if (repo == null || token == null || !repo.matches("[\\w-]+/[\\w.-]+(/[\\w-]+)?") || !token.matches("\\w{20,300}")) return;
-        new AlertDialog.Builder(this).setTitle("Koppelen aan Movara?").setMessage("Je gewicht en vetpercentage gaan dan naar " + repo + " op GitHub.")
+        new AlertDialog.Builder(this).setTitle("Koppelen aan Movara?").setMessage("Je metingen van de weegschaal gaan dan naar " + repo + " op GitHub.")
             .setNegativeButton("Annuleren", null)
             .setPositiveButton("Koppelen", (d, w) -> { Sync.prefs(this).edit().clear().putString("repo", repo).putString("token", token).apply(); SyncJob.schedule(this); next(); }).show();
     }
 
-    private boolean may(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
+    private boolean may(String p) { return Sync.may(this, p); }
     /** De toestemming voor de achtergrond komt pas na die voor het lezen. Android 14 kent hem soms niet. */
     private boolean background() { try { getPackageManager().getPermissionInfo(BACKGROUND, 0); return true; } catch (PackageManager.NameNotFoundException e) { return false; } }
     private void next() {
-        if (!may(WEIGHT)) ask(WEIGHT, FAT);
+        List<String> more = new ArrayList<>(Sync.missing(this));
+        if (!may(Sync.WEIGHT)) { more.add(0, Sync.WEIGHT); ask(more.toArray(String[]::new)); }
+        else if (offer()) { Sync.prefs(this).edit().putBoolean("offered", true).apply(); ask(more.toArray(String[]::new)); }
         else if (background() && !may(BACKGROUND)) ask(BACKGROUND);
         else sync();
     }
+    /** Wie al gekoppeld was, krijgt één keer de vraag om de andere metingen ook door te geven. Daarna is nee ook goed. */
+    private boolean offer() { return !Sync.missing(this).isEmpty() && !Sync.prefs(this).getBoolean("offered", false); }
     private void ask(String... p) {
         // Na twee keer weigeren toont Android niets meer. Dan kan het alleen nog bij Health Connect zelf.
         if (asked) { startActivity(new Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS").putExtra(Intent.EXTRA_PACKAGE_NAME, getPackageName())); return; }
@@ -78,7 +82,9 @@ public final class MainActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
         boolean ok = r.length > 0;
-        for (int i = 0; i < r.length; i++) if (r[i] != PackageManager.PERMISSION_GRANTED && !FAT.equals(p[i])) ok = false;
+        // Zonder gewicht of achtergrond gaat het niet vanzelf. De rest mag je weigeren.
+        for (int i = 0; i < r.length; i++) if (r[i] != PackageManager.PERMISSION_GRANTED && (Sync.WEIGHT.equals(p[i]) || BACKGROUND.equals(p[i]))) ok = false;
+        if (may(Sync.WEIGHT)) Sync.prefs(this).edit().putBoolean("offered", true).apply();
         asked = !ok;
         if (ok) next(); else show();
     }
@@ -95,10 +101,10 @@ public final class MainActivity extends Activity {
         int n = Sync.prefs(this).getInt("n", 0);
         long at = Sync.prefs(this).getLong("at", 0);
         if (!Sync.linked(this)) {
-            say("Koppel met Movara", "Deze app stuurt je gewicht en vetpercentage uit Fitdays door naar Movara. Open Movara, ga naar Instellingen, Koppelingen en tik bij Weegschaal op Koppelen.");
+            say("Koppel met Movara", "Deze app stuurt je metingen uit Fitdays door naar Movara. Open Movara, ga naar Instellingen, Koppelingen en tik bij Weegschaal op Koppelen.");
             main.setVisibility(View.GONE);
-        } else if (!may(WEIGHT)) {
-            say("Geef toestemming", "Zet Gewicht en Lichaamsvet aan. De app leest alleen die twee, en alleen van Fitdays.");
+        } else if (!may(Sync.WEIGHT)) {
+            say("Geef toestemming", "Zet alles aan: gewicht, vet, vetvrije massa, water, botmassa en rustverbranding. De app leest alleen wat Fitdays meet.");
             button(main, "Toestemming geven", this::next);
         } else if (busy) {
             say("Even kijken", "De app zoekt naar nieuwe metingen.");
@@ -110,6 +116,9 @@ public final class MainActivity extends Activity {
             say("Nog geen metingen", "Zet in Fitdays bij de instellingen Health Connect aan, en weeg je daarna een keer.");
             button(main, "Opnieuw kijken", this::sync);
             second();
+        } else if (offer()) {
+            say("Er kan meer mee", "Naast je gewicht kan Movara ook je vet, spieren, water, botmassa en rustverbranding laten zien. Sta dat hieronder toe.");
+            button(main, "Toestaan", this::next);
         } else if (background() && !may(BACKGROUND)) {
             say("Bijna klaar", "Je metingen staan in Movara. Sta ook lezen op de achtergrond toe, dan gaat het voortaan vanzelf.");
             button(main, "Toestaan", this::next);

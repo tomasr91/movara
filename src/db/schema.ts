@@ -439,6 +439,11 @@ export const bodyWeights = pgTable("body_weights", {
   weightKg: num("weight_kg", 5, 2).notNull(),
   /** Van een weegschaal die dat meet. Een schatting die per dag schommelt: alleen over weken te vergelijken. */
   fatPct: num("fat_pct", 4, 1),
+  /** Alles behalve vet. Spiermassa is dit min de botmassa. */
+  leanKg: num("lean_kg", 5, 2),
+  boneKg: num("bone_kg", 4, 2),
+  waterKg: num("water_kg", 5, 2),
+  bmrKcal: smallint("bmr_kcal"),
   createdAt: createdAt(),
 }, (t) => [
   uniqueIndex("body_weights_day_uq").on(t.profileId, t.localDate),

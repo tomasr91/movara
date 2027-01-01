@@ -2,13 +2,18 @@ package nl.movara.weegschaal;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.health.connect.HealthConnectException;
 import android.health.connect.HealthConnectManager;
 import android.health.connect.ReadRecordsRequestUsingFilters;
 import android.health.connect.ReadRecordsResponse;
 import android.health.connect.TimeInstantRangeFilter;
+import android.health.connect.datatypes.BasalMetabolicRateRecord;
 import android.health.connect.datatypes.BodyFatRecord;
+import android.health.connect.datatypes.BodyWaterMassRecord;
+import android.health.connect.datatypes.BoneMassRecord;
 import android.health.connect.datatypes.InstantRecord;
+import android.health.connect.datatypes.LeanBodyMassRecord;
 import android.health.connect.datatypes.WeightRecord;
 import android.os.OutcomeReceiver;
 import android.util.Base64;
@@ -27,6 +32,7 @@ import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.function.ToDoubleFunction;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -36,8 +42,23 @@ final class Sync {
     static final String FILE = "inbox/weegschaal.json";
     /** Health Connect geeft een app niet meer dan de laatste dertig dagen voor de toestemming. */
     private static final Duration WINDOW = Duration.ofDays(30);
-    /** Het vet hoort bij het gewicht dat vrijwel tegelijk gemeten is. */
+    /** Vet, water en de rest horen bij het gewicht dat vrijwel tegelijk gemeten is. */
     private static final long SAME_MS = 5 * 60_000;
+
+    private static final String MAY = "android.permission.health.READ_";
+    static final String WEIGHT = MAY + "WEIGHT";
+    /** Wat er bij een gewicht hoort: de toestemming, de naam in het bestand, de afronding en hoe je het leest. */
+    private record Extra<T extends InstantRecord>(String permission, String name, int digits, Class<T> type, ToDoubleFunction<T> value) {}
+    private static final double KCAL_PER_WATT_DAY = 86_400 / 4_184.0;
+    private static final List<Extra<?>> EXTRAS = List.of(
+        new Extra<>(MAY + "BODY_FAT", "fat", 1, BodyFatRecord.class, r -> r.getPercentage().getValue()),
+        new Extra<>(MAY + "LEAN_BODY_MASS", "lean", 2, LeanBodyMassRecord.class, r -> r.getMass().getInGrams() / 1000),
+        new Extra<>(MAY + "BONE_MASS", "bone", 2, BoneMassRecord.class, r -> r.getMass().getInGrams() / 1000),
+        new Extra<>(MAY + "BODY_WATER_MASS", "water", 2, BodyWaterMassRecord.class, r -> r.getBodyWaterMass().getInGrams() / 1000),
+        new Extra<>(MAY + "BASAL_METABOLIC_RATE", "bmr", 0, BasalMetabolicRateRecord.class, r -> r.getBasalMetabolicRate().getInWatts() * KCAL_PER_WATT_DAY));
+    static boolean may(Context c, String permission) { return c.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED; }
+    /** De metingen waar nog geen toestemming voor is, naast het gewicht. */
+    static List<String> missing(Context c) { return EXTRAS.stream().map(Extra::permission).filter(p -> !may(c, p)).toList(); }
 
     /** Een fout met een tekst voor op het scherm. */
     static final class Known extends Exception {
@@ -66,22 +87,30 @@ final class Sync {
     private static int once(Context c) throws Exception {
         Instant end = Instant.now(), start = end.minus(WINDOW);
         List<WeightRecord> weights = read(c, WeightRecord.class, start, end);
-        List<BodyFatRecord> fats = read(c, BodyFatRecord.class, start, end);
         List<JSONObject> found = new ArrayList<>();
         for (WeightRecord w : weights) {
             JSONObject o = new JSONObject().put("at", w.getTime().toString())
                 .put("day", w.getTime().atZone(w.getZoneOffset() != null ? w.getZoneOffset() : ZoneId.systemDefault()).toLocalDate().toString())
                 .put("kg", Math.round(w.getWeight().getInGrams() / 10) / 100.0);
-            long best = SAME_MS + 1;
-            for (BodyFatRecord f : fats) {
-                long apart = Math.abs(Duration.between(f.getTime(), w.getTime()).toMillis());
-                if (apart < best) { best = apart; o.put("fat", Math.round(f.getPercentage().getValue() * 10) / 10.0); }
-            }
             found.add(o);
         }
+        if (!found.isEmpty()) for (Extra<?> e : EXTRAS) if (may(c, e.permission())) add(c, e, weights, found, start, end);
         if (found.isEmpty()) return 0;
         upload(c, found, start);
         return found.size();
+    }
+
+    /** Zet één soort meting bij de gewichten waar hij het dichtst bij ligt in tijd. */
+    private static <T extends InstantRecord> void add(Context c, Extra<T> e, List<WeightRecord> weights, List<JSONObject> found, Instant start, Instant end) throws Exception {
+        List<T> all = read(c, e.type(), start, end);
+        double round = Math.pow(10, e.digits());
+        for (int i = 0; i < found.size(); i++) {
+            long best = SAME_MS + 1;
+            for (T r : all) {
+                long apart = Math.abs(Duration.between(r.getTime(), weights.get(i).getTime()).toMillis());
+                if (apart < best) { best = apart; found.get(i).put(e.name(), Math.round(e.value().applyAsDouble(r) * round) / round); }
+            }
+        }
     }
 
     private static <T extends InstantRecord> List<T> read(Context c, Class<T> type, Instant start, Instant end) throws Exception {

@@ -35,11 +35,11 @@ COMMIT draait op het platform van EGYM (Netpulse). `data-repo/commit.mjs` logt e
 
 ## Weegschaal met de app Fitdays
 
-Fitdays zet gewicht en vetpercentage in Health Connect, de gezondheidsopslag van Android. Een webapp kan daar niet bij, dus een kleine hulpapp (`android/`) doet dat.
+Fitdays zet gewicht, vetpercentage, vetvrije massa, botmassa, water en rustverbranding in Health Connect, de gezondheidsopslag van Android. Een webapp kan daar niet bij, dus een kleine hulpapp (`android/`) doet dat.
 
-- De hulpapp kijkt ongeveer elk uur in Health Connect en schrijft nieuwe metingen naar `inbox/weegschaal.json` in de privé-repo. Alleen metingen van Fitdays, en alleen gewicht en vetpercentage. Verder gaat er niets naartoe. Movara leest het bestand bij het openen, zoals dat van Garmin.
+- De hulpapp kijkt ongeveer elk uur in Health Connect en schrijft nieuwe metingen naar `inbox/weegschaal.json` in de privé-repo. Alleen metingen van Fitdays, en alleen die zes. Naast het gewicht mag je elke soort weigeren. Verder gaat er niets naartoe. Movara leest het bestand bij het openen, zoals dat van Garmin.
 - Koppelen gaat met een tik in Movara bij Koppelingen. Movara opent de hulpapp met de repo en de sleutel, en de hulpapp vraagt eerst om bevestiging. De sleutel blijft in de eigen opslag van de app, zonder reservekopie.
-- Per dag telt één gewicht: de eerste meting met een vetpercentage (`scale-parse.ts`). Wat je zelf invulde wint. Een gewicht dat je weghaalt komt niet terug.
+- Per dag telt één gewicht: de eerste meting met een vetpercentage (`scale-parse.ts`). Wat je zelf invulde wint. Een gewicht dat je weghaalt komt niet terug. Spiermassa kent Health Connect niet: Movara rekent vetvrije massa min botmassa (`bodyRows` in `body.ts`), zoals weegschalen dat meestal doen. Visceraal vet, eiwit en lichaamsleeftijd geeft Fitdays niet door.
 - Nodig: Android 14 of nieuwer. Lezen op de achtergrond kan vanaf Android 15, en op 14 alleen met een recente versie van Health Connect. Anders gaat een meting mee als je de hulpapp opent.
 - Health Connect geeft hooguit dertig dagen van voor de toestemming.
 - Bouwen: `android/build.sh`, zonder Gradle. Het resultaat is `web/public/weegschaal.apk`, dat met de app meegaat. De ondertekensleutel staat niet in deze repo. Verhoog bij een wijziging `versionCode`.

@@ -3,7 +3,7 @@ import { canon, merge, type Doc, type Docs } from "@/lib/domain/merge";
 import { easyHr, toActivity, toRest, toSleep, type Obj } from "@/lib/domain/garmin-parse";
 import { lastSeen, parseCommit, parseTest, REST_MS } from "@/lib/domain/commit-parse";
 import { dayInZone, lastFetched } from "@/lib/domain/dates";
-import { toWeights } from "@/lib/domain/scale-parse";
+import { toWeights, type ScaleDay } from "@/lib/domain/scale-parse";
 import { importActivities, type IncomingActivity } from "@/server/activities";
 import { loadContext, sourceId } from "@/server/context";
 import { rebuildRecords } from "@/server/records";
@@ -105,10 +105,11 @@ const SOURCES: Record<Kind, (tx: never, ctx: Awaited<ReturnType<typeof loadConte
     const tests = await importTests(tx, ctx, rows(d.strength).map(parseTest).filter((x) => x !== null));
     return `${a.added + b.added} nieuw, ${a.updated + b.updated} bijgewerkt, ${a.duplicates + b.duplicates} mogelijk dubbel${tests ? `, ${tests} krachtmetingen` : ""}`;
   },
-  // De weegschaal, via de hulpapp op de telefoon (android/). Wat je zelf invulde wint; een ontbrekend vetpercentage komt erbij.
+  // De weegschaal, via de hulpapp op de telefoon (android/). Wat je zelf invulde wint; wat daar nog bij ontbreekt komt erbij.
   async health_connect(tx, ctx, d) {
-    const { days, last } = toWeights(rows(d.weights), scaleRead);
-    for (const x of days) await (tx as typeof db).insert(s.bodyWeights).values({ id: stableId(`gewicht:${ctx.profileId}:${x.date}`), profileId: ctx.profileId, localDate: x.date, weightKg: x.kg, fatPct: x.fatPct }).onConflictDoUpdate({ target: [s.bodyWeights.profileId, s.bodyWeights.localDate], set: { fatPct: sql`coalesce(${s.bodyWeights.fatPct}, excluded.fat_pct)` } });
+    const { days, seen, last } = toWeights(rows(d.weights), scaleRead), t = s.bodyWeights, by = (x: ScaleDay) => ({ fatPct: x.fatPct, leanKg: x.leanKg, boneKg: x.boneKg, waterKg: x.waterKg, bmrKcal: x.bmrKcal });
+    for (const x of seen) await (tx as typeof db).update(t).set({ fatPct: sql`coalesce(${t.fatPct}, ${x.fatPct})`, leanKg: sql`coalesce(${t.leanKg}, ${x.leanKg})`, boneKg: sql`coalesce(${t.boneKg}, ${x.boneKg})`, waterKg: sql`coalesce(${t.waterKg}, ${x.waterKg})`, bmrKcal: sql`coalesce(${t.bmrKcal}, ${x.bmrKcal})` }).where(and(eq(t.profileId, ctx.profileId), eq(t.localDate, x.date)));
+    for (const x of days) await (tx as typeof db).insert(s.bodyWeights).values({ id: stableId(`gewicht:${ctx.profileId}:${x.date}`), profileId: ctx.profileId, localDate: x.date, weightKg: x.kg, ...by(x) }).onConflictDoUpdate({ target: [s.bodyWeights.profileId, s.bodyWeights.localDate], set: { fatPct: sql`coalesce(${t.fatPct}, excluded.fat_pct)`, leanKg: sql`coalesce(${t.leanKg}, excluded.lean_kg)`, boneKg: sql`coalesce(${t.boneKg}, excluded.bone_kg)`, waterKg: sql`coalesce(${t.waterKg}, excluded.water_kg)`, bmrKcal: sql`coalesce(${t.bmrKcal}, excluded.bmr_kcal)` } });
     scaleRead = last;
     return days.length === 1 ? "1 dag met een meting" : `${days.length} dagen met een meting`;
   },

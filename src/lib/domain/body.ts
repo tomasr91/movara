@@ -36,6 +36,34 @@ export function weightVerdict(goal: Goal, weight: number, perWeek: number): "ok"
   return r < band[0] ? "below" : r > band[1] ? "above" : "ok";
 }
 
+/* -------------------------------------------------------- Samenstelling */
+
+export type BodyPoint = DayValue & { fat: number | null; lean: number | null; bone: number | null; water: number | null; bmr: number | null };
+export type BodyPart = "muscle" | "fat" | "bone" | "water" | "bmr";
+/** Eén schatting van de weegschaal. `now` is de laatste meting, `change` het verschil tussen de weekgemiddelden van nu en ongeveer vier weken eerder. */
+export type BodyRow = { id: BodyPart; now: number; change: { value: number; days: number } | null; points: (DayValue & { raw: number })[] };
+/** Zo rekent de weegschaal zelf ook: vetvrije massa is spier plus bot. Water en organen zitten bij spier in. */
+export const muscleKg = (p: Pick<BodyPoint, "lean" | "bone">) => (p.lean !== null && p.bone !== null ? p.lean - p.bone : null);
+const PART: Record<BodyPart, (p: BodyPoint) => number | null> = {
+  muscle: muscleKg,
+  fat: (p) => p.fat, bone: (p) => p.bone, water: (p) => (p.water === null ? null : (p.water / p.value) * 100), bmr: (p) => p.bmr,
+};
+const CHANGE_DAYS = 28, CHANGE_MIN = 14;
+/** Wat de weegschaal naast het gewicht schat, over het laatste jaar. Wat hij niet meet ontbreekt. */
+export function bodyRows(points: BodyPoint[], today: string): BodyRow[] {
+  return (Object.keys(PART) as BodyPart[]).flatMap((id) => {
+    const raw = points.flatMap((p) => { const value = PART[id](p); return value === null ? [] : [{ date: p.date, value }]; }).sort((a, b) => a.date.localeCompare(b.date)), last = raw.at(-1);
+    if (!last) return [];
+    const mean = movingAverage(raw), old = mean.filter((p) => p.date <= addDays(last.date, -CHANGE_DAYS)).at(-1) ?? mean[0], days = diffDays(last.date, old.date);
+    return [{ id, now: last.value, change: days >= CHANGE_MIN ? { value: mean.at(-1)!.value - old.value, days } : null, points: mean.map((p, i) => ({ ...p, raw: raw[i].value })).filter((p) => p.date >= addDays(today, -365)) }];
+  });
+}
+/** Spier, vet en bot in kilo's van de laatste meting die dat alle drie geeft. Samen het hele gewicht, want vet is wat er naast de vetvrije massa overblijft. */
+export function bodySplit(points: BodyPoint[]): { date: string; muscle: number; fat: number; bone: number } | null {
+  const p = points.filter((x) => x.lean !== null && x.bone !== null).at(-1);
+  return p ? { date: p.date, muscle: p.lean! - p.bone!, fat: p.value - p.lean!, bone: p.bone! } : null;
+}
+
 /* ------------------------------------------------------------------- Eiwit */
 
 /** Bovenkant van je range in gram eiwit per kg lichaamsgewicht, binnen de gangbare bandbreedte van 1,6 tot 2,2. */

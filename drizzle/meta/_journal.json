@@ -71,6 +71,13 @@
       "when": 1798468990966,
       "tag": "0009_rustige_grens",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798802123221,
+      "tag": "0010_weegschaal",
+      "breakpoints": true
     }
   ]
 }

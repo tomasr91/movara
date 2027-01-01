@@ -92,6 +92,10 @@ test("de weegschaal komt binnen uit de hulpapp, elke dag één keer", async () =
   await page.goto("/#/instellingen/integraties"); await expect(page.getByText("2 dagen met een meting")).toBeVisible();
   put("w2", [...list, { ...at(19, "06:00"), kg: 88.2, fat: 21.2 }]); await save(page); expect(count("body_weights")).toBe(before + 3);
   await page.goto("/#/instellingen/integraties"); await expect(page.getByText("1 dag met een meting")).toBeVisible(); await expect(page.getByRole("button", { name: "Opnieuw koppelen" })).toBeVisible();
+  // Een nieuwere hulpapp leest meer: dat komt bij de dagen die er al waren, zonder het gewicht te veranderen.
+  put("w3", [...list, { ...at(19, "06:00"), kg: 88.2, fat: 21.2, lean: 69.5, bone: 3.6, water: 48.7, bmr: 1871 }]); await save(page); expect(count("body_weights")).toBe(before + 3); expect(JSON.stringify(saved())).toContain("1871");
+  await page.goto("/#/analyse?deel=gewicht"); const parts = page.getByTestId("samenstelling"); await expect(parts).toContainText("65,9 kg"); await expect(parts).toContainText("55,2%"); await expect(parts).toContainText("1.871 kcal");
+  await parts.getByRole("button", { name: /^Vet/ }).click(); await parts.getByRole("button", { name: "Toon als tabel" }).click(); await expect(parts.getByRole("table")).toContainText("21,3%");
 });
 
 test("Garmin uit de repo komt binnen, één keer", async () => {

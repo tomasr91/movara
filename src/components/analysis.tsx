@@ -64,11 +64,12 @@ export function FitnessTile({ minutes, line, target, text }: { minutes: Minutes;
   );
 }
 
-export function WeightTile({ last, trend, today, initial }: { last: { date: string; value: number } | undefined; /** Pas als er genoeg metingen zijn. */ trend: string | null; today: string; initial: string }) {
+export function WeightTile({ last, trend, today, initial }: { last: { date: string; value: number; fat: number | null; muscle: number | null } | undefined; /** Pas als er genoeg metingen zijn. */ trend: string | null; today: string; initial: string }) {
   return (
     <Card data-testid="onderdeel">
       <Link href="/analyse?deel=gewicht" className="-m-2 block rounded-lg p-2 hover:bg-raised"><Head title="Gewicht" /></Link>
       <div className="flex items-center justify-between gap-3">{last ? <Big value={dec(last.value)}>kg, {trend ? trend.toLowerCase() : dateRelative(last.date, today).toLowerCase()}</Big> : <p className="text-fg-2">Nog geen meting</p>}<WeighButton today={today} weight={initial} /></div>
+      {last && (last.fat !== null || last.muscle !== null) && <p data-testid="lichaam" className="mt-1 text-sm text-fg-2">{last.muscle !== null && `Spier ${dec(last.muscle)} kg`}{last.muscle !== null && last.fat !== null && ", "}{last.fat !== null && `${last.muscle !== null ? "vet" : "Vet"} ${dec(last.fat)}%`}</p>}
     </Card>
   );
 }
