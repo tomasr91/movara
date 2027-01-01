@@ -145,17 +145,17 @@ function muscles(d: CoachData): Insight | null {
   const sessions = new Set(recent.filter((l) => !l.loose).map((l) => l.workoutId)).size;
   if (sessions < 4) return null;
   const w = weeklyMuscleSets(d.lifts, d.today, 4);
-  const behind = MUSCLE_IDS.filter((m) => w[m].sets < enoughSets(m, d.aims.focus)).sort((a, b) => +growing(d.aims.focus).includes(b) - +growing(d.aims.focus).includes(a) || w[a].sets - w[b].sets).slice(0, 3);
+  const behind = MUSCLE_IDS.filter((m) => w[m].sets < enoughSets(m, d.aims)).sort((a, b) => +growing(d.aims.focus).includes(b) - +growing(d.aims.focus).includes(a) || w[a].sets - w[b].sets).slice(0, 3);
   if (!behind.length) return null;
   const names = behind.map((m) => MUSCLE_LABEL[m].toLowerCase());
   return {
     key: `muscles:${behind[0]}`, tone: "attention", priority: 62, topic: "spieren",
     title: `${names.length === 1 ? `${MUSCLE_LABEL[behind[0]]} krijgt` : `${list(names).replace(/^./, (c) => c.toUpperCase())} krijgen`} weinig sets`,
-    observation: `In de laatste vier volledige weken bleef het aantal sets voor ${list(names)} onder wat genoeg is: ${enoughText(d.aims.focus)} per week.`,
-    evidence: behind.map((m) => ({ label: MUSCLE_LABEL[m], value: `${n1(w[m].sets)} van ${enoughSets(m, d.aims.focus)} sets per week` })),
+    observation: `In de laatste vier volledige weken bleef het aantal sets voor ${list(names)} onder wat genoeg is: ${enoughText(d.aims)} per week.`,
+    evidence: behind.map((m) => ({ label: MUSCLE_LABEL[m], value: `${n1(w[m].sets)} van ${enoughSets(m, d.aims)} sets per week` })),
     cause: "Je trainingen bevatten er weinig directe oefeningen voor, of die oefeningen vallen vaker af.",
     confidence: sessions >= 8 ? "high" : "medium", confidenceReason: `Gebaseerd op ${sessions} trainingen in vier weken. Secundaire spiergroepen tellen voor een halve set.`,
-    nextStep: `Doe twee keer per week ${enoughSets(behind[0], d.aims.focus) > 2 ? "2 sets" : "1 set"} speciaal voor ${names[0]}.`, metric: `sets:${behind[0]}`,
+    nextStep: `Doe ${d.aims.strength <= 1 ? "één keer" : "twee keer"} per week ${setsPerTraining([behind[0]], d.aims.focus) > 1 ? "2 sets" : "1 set"} speciaal voor ${names[0]}.`, metric: `sets:${behind[0]}`,
   };
 }
 

@@ -21,6 +21,9 @@ describe("sporttips over kracht", () => {
     expect(find({ lifts: at(12) }, "heavier")).toMatchObject({ title: "Zet de press wat zwaarder", step: "Probeer 44 kg op de press. Een paar herhalingen minder is dan prima." });
     expect(find({ lifts: at(8) }, "heavier")).toBeUndefined(); expect(find({ lifts: at(12, 0) }, "heavier")).toBeUndefined(); expect(find({ lifts: at(12).slice(1) }, "heavier")).toBeUndefined();
     expect(find({ lifts: h.map((d) => lift("Press", d, 42.5, [12])) }, "heavier")?.step).toContain("45 kg");
+    // EGYM telt per kilo. Dat blijkt uit een ouder gewicht dat niet op de stap past: van 15 kg ga je dan naar 16, niet naar 20.
+    const five = { incrementKg: 5 }, press = h.map((d) => lift("Press", d, 15, [12], five));
+    expect(find({ lifts: press }, "heavier")?.step).toContain("20 kg"); expect(find({ lifts: [lift("Press", "2026-09-01", 18, [12], five), ...press] }, "heavier")?.step).toContain("16 kg");
   });
   it("wijst terug naar een gewicht dat eerder lukte", () => {
     expect(find({ lifts: [lift("Leg press", "2026-12-02", 150, [12]), lift("Leg press", "2026-12-19", 123, [10])] }, "back_up")).toMatchObject({ title: "Er kan meer op de leg press", step: expect.stringContaining("137 kg") });

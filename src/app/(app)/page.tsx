@@ -28,7 +28,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const day = days.find((x) => x.date === date), goal = day?.goal ?? ctx.protein.grams, top = day?.top ?? ctx.protein.top, sum = (k: "kcal" | "carbs" | "fat") => entries.reduce((n, e) => n + (e[k] ?? 0), 0), protein = dayProtein(entries);
   const cals = ctx.settings.trackCalories, cg = ctx.settings.calorieGoal, fresh = !acts.length && !ctx.weight && !days.length;
   const next = nextUp(d, ctx.weekGoal), now = !holdOff(d, next.key, analyse(d)), busy = { gym: justStarted("gym") || d.activities.some((a) => a.date === today && a.category === "strength" && !a.loose), run: justStarted("run") };
-  const week = muscleAttention(acts, d.lifts, today, d.aims.focus, WEEK_DAYS), green = allGreen(week.both);
+  const week = muscleAttention(acts, d.lifts, today, d.aims, WEEK_DAYS), green = allGreen(week.both);
   return (
     <>
       <header className="mb-3 flex items-center justify-between">

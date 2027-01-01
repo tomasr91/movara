@@ -1,6 +1,6 @@
 import { addDays } from "./dates";
 import { cleanName } from "./loose-sets";
-import { enoughSets } from "./aims";
+import { enoughSets, type Aims } from "./aims";
 import { muscleStats, SECONDARY_SET_FACTOR, workSets } from "./strength";
 import { MUSCLE_IDS, type ActivityRow, type LiftSession, type MuscleId } from "./types";
 
@@ -72,7 +72,7 @@ function rank(counted: number, skipped: number, value: (m: MuscleId) => number, 
 }
 
 /** Hoeveel aandacht elke spiergroep kreeg in de laatste `days` dagen, vandaag meegerekend. */
-export function muscleAttention(activities: ActivityRow[], lifts: LiftSession[], today: string, focus: MuscleId[], days = ATTENTION_DAYS): { cardio: Attention; strength: Attention; both: Attention } {
+export function muscleAttention(activities: ActivityRow[], lifts: LiftSession[], today: string, aims: Pick<Aims, "focus" | "strength">, days = ATTENTION_DAYS): { cardio: Attention; strength: Attention; both: Attention } {
   const recent = (d: string) => d > addDays(today, -days) && d <= today, acts = activities.filter((a) => recent(a.date));
   const seconds = Object.fromEntries(MUSCLE_IDS.map((m) => [m, 0])) as Record<MuscleId, number>, cardio = acts.filter((a) => a.category !== "strength");
   let counted = 0;
@@ -84,7 +84,7 @@ export function muscleAttention(activities: ActivityRow[], lifts: LiftSession[],
   }
   const l = lifts.filter((x) => recent(x.date)), stats = muscleStats(l), withSets = new Set(l.map((x) => x.activityId));
   const sets = Object.fromEntries(MUSCLE_IDS.map((m) => [m, stats[m].sets])) as Record<MuscleId, number>;
-  const weeks = days / 7, c = rank(counted, cardio.length - counted, (m) => seconds[m] / weeks, (m) => enoughSeconds(m, focus)), k = rank(withSets.size, acts.filter((a) => a.category === "strength" && !withSets.has(a.id)).length, (m) => sets[m] / weeks, (m) => enoughSets(m, focus));
+  const weeks = days / 7, c = rank(counted, cardio.length - counted, (m) => seconds[m] / weeks, (m) => enoughSeconds(m, aims.focus)), k = rank(withSets.size, acts.filter((a) => a.category === "strength" && !withSets.has(a.id)).length, (m) => sets[m] / weeks, (m) => enoughSets(m, aims));
   // Samen: het deel dat kracht dekt plus het deel dat cardio dekt.
-  return { cardio: c, strength: k, both: rank(c.counted + k.counted, c.skipped + k.skipped, (m) => sets[m] / weeks / enoughSets(m, focus) + seconds[m] / weeks / enoughSeconds(m, focus), () => 1) };
+  return { cardio: c, strength: k, both: rank(c.counted + k.counted, c.skipped + k.skipped, (m) => sets[m] / weeks / enoughSets(m, aims) + seconds[m] / weeks / enoughSeconds(m, aims.focus), () => 1) };
 }
