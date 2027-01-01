@@ -29,7 +29,8 @@ export function PageHeader({ title, sub, actions, back }: { title: string; sub?:
         <h1 className="display text-[1.75rem] leading-tight">{title}</h1>
         {sub && <p className="mt-1 text-fg-2">{sub}</p>}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {/* Knoppen zijn hoger dan de titel. Zonder de negatieve marge staat de titel op dit scherm lager dan op andere. */}
+      {actions && <div className="-my-1.5 flex shrink-0 items-center gap-2">{actions}</div>}
     </header>
   );
 }

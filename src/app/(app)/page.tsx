@@ -31,19 +31,19 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const week = muscleAttention(acts, d.lifts, today, d.aims.focus, WEEK_DAYS), green = allGreen(week.both);
   return (
     <>
-      <header className="mb-4 flex items-center justify-between">
+      <header className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-3"><Mark className="size-8 text-accent lg:hidden" /><div><h1 className="display text-xl leading-tight sm:text-2xl first-letter:uppercase">{dateDay(today)}</h1><p className="text-sm text-fg-2">Week {isoWeek(today).week}</p></div></div>
         <div className="flex items-center gap-2">{!ctx.isDemo && <Updated today={today} tz={ctx.tz} />}<Link href="/instellingen" aria-label="Instellingen" className="-mr-2 grid size-11 place-items-center rounded-[10px] text-fg-2 hover:bg-raised lg:hidden"><Settings className="size-[22px]" strokeWidth={1.75} /></Link></div>
       </header>
 
       {fresh && <div className="mb-6"><Empty title="Begin met je eerste gegevens" text="Leg een activiteit vast of bekijk eerst hoe Movara eruitziet met demo-gegevens." action={<div className="flex flex-wrap justify-center gap-2"><LinkButton href="/activiteiten/nieuw" variant="primary">Activiteit toevoegen</LinkButton>{!ctx.isDemo && <DemoButton />}</div>} /></div>}
 
-      {!fresh && <nav aria-label="Waar op letten" className="mb-4 grid grid-cols-2 gap-2">{([["gym", "/sportschool", "Gym", <Dumbbell key="i" strokeWidth={1.75} />], ["run", "/hardlopen", "Hardlopen", <Runner key="i" />]] as const).map(([key, to, name, icon]) => { const first = now && key === next.key; return (
-        <LinkButton key={to} href={busy[key] ? `${to}/training` : to} size="lg" aria-label={first ? `${name}, aangeraden voor je volgende keer` : undefined} className={`relative h-16 flex-col gap-1 px-1 text-sm ${first ? "border-accent" : ""}`}>{icon}{name}{first && <span className="absolute -top-2.5 rounded-full bg-accent px-2 text-2xs font-semibold leading-4 text-accent-fg">Volgende</span>}</LinkButton>); })}</nav>}
+      {!fresh && <nav aria-label="Waar op letten" className="mb-3 grid grid-cols-2 gap-2">{([["gym", "/sportschool", "Gym", <Dumbbell key="i" strokeWidth={1.75} />], ["run", "/hardlopen", "Hardlopen", <Runner key="i" />]] as const).map(([key, to, name, icon]) => { const first = now && key === next.key; return (
+        <LinkButton key={to} href={busy[key] ? `${to}/training` : to} size="lg" aria-label={first ? `${name}, aangeraden voor je volgende keer` : undefined} className={`relative h-14 flex-col gap-1 px-1 text-sm ${first ? "border-accent" : ""}`}>{icon}{name}{first && <span className="absolute -top-2.5 rounded-full bg-accent px-2 text-2xs font-semibold leading-4 text-accent-fg">Volgende</span>}</LinkButton>); })}</nav>}
 
-      <div className={app.food ? "grid gap-4 lg:grid-cols-2 lg:items-start" : ""}>
+      <div className={app.food ? "grid gap-3 lg:gap-4 lg:grid-cols-2 lg:items-start" : ""}>
         {app.food && <FoodDay date={date} entries={entries} foods={foods} meals={meals} quick={quickFoods(ctx.settings.quickFoods, foods)} kcal={cals}>
-          <div className="-mx-2 -mt-2 mb-2 flex items-center justify-between">
+          <div className="-mx-2 -mt-2 mb-1 flex items-center justify-between">
             <LinkButton href={href(addDays(date, -1))} variant="ghost" size="icon" aria-label="Vorige dag" scroll={false}><ChevronLeft /></LinkButton>
             <h2 className="font-semibold first-letter:uppercase">{date >= addDays(today, -1) ? dateRelative(date, today) : dateLong(date)}</h2>
             <LinkButton href={href(addDays(date, 1))} variant="ghost" size="icon" aria-label="Volgende dag" className={date >= today ? "invisible" : ""} scroll={false}><ChevronRight /></LinkButton>
@@ -54,13 +54,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         </FoodDay>}
         <Card className={green ? "pb-0 sm:pb-0" : ""}>
           <div className="mb-2 flex items-start justify-between"><h2 className="font-semibold">Afgelopen 7 dagen</h2><More href="/analyse">Meer</More></div>
-          <div className={green ? "mb-2" : "mb-4"}><WeekGoal done={lastWeek(acts, today)} goal={ctx.weekGoal} /></div>
+          <div className={green ? "mb-2" : fresh ? "" : "mb-4"}><WeekGoal done={lastWeek(acts, today)} goal={ctx.weekGoal} /></div>
           {green ? (
             <details data-testid="week-klaar" className="group border-t">
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm [&::-webkit-details-marker]:hidden"><Check aria-hidden strokeWidth={2.25} className="size-4 text-good" /><span className="flex-1 text-fg-2">Alle spieren genoeg getraind in 7 dagen</span><ChevronDown aria-hidden strokeWidth={1.75} className="size-4 shrink-0 text-fg-3 group-open:rotate-180" /></summary>
               <div className="pb-5 pt-2"><MuscleWeek {...week} /></div>
             </details>
-          ) : <MuscleWeek {...week} />}
+          ) : !fresh && <MuscleWeek {...week} />}
         </Card>
       </div>
     </>
