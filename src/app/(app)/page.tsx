@@ -1,5 +1,5 @@
 import { justStarted } from "~/started";
-import { ChevronLeft, ChevronRight, Dumbbell, Settings } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Dumbbell, Settings } from "lucide-react";
 import Link from "~/link";
 import { DemoButton } from "@/components/demo-button";
 import { FoodDay } from "@/components/food-day";
@@ -11,7 +11,7 @@ import { Updated } from "@/components/updated";
 import { WeekGoal } from "@/components/week-goal";
 import { addDays, isDay, isoWeek } from "@/lib/domain/dates";
 import { dayProtein } from "@/lib/domain/food-plan";
-import { muscleAttention, WEEK_DAYS } from "@/lib/domain/muscle-attention";
+import { allGreen, muscleAttention, WEEK_DAYS } from "@/lib/domain/muscle-attention";
 import { analyse } from "@/lib/domain/insights";
 import { holdOff, nextUp } from "@/lib/domain/next-up";
 import { quickFoods } from "@/lib/domain/quick-foods";
@@ -27,6 +27,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const day = days.find((x) => x.date === date), goal = day?.goal ?? ctx.protein.grams, top = day?.top ?? ctx.protein.top, sum = (k: "kcal" | "carbs" | "fat") => entries.reduce((n, e) => n + (e[k] ?? 0), 0), protein = dayProtein(entries);
   const cals = ctx.settings.trackCalories, cg = ctx.settings.calorieGoal, fresh = !acts.length && !ctx.weight && !days.length;
   const next = nextUp(d, ctx.weekGoal), now = !holdOff(d, next.key, analyse(d)), busy = { gym: justStarted("gym") || d.activities.some((a) => a.date === today && a.category === "strength" && !a.loose), run: justStarted("run") };
+  const week = muscleAttention(acts, d.lifts, today, d.aims.focus, WEEK_DAYS), done = lastWeek(acts, today), body = <><div className="mb-4"><WeekGoal done={done} goal={ctx.weekGoal} /></div><MuscleWeek {...week} /></>;
   return (
     <>
       <header className="mb-5 flex items-center justify-between">
@@ -50,11 +51,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           <ProteinBar value={protein} from={goal} to={top} />
           {cals && <div className="mb-4 border-t pt-3"><KeyValues rows={[{ label: "Energie", value: `${int(sum("kcal"))}${cg ? ` van ${int(cg)}` : ""} kcal` }, { label: "Koolhydraten", value: `${dec(sum("carbs"), 0)} g` }, { label: "Vet", value: `${dec(sum("fat"), 0)} g` }]} />{entries.some((e) => e.kcal === null) && <p className="mt-2 text-2xs text-fg-3">Niet van alle producten zijn deze waarden bekend.</p>}</div>}
         </FoodDay>
-        <Card>
-          <div className="mb-2 flex items-start justify-between"><h2 className="font-semibold">Afgelopen 7 dagen</h2><More href="/analyse">Meer</More></div>
-          <div className="mb-4"><WeekGoal done={lastWeek(acts, today)} goal={ctx.weekGoal} /></div>
-          <MuscleWeek {...muscleAttention(acts, d.lifts, today, d.aims.focus, WEEK_DAYS)} />
-        </Card>
+        {allGreen(week.both, done, ctx.weekGoal) ? (
+          <Card className="py-0 sm:py-0"><details data-testid="week-klaar" className="group">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden"><h2 className="flex-1 font-semibold">Afgelopen 7 dagen</h2><span className="flex items-center gap-1.5 text-sm text-good"><Check aria-hidden strokeWidth={2.25} className="size-4" />Alles getraind</span><ChevronDown aria-hidden strokeWidth={1.75} className="size-4 shrink-0 text-fg-3 group-open:rotate-180" /></summary>
+            <div className="pb-4">{body}<div className="mt-2 flex justify-end"><More href="/analyse">Meer</More></div></div>
+          </details></Card>
+        ) : (
+          <Card><div className="mb-2 flex items-start justify-between"><h2 className="font-semibold">Afgelopen 7 dagen</h2><More href="/analyse">Meer</More></div>{body}</Card>
+        )}
       </div>
     </>
   );
