@@ -3,7 +3,7 @@ import { weeklySlope } from "./body";
 import { addDays, diffDays } from "./dates";
 import { pacing, zoneShare } from "./fitness";
 import type { CoachData } from "./insights";
-import { AIMS, fewer, setsPerTraining } from "./aims";
+import { AIMS, HELPED, fewer, setsPerTraining } from "./aims";
 import { workSets } from "./strength";
 import { SAME, strengthTrends } from "./strength-tests";
 import type { ActivityRow, LiftSession, MuscleId } from "./types";
@@ -119,7 +119,7 @@ function strengthTips(d: CoachData): Rule[] {
     done: (day) => { const old = by.get(stuck.slug)?.at(-1), now = onDay(day, stuck.slug); return old && now && now.reps >= 6 && (stuck.next.move === "heavier" ? now.weight > old.weight : now.weight < old.weight) ? moved(old, now) : null; },
   });
 
-  const gap = new Set(recent.map((l) => l.date)).size >= 3 && [...MISSING].sort(([a], [b]) => +focus.includes(b) - +focus.includes(a)).find(([m]) => !recent.some((l) => l.primary.includes(m)));
+  const gap = new Set(recent.map((l) => l.date)).size >= 3 && /* Wat in het rondje al meewerkt, vraagt alleen met nadruk een eigen oefening, net als bij `EXTRAS` in plan.ts. */ MISSING.filter(([m]) => focus.includes(m) || !HELPED.includes(m)).sort(([a], [b]) => +focus.includes(b) - +focus.includes(a)).find(([m]) => !recent.some((l) => l.primary.includes(m)));
   if (gap) out.push({
     key: `add:${gap[0]}`, machines: gap[2] ? [gap[2]] : [], title: `Doe er een oefening voor je ${MUSCLE[gap[0]]} bij`, href: STRENGTH,
     why: `In de laatste vier weken deed je geen oefening speciaal voor je ${MUSCLE[gap[0]]}.`, step: `Neem bijvoorbeeld ${gap[1]} mee, ${setsPerTraining([gap[0]], focus) > 1 ? "twee sets" : "één set"} van ${maxReps}.`,
@@ -131,7 +131,7 @@ function strengthTips(d: CoachData): Rule[] {
   const count = (m: MuscleId[]) => setsFor(recent, m), push = count(PUSH), pull = count(PULL);
   if (!gap && push + pull >= 8 && Math.max(push, pull) >= Math.min(push, pull) * 1.75) out.push(push > pull
     ? { key: "pull", title: "Doe er een trekoefening bij", href: STRENGTH, why: `Je deed de laatste vier weken ${push} sets duwen en ${pull} sets trekken.`, step: `Neem bijvoorbeeld roeien of de lat pulldown mee, twee sets van ${maxReps}.`, done: (day) => (setsFor(day.lifts, PULL) >= 2 && setsFor(day.lifts, PULL) >= setsFor(day.lifts, PUSH) ? "je trok evenveel of meer dan je duwde" : null) }
-    : { key: "push", title: "Doe er een duwoefening bij", href: STRENGTH, why: `Je deed de laatste vier weken ${pull} sets trekken en ${push} sets duwen.`, step: `Neem bijvoorbeeld de chest press of shoulder press mee, twee sets van ${maxReps}.`, done: (day) => (setsFor(day.lifts, PUSH) >= 2 && setsFor(day.lifts, PUSH) >= setsFor(day.lifts, PULL) ? "je duwde evenveel of meer dan je trok" : null) });
+    : { key: "push", title: "Doe er een duwoefening bij", href: STRENGTH, why: `Je deed de laatste vier weken ${pull} sets trekken en ${push} sets duwen.`, step: `Neem bijvoorbeeld de chest press${focus.includes("shoulders") ? " of shoulder press" : ""} mee, twee sets van ${maxReps}.`, done: (day) => (setsFor(day.lifts, PUSH) >= 2 && setsFor(day.lifts, PUSH) >= setsFor(day.lifts, PULL) ? "je duwde evenveel of meer dan je trok" : null) });
 
   // Altijd hetzelfde aantal herhalingen.
   const reps = recent.flatMap((l) => workSets(l).map((s) => s.reps)), usual = median(reps), days = new Set(recent.map((l) => l.date)), down = usual > 8 && maxReps <= AIMS.maxReps;

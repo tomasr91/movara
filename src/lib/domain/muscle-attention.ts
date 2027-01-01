@@ -43,19 +43,6 @@ export type Attention = {
 export const allGreen = (a: Attention) => a.muscles.every((m) => m.level >= 1);
 /** Overal in de app hetzelfde oordeel over een spier. */
 export const enoughWord = (level: number) => (level >= 1 ? "Genoeg" : level > 0 ? "Te weinig" : "Niets");
-/** Eén sport uit de cardio: hoe vaak, hoe lang en wanneer voor het laatst. `muscles` staat op volgorde van aandeel en is leeg als de sport niet toe te wijzen is. */
-export type CardioSource = { id: string; name: string; icon: string; category: ActivityRow["category"]; count: number; seconds: number; last: string; muscles: MuscleId[] };
-/** Uit welke activiteiten het cardiofiguur bestaat, van meeste naar minste tijd. */
-export function cardioSources(activities: ActivityRow[], today: string, days = ATTENTION_DAYS): CardioSource[] {
-  const by = new Map<string, CardioSource>();
-  for (const a of activities) {
-    if (a.category === "strength" || a.date <= addDays(today, -days) || a.date > today) continue;
-    const share = BY_CATEGORY[a.category] ?? BY_ICON[a.icon] ?? {};
-    const s = by.get(a.typeId) ?? { id: a.typeId, name: a.typeName, icon: a.icon, category: a.category, count: 0, seconds: 0, last: a.date, muscles: MUSCLE_IDS.filter((m) => share[m]).sort((x, y) => share[y]! - share[x]!) };
-    by.set(a.typeId, { ...s, count: s.count + 1, seconds: s.seconds + a.durationS, last: a.date > s.last ? a.date : s.last });
-  }
-  return [...by.values()].sort((a, b) => b.seconds - a.seconds);
-}
 /** Eén oefening of sport achter de balk van een spier. `amount` en `total` zijn sets of seconden, `factor` is het deel dat meetelt. */
 export type MuscleSource = { id: string; name: string; factor: number; total: number; days: { date: string; amount: number }[] } & ({ kind: "strength" } | { kind: "cardio"; icon: string; category: ActivityRow["category"] });
 /** Waar de waarde van elke spier vandaan komt: samen zijn `total` keer `factor` precies wat `muscleAttention` telt. Wat het meeste bijdraagt staat bovenaan, de nieuwste dag vooraan. */

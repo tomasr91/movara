@@ -2,6 +2,8 @@ import { strengthRows } from "./arm-strength";
 import { growing } from "./aims";
 import type { CoachData } from "./insights";
 import { muscleAttention } from "./muscle-attention";
+import { dec } from "@/lib/format";
+import { perWeek } from "./week-goal";
 import { MUSCLE_LABEL, type MuscleId } from "./types";
 
 /* De vaste vragen aan de coach. */
@@ -16,6 +18,8 @@ export function reply(id: AskId, d: CoachData): Reply | null {
   if (id === "genoeg") {
     const { counted, muscles } = muscleAttention(d.activities, d.lifts, d.today, d.aims.focus).strength, all = muscles.filter((m) => m.value || growing(d.aims.focus).includes(m.id)), fine = all.filter((m) => m.level >= 1), less = all.filter((m) => m.level < 1).sort((a, b) => a.level - b.level);
     if (counted < 2) return null;
+    // Zonder nadruk volgt het aantal sets per spier vanzelf uit hoe vaak je gaat, dus dan is dat de vraag.
+    if (!d.aims.focus.length) { const n = perWeek(d.activities, d.today).strength, goal = d.aims.strength; return { verdict: n >= goal ? "Ja" : n >= goal * 0.6 ? "Bijna" : "Nog niet", text: `Je ging de laatste 4 weken gemiddeld ${dec(n)} keer per week naar de gym. Je doel is ${goal}.` }; }
     const mean = all.reduce((n, m) => n + m.level, 0) / all.length;
     return { verdict: !less.length ? "Ja" : mean >= 0.6 ? "Bijna" : "Nog niet", text: !less.length ? "Gemiddeld over 4 weken krijgen alle spieren die je traint genoeg sets." : `${fine.length ? `${up(and(fine.slice(0, 3).map((m) => low(m.id))))} wel. ` : ""}Over 4 weken het minst: ${and(less.slice(0, 2).map((m) => low(m.id)))}.` };
   }

@@ -29,6 +29,8 @@ export const dateLong = (d: string) => df({ weekday: "long", day: "numeric", mon
 export const dateDay = (d: string) => df({ weekday: "long", day: "numeric", month: "short" }).format(at(d)).replace(".", "");
 export const dateShort = (d: string) => df({ day: "numeric", month: "short" }).format(at(d));
 export const monthShort = (d: string) => df({ month: "short" }).format(at(d));
+/** Onder een grafiek: alleen bij de eerste dag van elke maand de naam, de rest blijft leeg. */
+export const monthLabels = (days: string[]) => days.map((d, i) => (i && days[i - 1].slice(0, 7) === d.slice(0, 7) ? "" : monthShort(d)));
 export const monthLong = (d: string) => df({ month: "long", year: "numeric" }).format(at(d));
 export function dateRelative(d: string, today: string) {
   const n = Math.round((Date.parse(today) - Date.parse(d)) / 86_400_000);

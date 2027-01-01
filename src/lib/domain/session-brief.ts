@@ -51,8 +51,9 @@ export function contradicts(ask: string, text: string, { machines, run }: { mach
   return /\blo(?:op|pen)\b/i.test(ask) && ((run.pace !== null && pace.some((p) => p < run.pace! - 5)) || (planned > 0 && long.some((n) => n > planned)));
 }
 
-/** Het rondje zoals je het loopt: eerst alles, daarna per ronde alleen wat nog een keer moet. */
-export function gymRounds(machines: MachineAdvice[]): { title: string; rounds: MachineAdvice[][] } {
-  const rounds = [1, 2, 3].map((n) => machines.filter((m) => m.times >= n)).filter((r) => r.length), again = rounds[1]?.length ?? 0;
-  return { rounds, title: !again ? "Alle apparaten 1 keer" : again === machines.length ? `Alle apparaten ${Math.min(...machines.map((m) => m.times))} keer` : `Alle apparaten 1 keer, daarna ${again} nog een keer` };
+/** Het rondje zoals je het loopt: eerst alles, daarna per ronde alleen wat nog een keer moet. Gelijke rondes staan samen, en is alles gelijk, dan is er geen kopje nodig. */
+export function gymRounds(machines: MachineAdvice[]): { title: string; rounds: { label: string | null; machines: MachineAdvice[] }[] } {
+  const rounds = [1, 2, 3].map((n) => machines.filter((m) => m.times >= n)).filter((r) => r.length), same: { at: number[]; machines: MachineAdvice[] }[] = [], again = rounds[1]?.length ?? 0;
+  for (const [i, r] of rounds.entries()) { const last = same.at(-1); if (last?.machines.length === r.length) last.at.push(i + 1); else same.push({ at: [i + 1], machines: r }); }
+  return { rounds: same.map((g) => ({ label: same.length > 1 ? `Ronde ${g.at.join(" en ")}` : null, machines: g.machines })), title: !again ? "Alle apparaten 1 keer" : again === machines.length ? `Alle apparaten ${Math.min(...machines.map((m) => m.times))} keer` : `Alle apparaten 1 keer, daarna ${again} nog een keer` };
 }

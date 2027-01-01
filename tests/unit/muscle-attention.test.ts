@@ -1,6 +1,6 @@
 import { AIMS } from "@/lib/domain/aims";
 import { expect, it } from "vitest";
-import { allGreen, cardioSources, enoughWord, muscleAttention, muscleSources, setsPerWeek, setWeeks } from "@/lib/domain/muscle-attention";
+import { allGreen, enoughWord, muscleAttention, muscleSources, setsPerWeek, setWeeks } from "@/lib/domain/muscle-attention";
 import type { ActivityRow, LiftSession } from "@/lib/domain/types";
 
 const today = "2026-12-26";
@@ -35,12 +35,7 @@ it("telt sets, half voor helpende spieren, en meldt training zonder sets", () =>
   expect(strength).toMatchObject({ counted: 1, skipped: 1 }); expect(of(strength, "chest")).toMatchObject({ value: 1, level: 0.25 }); expect(of(strength, "triceps")).toMatchObject({ value: 0.5, level: 0.125 }); expect(of(strength, "quads").level).toBe(0);
   expect(cardio.counted).toBe(0); expect(cardio.muscles.every((m) => m.level === 0)).toBe(true);
 });
-it("laat zien uit welke sporten de cardio komt", () => {
-  const typed = (typeName: string, a: ActivityRow) => ({ ...a, typeId: typeName, typeName });
-  const rows = cardioSources([typed("Fietsen", act("a", "ride", "2026-12-08", 9)), typed("Fietsen", act("b", "ride", "2026-12-19", 24)), typed("Groepsles", act("c", "other", today, 20, "group")), typed("Fietsen", act("d", "ride", "2026-11-28", 60)), typed("Kracht", act("k", "strength", today, 60))], today);
-  expect(rows).toMatchObject([{ name: "Fietsen", count: 2, seconds: 33 * 60, last: "2026-12-19", muscles: ["quads", "glutes", "hamstrings", "calves"] }, { name: "Groepsles", muscles: [] }]);
-  expect([1, 0.99, 0].map(enoughWord)).toEqual(["Genoeg", "Te weinig", "Niets"]);
-});
+it("geeft elke stand een woord", () => { expect([1, 0.99, 0].map(enoughWord)).toEqual(["Genoeg", "Te weinig", "Niets"]); });
 it("legt een balk uit met precies de sets en minuten die erin zitten", () => {
   const press = { exerciseSlug: "chest-press-machine", exerciseName: "Chest press (machine)" }, acts = [act("a", "run", today, 60), act("b", "ride", "2026-12-20", 40)].map((a) => ({ ...a, typeId: a.category, typeName: a.category })), lifts = [{ ...lift("k", today, 2), ...press }, { ...lift("m", "2026-12-19", 1), ...press }, { ...lift("oud", "2026-10-01", 9), ...press }];
   const from = muscleSources(acts, lifts, today), all = muscleAttention(acts, lifts, today, AIMS.focus);

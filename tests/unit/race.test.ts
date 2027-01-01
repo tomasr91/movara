@@ -25,6 +25,8 @@ describe("10 km op 9 km/u", () => {
   });
   it("is gehaald bij de hele afstand in het doeltempo", () => {
     expect(raceView([run(3, 10, 400)], today, aim).reached).toBe(addDays(today, -3)); expect(raceView([run(3, 10, 405)], today, aim).reached).toBeNull(); expect(raceView([run(3, 9, 380)], today, aim).reached).toBeNull();
+    // Een fietsrit die als hardlopen binnenkwam.
+    expect(raceView([run(3, 11.35, 185)], today, aim)).toEqual({ aim, longest: null, speed: null, reached: null });
   });
 });
 describe("wat je loopt", () => {

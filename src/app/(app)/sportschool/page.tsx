@@ -21,7 +21,7 @@ export default async function GymBrief() {
       <Section title={p.phase === "after" ? "De volgende keer" : "Je training"}>
         {!p.machines.length ? <Empty title="Nog geen apparaten" text="Na een krachttraining met sets staat hier wat je gaat doen." /> : (
           <Card data-testid="samenvatting"><ol className="divide-y">
-            <Step n={1} title={round.title} sub={p.how.includes("2x nog") ? undefined : p.how}>{round.rounds.map((r, i) => <div key={i}>{round.rounds.length > 1 && <p className="mt-4 text-sm font-medium">Ronde {i + 1}</p>}<RoundTiles machines={r} sets={i === 0} /></div>)}</Step>
+            <Step n={1} title={round.title} sub={p.how.startsWith("Doe ") ? undefined : p.how}>{round.rounds.map((r, i) => <div key={i}>{r.label && <p className="mt-4 text-sm font-medium">{r.label}</p>}<RoundTiles machines={r.machines} sets={i === 0} /></div>)}</Step>
             {p.extras.map((e, i) => <Step key={e.slug + e.name} n={2 + i} title={e.name} sub={e.mine?.weightKg ? `${e.mine.reps} × ${kg(e.mine.weightKg)}${e.mine.perHand ? " per hand" : ""}, tussendoor of erna` : "Tussendoor of erna"} mark={`${e.times}x`} />)}
             {!p.rode && p.cardio.map((t) => (t.key === "ride_blocks" ? <Step key={t.key} n={2 + p.extras.length} title="Fietsen in korte blokken" sub="6 keer 1 minuut hard" mark="25 min" /> : <Step key={t.key} n={2 + p.extras.length} title="Rustig fietsen" mark="15 min" />))}
           </ol></Card>)}

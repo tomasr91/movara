@@ -12,6 +12,8 @@ const WINDOW = 42, RIEGEL = 1.06;
 const MIN_KM = 3;
 /** Horloges meten een tiende meer of minder. */
 const FULL = 0.99;
+/** Sneller dan 18 km/u gemiddeld is geen loop, maar een fietsrit die het horloge verkeerd bewaarde. */
+const TOO_FAST = 200;
 
 export type RaceRun = { id: string; date: string; km: number; /** Gemiddeld, in seconden per kilometer. */ pace: number };
 export type RaceView = {
@@ -27,7 +29,7 @@ export const kmh = (pace: number) => 3600 / pace;
 export const paceAt = (run: Pick<RaceRun, "km" | "pace">, km: number) => (run.km >= km * FULL ? run.pace : run.pace * (km / run.km) ** (RIEGEL - 1));
 
 export const raceRuns = (rows: ActivityRow[], today: string): RaceRun[] =>
-  trusted(rows).filter((a) => a.category === "run" && a.date <= today && !!a.distanceM && a.durationS > 0).sort((a, b) => a.startedAt.localeCompare(b.startedAt)).map((a) => ({ id: a.id, date: a.date, km: a.distanceM! / 1000, pace: a.durationS / (a.distanceM! / 1000) }));
+  trusted(rows).filter((a) => a.category === "run" && a.date <= today && !!a.distanceM && a.durationS > 0).sort((a, b) => a.startedAt.localeCompare(b.startedAt)).map((a) => ({ id: a.id, date: a.date, km: a.distanceM! / 1000, pace: a.durationS / (a.distanceM! / 1000) })).filter((r) => r.pace >= TOO_FAST);
 
 export function raceView(rows: ActivityRow[], today: string, aim: Race): RaceView {
   const all = raceRuns(rows, today), near = all.filter((r) => r.date > addDays(today, -WINDOW));

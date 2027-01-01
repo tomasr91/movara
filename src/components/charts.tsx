@@ -3,7 +3,8 @@ import { Table2, X } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { cn } from "@/lib/cn";
-import { clock, dateShort, dec } from "@/lib/format";
+import { clock, dateShort, dec, monthShort } from "@/lib/format";
+import { addMonths, diffDays, monthStart } from "@/lib/domain/dates";
 import { PLACES, type WeekMix } from "@/lib/domain/activity-stats";
 import { PLACE_COLOR, PLACE_LABEL } from "./icons";
 import { Card } from "./ui";
@@ -86,7 +87,7 @@ export function SimpleBars({ data, unit, color = "var(--fg-2)", target, height =
     <div style={{ height }} role="img" aria-label="Staafdiagram. Gebruik de tabelweergave voor alle waarden.">
       <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 340, height }}>
         <BarChart data={data} margin={{ top: 16, right: 0, left: -12, bottom: 0 }} barCategoryGap="22%">
-          <CartesianGrid vertical={false} stroke="var(--grid)" /><XAxis dataKey="label" {...axis} minTickGap={14} /><YAxis {...axis} width={48} tickFormatter={(v) => tick(v, unit)} ticks={yt} domain={[0, yt.at(-1)!]} />
+          <CartesianGrid vertical={false} stroke="var(--grid)" /><XAxis dataKey="label" {...axis} minTickGap={14} {...(data.some((d) => !d.label) && { interval: 0 })} /><YAxis {...axis} width={48} tickFormatter={(v) => tick(v, unit)} ticks={yt} domain={[0, yt.at(-1)!]} />
           <Tooltip cursor={{ fill: "var(--raised)" }} isAnimationActive={false} content={({ active, payload }) => { const p = payload?.[0]?.payload; return active && p ? <Tip title={p.long} rows={[{ label: "Waarde", value: fmt(p.value, unit), color: p.color ?? color }, ...(target ? [{ label: target.label, value: fmt(target.value, unit) }] : [])]} /> : null; }} />
           <Bar dataKey="value" fill={color} radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false}>{data.map((d) => <Cell key={d.key} fill={d.color ?? color} />)}</Bar>
           {target && <ReferenceLine y={target.value} stroke="var(--fg-2)" strokeWidth={1.5} strokeDasharray="6 4" label={{ value: `${target.label} ${fmt(target.value, unit)}`, position: left ? "insideTopLeft" : "insideTopRight", fill: "var(--fg-2)", fontSize: 12, dy: -18 }} />}
@@ -96,20 +97,28 @@ export function SimpleBars({ data, unit, color = "var(--fg-2)", target, height =
   );
 }
 
+/** De eerste dag van elke maand in beeld, hooguit zes. Over minder dan anderhalve maand zijn losse datums duidelijker. */
+function monthTicks(from: string, to: string): number[] | null {
+  if (diffDays(to, from) < 45) return null;
+  const out: number[] = [];
+  for (let d = addMonths(monthStart(from), 1); d <= to; d = addMonths(d, 1)) out.push(Date.parse(d));
+  const every = Math.ceil(out.length / 6);
+  return out.filter((_, i) => (out.length - 1 - i) % every === 0);
+}
 type TrendPoint = { date: string; value: number; raw?: number | null; id?: string };
 /** Trendlijn. `raw` toont losse metingen als punten achter het gemiddelde. */
 export function Trend({ data, unit, color = "var(--fg-2)", target, reversed, height = 220, valueLabel = "Waarde", rawLabel = "Meting", href }: { data: TrendPoint[]; unit: Unit; color?: string; target?: { value: number; label: string }; reversed?: boolean; height?: number; valueLabel?: string; rawLabel?: string; href?: string }) {
   const router = useRouter();
   if (data.length < 2) return <NoData>{data.length ? "Nog één meting erbij en je ziet hier een trend." : undefined}</NoData>;
   const pts = data.map((d) => ({ ...d, t: Date.parse(d.date) })), all = [...pts.flatMap((p) => [p.value, ...(p.raw != null ? [p.raw] : [])]), ...(target ? [target.value] : [])];
-  const lo = Math.min(...all), hi = Math.max(...all), yt = ticks(lo, hi, unit), dots = pts.length <= 40 && !pts.some((p) => p.raw != null);
+  const lo = Math.min(...all), hi = Math.max(...all), yt = ticks(lo, hi, unit), months = monthTicks(data[0].date, data.at(-1)!.date), dots = pts.length <= 40 && !pts.some((p) => p.raw != null);
   const go = (i: number | string | null | undefined) => { const p = pts[Number(i)]; if (href && p?.id && i != null) router.push(`${href}${p.id}`); };
   return (
     <div style={{ height }} role="img" aria-label={`Lijngrafiek met ${pts.length} metingen. Gebruik de tabelweergave voor alle waarden.`}>
       <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 340, height }}>
         <ComposedChart data={pts} margin={{ top: 8, right: 8, left: -8, bottom: 0 }} onClick={(e) => go(e?.activeTooltipIndex)} className={href ? "cursor-pointer" : ""}>
           <CartesianGrid vertical={false} stroke="var(--grid)" />
-          <XAxis dataKey="t" type="number" scale="time" domain={["dataMin", "dataMax"]} {...axis} minTickGap={36} tickFormatter={(t) => dateShort(new Date(t).toISOString().slice(0, 10))} />
+          <XAxis dataKey="t" type="number" scale="time" domain={["dataMin", "dataMax"]} {...axis} minTickGap={months ? 4 : 36} {...(months && { ticks: months })} tickFormatter={(t) => (months ? monthShort : dateShort)(new Date(t).toISOString().slice(0, 10))} />
           <YAxis {...axis} width={52} reversed={reversed} domain={[yt[0], yt.at(-1)!]} ticks={yt} tickFormatter={(v) => tick(unit === "pace" ? Math.round(v) : v, unit)} />
           <Tooltip cursor={{ stroke: "var(--line-strong)" }} isAnimationActive={false} content={({ active, payload }) => { const p = payload?.[0]?.payload; return active && p ? <Tip title={dateShort(p.date)} rows={[{ label: valueLabel, value: fmt(p.value, unit), color }, ...(p.raw != null ? [{ label: rawLabel, value: fmt(p.raw, unit) }] : [])]} hint={href && p.id ? "Tik om te openen" : undefined} /> : null; }} />
           {pts.some((p) => p.raw != null) && <Line dataKey="raw" stroke="none" dot={{ r: 2, fill: "var(--fg-3)", stroke: "none", opacity: 0.55 }} activeDot={false} isAnimationActive={false} />}

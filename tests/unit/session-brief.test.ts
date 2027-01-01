@@ -20,8 +20,13 @@ describe("vóór je training", () => {
   });
   it("zet de rondes onder elkaar: eerst alles, daarna wat nog een keer moet", () => {
     const r = gymRounds([machine("borst", 2), machine("been", 1), machine("rug", 2)]);
-    expect(r.title).toBe("Alle apparaten 1 keer, daarna 2 nog een keer"); expect(r.rounds.map((x) => x.map((m) => m.id))).toEqual([["borst", "been", "rug"], ["borst", "rug"]]);
-    expect(gymRounds([machine("a", 1), machine("b", 1)])).toMatchObject({ title: "Alle apparaten 1 keer", rounds: [[{ id: "a" }, { id: "b" }]] }); expect(gymRounds([machine("a", 3), machine("b", 2)]).title).toBe("Alle apparaten 2 keer"); expect(gymRounds([]).rounds).toEqual([]);
+    expect(r.title).toBe("Alle apparaten 1 keer, daarna 2 nog een keer"); expect(r.rounds.map((x) => [x.label, ...x.machines.map((m) => m.id)])).toEqual([["Ronde 1", "borst", "been", "rug"], ["Ronde 2", "borst", "rug"]]);
+    expect(gymRounds([machine("a", 1), machine("b", 1)])).toMatchObject({ title: "Alle apparaten 1 keer", rounds: [{ label: null, machines: [{ id: "a" }, { id: "b" }] }] }); expect(gymRounds([machine("a", 3), machine("b", 2)]).title).toBe("Alle apparaten 2 keer"); expect(gymRounds([]).rounds).toEqual([]);
+  });
+  it("toont gelijke rondes één keer", () => {
+    const at = (...times: Times[]) => gymRounds(times.map((n, i) => machine(String(i), n))), names = (r: ReturnType<typeof gymRounds>) => r.rounds.map((x) => [x.label, x.machines.length]);
+    expect(at(2, 2)).toMatchObject({ title: "Alle apparaten 2 keer", rounds: [{ label: null }] }); expect(names(at(2, 2))).toEqual([[null, 2]]);
+    expect(names(at(3, 2))).toEqual([["Ronde 1 en 2", 2], ["Ronde 3", 1]]); expect(names(at(3, 1))).toEqual([["Ronde 1", 2], ["Ronde 2 en 3", 1]]);
   });
   it("laat een tip weg die iets anders zegt dan het schema", () => {
     const plan = { machines: [{ name: "Leg extension", set: "8 × 81 kg" }, { name: "Chest press", set: "10 × 49 kg" }] as MachineAdvice[], run: { length: "40 min", pace: 485 } as RunPlan }, no = (ask: string, text = "") => contradicts(ask, text, plan);

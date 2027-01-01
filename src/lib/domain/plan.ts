@@ -31,7 +31,7 @@ export type GymPlan = { first: SportTip | null; phase: Phase; roundDone: boolean
 const CARDIO = "/analyse?deel=cardio";
 /** De volgorde van het rondje langs de apparaten. Wat hier niet in staat, komt daarna. */
 const ROUND = ["chest-press-machine", "leg-extension", "commit-seated-row", "leg-press", "commit-abdominal-crunch", "lat-pulldown", "seated-leg-curl", "commit-back-extension"];
-/** Voor je schouders en armen, want die krijgen in het rondje alleen hulpwerk. Deed je er zelf al een andere oefening voor, dan gaat die voor. `home` doe je thuis, met dumbbells. */
+/** Voor je schouders en armen als daar de nadruk op ligt, want die krijgen in het rondje alleen hulpwerk. Zonder die nadruk is het rondje genoeg. Deed je er zelf al een andere oefening voor, dan gaat die voor. `home` doe je thuis, met dumbbells. */
 export const EXTRAS: { muscle: MuscleId; slug: string; name: string; home?: boolean }[] = [
   { muscle: "shoulders", slug: "shoulder-press-machine", name: "Shoulder press" }, { muscle: "biceps", slug: "dumbbell-curl", name: "Dumbbell curl", home: true }, { muscle: "triceps", slug: "dumbbell-triceps-extension", name: "Overhead triceps extension", home: true },
 ];
@@ -44,7 +44,7 @@ function dropsOff(l: LiftSession | undefined) {
   return s.length >= 3 && first.weightKg === last!.weightKg && last!.reps <= first.reps * 0.6 ? { sets: s.length, first: first.reps, last: last!.reps } : null;
 }
 
-const roundHow = ({ focus }: CoachData["aims"]) => `Doe eerst het hele rondje en daarna de apparaten met 2x nog een keer.${focus.length ? ` Zo ligt de nadruk op je ${muscleNames(focus)}.` : ""}`;
+const roundHow = ({ focus }: CoachData["aims"]) => (focus.length ? `Doe eerst het hele rondje en daarna de apparaten met 2x nog een keer. Zo ligt de nadruk op je ${muscleNames(focus)}.` : "Doe het hele rondje twee keer.")
 /** De laatste dag, tot en met `until`, waarop je echt het rondje deed. */
 function lastRound(d: CoachData, until: string) {
   const by = new Map<string, Set<string>>();
@@ -112,7 +112,7 @@ export function gymPlan(all: CoachData, signals: Signal[] = [], mine: LooseExerc
   // Je eigen oefeningen, per spier de laatst gedane vooraan. Zonder eigen oefening staat er een voorstel, tenzij EGYM die spier al heeft.
   const ours = mine.map((m): Extra & { muscle?: MuscleId } => { const h = known.find((x) => x.at(-1)!.id === m.exerciseId), l = d.lifts.find((x) => x.exerciseId === m.exerciseId), advice = h ? advise(h) : null, primary = l?.primary ?? []; return { slug: l?.exerciseSlug ?? "", name: m.name, times: advice?.times ?? (today.easy ? 1 : setsPerTraining(primary, focus)), mine: m, /* Na je eerste set van vandaag gaat dit advies al over de volgende keer. */ advice: m.today.length ? null : advice, done: false, muscle: primary[0] }; });
   const egym = new Set(j.all.filter((h) => !own.has(h.at(-1)!.id)).map((h) => h.at(-1)!.primary[0])), chosen = new Set<Extra>();
-  const wanted = (home: boolean) => EXTRAS.filter((e) => !!e.home === home && (!focus.length || focus.includes(e.muscle))).flatMap((e): Extra[] => { const m = ours.find((x) => x.muscle === e.muscle && (!e.home || x.mine?.home)); if (m) chosen.add(m); return m ? [m] : egym.has(e.muscle) ? [] : [{ slug: e.slug, name: e.name, times: today.easy ? 1 : 2, mine: null, advice: null, done: false }]; });
+  const wanted = (home: boolean) => EXTRAS.filter((e) => !!e.home === home && focus.includes(e.muscle)).flatMap((e): Extra[] => { const m = ours.find((x) => x.muscle === e.muscle && (!e.home || x.mine?.home)); if (m) chosen.add(m); return m ? [m] : egym.has(e.muscle) ? [] : [{ slug: e.slug, name: e.name, times: today.easy ? 1 : 2, mine: null, advice: null, done: false }]; });
   const tidy = ({ slug, name, times, mine, advice }: Extra): Extra => ({ slug, name, times, mine, advice, done: (mine?.today.length ?? 0) >= times }), extras = wanted(false).map(tidy), home = wanted(true).map(tidy), extra = ours.filter((x) => !chosen.has(x)).map(tidy);
   // Je eigen sets doe je ook tussendoor, dus die zetten de pagina niet om.
   const phase: Phase = roundDone ? "after" : "round";

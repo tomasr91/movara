@@ -32,6 +32,8 @@ describe("sporttips over kracht", () => {
   it("noemt een spiergroep zonder eigen oefening", () => {
     const m: MuscleId[] = ["back", "chest", "quads", "hamstrings"];
     expect(find({ lifts: ["2026-12-10", "2026-12-17", "2026-12-24"].map((d) => lift("x", d, 40, [9], { primary: m })) }, "add:shoulders")?.title).toBe("Doe er een oefening voor je schouders bij");
+    // Zonder nadruk op armen en schouders is het hulpwerk in het rondje genoeg.
+    expect(find({ aims: { ...AIMS, focus: [] }, lifts: ["2026-12-10", "2026-12-17", "2026-12-24"].map((d) => lift("x", d, 40, [9], { primary: m })) }, "add:shoulders")).toBeUndefined();
   });
 });
 describe("sporttips over cardio", () => {

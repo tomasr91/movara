@@ -66,7 +66,8 @@ var fewer = (maxReps) => {
 var ENOUGH_SETS = 4;
 var KEEP_SETS = 2;
 var HELPS = { shoulders: "chest", triceps: "chest", biceps: "back" };
-var growing = (focus) => focus.length ? [.../* @__PURE__ */ new Set([...focus, ...focus.flatMap((m) => HELPS[m] ?? [])])] : [...MUSCLE_IDS];
+var HELPED = Object.keys(HELPS);
+var growing = (focus) => focus.length ? [.../* @__PURE__ */ new Set([...focus, ...focus.flatMap((m) => HELPS[m] ?? [])])] : MUSCLE_IDS.filter((m) => !HELPED.includes(m));
 var enoughSets = (m, focus) => growing(focus).includes(m) ? ENOUGH_SETS : KEEP_SETS;
 var setsPerTraining = (primary, focus) => primary.length && enoughSets(primary[0], focus) === ENOUGH_SETS ? 2 : 1;
 var and = (xs) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} en ${xs.at(-1)}`;
@@ -74,7 +75,7 @@ function muscleNames(muscles2) {
   const arms = muscles2.includes("biceps") && muscles2.includes("triceps");
   return and([...arms ? ["armen"] : [], ...muscles2.filter((m) => !arms || m !== "biceps" && m !== "triceps").map((m) => MUSCLE_LABEL[m].toLowerCase())]);
 }
-var enoughText = (focus) => growing(focus).length === MUSCLE_IDS.length ? `${ENOUGH_SETS} sets voor elke spier` : `${ENOUGH_SETS} sets voor je ${muscleNames(growing(focus))} en ${KEEP_SETS} voor de rest`;
+var enoughText = (focus) => !focus.length ? `${ENOUGH_SETS} sets voor elke grote spier en ${KEEP_SETS} voor je ${muscleNames(HELPED)}` : `${ENOUGH_SETS} sets voor je ${muscleNames(growing(focus))} en ${KEEP_SETS} voor de rest`;
 var toAims = (x, body = AIMS.body, race2 = null) => ({ focus: x.focusMuscles ? MUSCLE_IDS.filter((m) => x.focusMuscles.includes(m)) : AIMS.focus, strength: x.weekStrength, cardio: x.weekCardio, minutes: x.weekMinutes, maxReps: x.maxReps, body, race: race2 });
 
 // src/db/reference/activity-types.ts
@@ -535,9 +536,10 @@ var WINDOW = 42;
 var RIEGEL = 1.06;
 var MIN_KM = 3;
 var FULL = 0.99;
+var TOO_FAST = 200;
 var kmh = (pace2) => 3600 / pace2;
 var paceAt = (run, km2) => run.km >= km2 * FULL ? run.pace : run.pace * (km2 / run.km) ** (RIEGEL - 1);
-var raceRuns = (rows2, today) => trusted(rows2).filter((a) => a.category === "run" && a.date <= today && !!a.distanceM && a.durationS > 0).sort((a, b) => a.startedAt.localeCompare(b.startedAt)).map((a) => ({ id: a.id, date: a.date, km: a.distanceM / 1e3, pace: a.durationS / (a.distanceM / 1e3) }));
+var raceRuns = (rows2, today) => trusted(rows2).filter((a) => a.category === "run" && a.date <= today && !!a.distanceM && a.durationS > 0).sort((a, b) => a.startedAt.localeCompare(b.startedAt)).map((a) => ({ id: a.id, date: a.date, km: a.distanceM / 1e3, pace: a.durationS / (a.distanceM / 1e3) })).filter((r) => r.pace >= TOO_FAST);
 function raceView(rows2, today, aim) {
   const all = raceRuns(rows2, today), near = all.filter((r) => r.date > addDays(today, -WINDOW));
   const best2 = near.filter((r) => r.km >= MIN_KM).sort((a, b) => paceAt(a, aim.km) - paceAt(b, aim.km))[0];
@@ -1193,7 +1195,8 @@ function strengthTips(d) {
       return old && now && now.reps >= 6 && (stuck.next.move === "heavier" ? now.weight > old.weight : now.weight < old.weight) ? moved(old, now) : null;
     }
   });
-  const gap = new Set(recent.map((l) => l.date)).size >= 3 && [...MISSING].sort(([a], [b]) => +focus.includes(b) - +focus.includes(a)).find(([m]) => !recent.some((l) => l.primary.includes(m)));
+  const gap = new Set(recent.map((l) => l.date)).size >= 3 && /* Wat in het rondje al meewerkt, vraagt alleen met nadruk een eigen oefening, net als bij `EXTRAS` in plan.ts. */
+  MISSING.filter(([m]) => focus.includes(m) || !HELPED.includes(m)).sort(([a], [b]) => +focus.includes(b) - +focus.includes(a)).find(([m]) => !recent.some((l) => l.primary.includes(m)));
   if (gap) out.push({
     key: `add:${gap[0]}`,
     machines: gap[2] ? [gap[2]] : [],
@@ -1205,7 +1208,7 @@ function strengthTips(d) {
   });
   const setsFor = (rows2, m) => rows2.filter((l) => l.primary.some((x) => m.includes(x))).reduce((n2, l) => n2 + workSets(l).length, 0), PUSH = ["chest", "shoulders", "triceps"], PULL = ["back", "biceps"];
   const count = (m) => setsFor(recent, m), push2 = count(PUSH), pull = count(PULL);
-  if (!gap && push2 + pull >= 8 && Math.max(push2, pull) >= Math.min(push2, pull) * 1.75) out.push(push2 > pull ? { key: "pull", title: "Doe er een trekoefening bij", href: STRENGTH, why: `Je deed de laatste vier weken ${push2} sets duwen en ${pull} sets trekken.`, step: `Neem bijvoorbeeld roeien of de lat pulldown mee, twee sets van ${maxReps}.`, done: (day) => setsFor(day.lifts, PULL) >= 2 && setsFor(day.lifts, PULL) >= setsFor(day.lifts, PUSH) ? "je trok evenveel of meer dan je duwde" : null } : { key: "push", title: "Doe er een duwoefening bij", href: STRENGTH, why: `Je deed de laatste vier weken ${pull} sets trekken en ${push2} sets duwen.`, step: `Neem bijvoorbeeld de chest press of shoulder press mee, twee sets van ${maxReps}.`, done: (day) => setsFor(day.lifts, PUSH) >= 2 && setsFor(day.lifts, PUSH) >= setsFor(day.lifts, PULL) ? "je duwde evenveel of meer dan je trok" : null });
+  if (!gap && push2 + pull >= 8 && Math.max(push2, pull) >= Math.min(push2, pull) * 1.75) out.push(push2 > pull ? { key: "pull", title: "Doe er een trekoefening bij", href: STRENGTH, why: `Je deed de laatste vier weken ${push2} sets duwen en ${pull} sets trekken.`, step: `Neem bijvoorbeeld roeien of de lat pulldown mee, twee sets van ${maxReps}.`, done: (day) => setsFor(day.lifts, PULL) >= 2 && setsFor(day.lifts, PULL) >= setsFor(day.lifts, PUSH) ? "je trok evenveel of meer dan je duwde" : null } : { key: "push", title: "Doe er een duwoefening bij", href: STRENGTH, why: `Je deed de laatste vier weken ${pull} sets trekken en ${push2} sets duwen.`, step: `Neem bijvoorbeeld de chest press${focus.includes("shoulders") ? " of shoulder press" : ""} mee, twee sets van ${maxReps}.`, done: (day) => setsFor(day.lifts, PUSH) >= 2 && setsFor(day.lifts, PUSH) >= setsFor(day.lifts, PULL) ? "je duwde evenveel of meer dan je trok" : null });
   const reps = recent.flatMap((l) => workSets(l).map((s) => s.reps)), usual = median2(reps), days2 = new Set(recent.map((l) => l.date)), down = usual > 8 && maxReps <= AIMS.maxReps;
   if (days2.size >= 4 && (down || usual <= maxReps - 3) && reps.filter((r) => Math.abs(r - usual) <= 1).length >= reps.length * 0.9) out.push({
     key: "reps",
@@ -1419,7 +1422,7 @@ function dropsOff(l) {
   const s = l ? workSets(l) : [], first = s[0], last = s.at(-1);
   return s.length >= 3 && first.weightKg === last.weightKg && last.reps <= first.reps * 0.6 ? { sets: s.length, first: first.reps, last: last.reps } : null;
 }
-var roundHow = ({ focus }) => `Doe eerst het hele rondje en daarna de apparaten met 2x nog een keer.${focus.length ? ` Zo ligt de nadruk op je ${muscleNames(focus)}.` : ""}`;
+var roundHow = ({ focus }) => focus.length ? `Doe eerst het hele rondje en daarna de apparaten met 2x nog een keer. Zo ligt de nadruk op je ${muscleNames(focus)}.` : "Doe het hele rondje twee keer.";
 function lastRound(d, until) {
   const by = /* @__PURE__ */ new Map();
   for (const l of d.lifts) if (ROUND.includes(l.exerciseSlug) && l.date <= until && workSets(l).length) by.set(l.date, (by.get(l.date) ?? /* @__PURE__ */ new Set()).add(l.exerciseSlug));
@@ -1480,7 +1483,7 @@ function gymPlan(all, signals = [], mine = [], now = Date.now()) {
     };
   });
   const egym = new Set(j.all.filter((h) => !own2.has(h.at(-1).id)).map((h) => h.at(-1).primary[0])), chosen = /* @__PURE__ */ new Set();
-  const wanted = (home2) => EXTRAS.filter((e) => !!e.home === home2 && (!focus.length || focus.includes(e.muscle))).flatMap((e) => {
+  const wanted = (home2) => EXTRAS.filter((e) => !!e.home === home2 && focus.includes(e.muscle)).flatMap((e) => {
     const m = ours.find((x) => x.muscle === e.muscle && (!e.home || x.mine?.home));
     if (m) chosen.add(m);
     return m ? [m] : egym.has(e.muscle) ? [] : [{ slug: e.slug, name: e.name, times: today.easy ? 1 : 2, mine: null, advice: null, done: false }];
