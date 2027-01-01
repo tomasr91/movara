@@ -66,7 +66,7 @@ export function bodySplit(points: BodyPoint[]): { date: string; muscle: number; 
 }
 
 /** Hoe ver je bent met een doel voor je lichaam. `now` is het gemiddelde over zeven dagen, `share` het deel van de weg sinds je het doel zette. */
-export type BodyGoal = { id: BodyAimId; now: number; target: number; share: number | null; reached: boolean };
+export type BodyGoal = { id: BodyAimId; start: number | null; now: number; target: number; share: number | null; reached: boolean };
 export function bodyNow(points: BodyPoint[], id: BodyAimId): number | null {
   return movingAverage(points.flatMap((p) => { const v = PART[id](p); return v === null ? [] : [{ date: p.date, value: v }]; })).at(-1)?.value ?? null;
 }
@@ -75,7 +75,7 @@ export function bodyGoals(points: BodyPoint[], goals: { kind: string; target: nu
     const g = goals.find((x) => x.kind === BODY_KIND[id]), now = bodyNow(points, id);
     if (!g || now === null) return [];
     const way = g.startValue === null ? 0 : g.target - g.startValue, share = way ? Math.min(1, Math.max(0, (now - g.startValue!) / way)) : null;
-    return [{ id, now, target: g.target, share, reached: share === null ? Math.abs(now - g.target) < 0.05 : share === 1 }];
+    return [{ id, start: g.startValue, now, target: g.target, share, reached: share === null ? Math.abs(now - g.target) < 0.05 : share === 1 }];
   });
 }
 

@@ -164,7 +164,7 @@ export function flows(o: { page: () => Page }) {
 
     test("weekdoel op Home, zonder tip", async () => {
       // Twee krachttrainingen vandaag zijn samen één keer. De rit van gisteren en de loop van vandaag zijn twee keer cardio.
-      await go("/"); await expect(page.getByRole("button", { name: "Weekdoel aanpassen. Kracht 1 van 2, Cardio 2 van 1" })).toBeVisible(); await expect(page.getByText(/tip gelukt|vraag de coach/i)).toHaveCount(0); await expect(page.getByRole("link", { name: /aangeraden voor je volgende keer$/ })).toHaveCount(1);
+      await go("/"); await expect(page.getByRole("button", { name: "Weekdoel aanpassen. Kracht 1 van 2, Cardio 2 van 1" })).toBeVisible(); await expect(page.getByText(/tip gelukt|vraag de coach/i)).toHaveCount(0); await expect(page.getByRole("link", { name: /aangeraden voor je volgende keer$/ })).toHaveCount(0);
       await expect(page.getByRole("navigation", { name: "Waar op letten" }).getByRole("link")).toHaveCount(2); await go("/voeding"); await expect(page.getByTestId("eiwit")).toBeVisible(); await go("/sportschool"); await expect(page.getByTestId("waarom")).toHaveText("Nu liever niet: je deed vandaag al kracht. Je spieren groeien juist in de rust erna, dus overmorgen is beter."); await go("/");
       await page.getByRole("link", { name: /^Gym/ }).click(); await expect(page.getByRole("heading", { name: "Gym", exact: true })).toBeVisible(); await expect(page.getByText("Nog geen apparaten")).toBeVisible();
       // Een set buiten EGYM: eerst via het formulier, daarna met één tik, en ook weer weg te halen.

@@ -13,7 +13,7 @@ describe("doel voor je lichaam", () => {
     expect(g.map((x) => x.id)).toEqual(["muscle", "fat"]); expect(g[0]).toMatchObject({ now: 61, share: 0.5, reached: false }); expect(g[1]).toMatchObject({ now: 19, share: 0.25 });
   });
   it("is gehaald als je voorbij je doel bent, en zegt niets zonder meting", () => {
-    expect(bodyGoals([at("2026-12-20", 79, 15, null)], [goal("body_fat", 16, 20), goal("muscle_mass", 62, 60)])).toEqual([{ id: "fat", now: 15, target: 16, share: 1, reached: true }]);
+    expect(bodyGoals([at("2026-12-20", 79, 15, null)], [goal("body_fat", 16, 20), goal("muscle_mass", 62, 60)])).toEqual([{ id: "fat", start: 20, now: 15, target: 16, share: 1, reached: true }]);
     expect(bodyGoals([at("2026-12-20", 79, 17, null)], [goal("body_fat", 16, null)])[0]).toMatchObject({ share: null, reached: false });
   });
   it("oordeelt niet over je gewicht als je een doel voor spier of vet hebt", () => {

@@ -30,17 +30,25 @@ export function BodyChart({ weight, rows, aim }: { weight: Points; rows: BodyRow
     </div>
   );
 }
-/** Hoe ver je bent, van waar je begon tot je doel. */
+/** Eén doel: waar je nu staat, met eronder de weg van je begin naar je doel. In de tegel op Analyse staat het begin er niet bij. */
+export function GoalTrack({ g, small }: { g: BodyGoal; small?: boolean }) {
+  const p = PART[g.id], at = (g.share ?? 0) * 100, text = (n: number) => value(n, p.unit, p.digits);
+  return (
+    <span className="block">
+      <span className="flex items-baseline justify-between gap-2"><span className={small ? "text-[13px] text-fg-2" : "font-medium"}>{p.name}</span><span className={cn("figure whitespace-nowrap", small ? "text-sm" : "text-lg")}>{text(g.now)}</span></span>
+      <span role="img" aria-label={g.share === null ? "Nog geen beginpunt" : `${Math.round(at)}% van de weg naar je doel`} className={cn("relative block rounded-full bg-track", small ? "my-1.5 h-1.5" : "my-2 h-2")}>
+        <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `max(${at}%, ${small ? 6 : 8}px)`, background: g.reached ? "var(--good)" : p.color }} />
+      </span>
+      <span className="flex justify-between text-2xs text-fg-2"><span>{!small && g.start !== null && `begin ${text(g.start)}`}</span><span className={g.reached ? "text-good" : undefined}>{g.reached ? "Gehaald" : `doel ${text(g.target)}`}</span></span>
+    </span>
+  );
+}
+/** Hoe ver je bent met spier en vet, naast elkaar. */
 export function BodyGoals({ goals }: { goals: BodyGoal[] }) {
   return (
     <Card className="mb-3" data-testid="lichaamsdoel">
-      <h3 className="mb-2 leading-snug">Op weg naar je doel</h3>
-      <ul className="space-y-2.5">{goals.map((g) => { const p = PART[g.id], at = `${(g.share ?? 0) * 100}%`; return (
-        <li key={g.id} className="grid grid-cols-[4rem_1fr_5rem] items-center gap-3">
-          <span className="font-medium">{p.name}</span>
-          <span role="img" aria-label={g.share === null ? "Nog geen beginpunt" : `${Math.round(g.share * 100)}% van de weg`} className="relative mx-1.5 h-1.5 rounded-full bg-raised"><span className="absolute inset-y-0 left-0 rounded-full" style={{ width: at, background: p.color }} />{g.share !== null && <span className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: at, background: p.color }} />}</span>
-          <span className="whitespace-nowrap text-right"><span className="figure">{value(g.now, p.unit, p.digits)}</span><span className={cn("block text-2xs", g.reached ? "text-good" : "text-fg-2")}>{g.reached ? "Gehaald" : `doel ${value(g.target, p.unit, p.digits)}`}</span></span>
-        </li>); })}</ul>
+      <h3 className="mb-3 leading-snug">Op weg naar je doel</h3>
+      <ul className={cn("grid gap-6", goals.length > 1 && "grid-cols-2")}>{goals.map((g) => <li key={g.id} className="min-w-0"><GoalTrack g={g} /></li>)}</ul>
     </Card>
   );
 }

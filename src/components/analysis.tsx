@@ -2,13 +2,13 @@ import { ChevronRight } from "lucide-react";
 import Link from "~/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import type { BodyAim } from "@/lib/domain/aims";
-import type { BodyRow } from "@/lib/domain/body";
+import type { BodyGoal, BodyRow } from "@/lib/domain/body";
 import { weekdayShort } from "@/lib/domain/dates";
 import { VO2_RUNS, type FitnessPoint } from "@/lib/domain/fitness";
 import { setsPerWeek, type SetWeek } from "@/lib/domain/muscle-attention";
 import type { ProteinTrend } from "@/lib/domain/protein-trend";
 import { dateRelative, dec } from "@/lib/format";
+import { GoalTrack } from "./body-parts";
 
 /** Een kerncijfer onder de grafiek. `good` kleurt alleen als er een doel bij hoort. */
 type Kpi = { label: string; value: string; good?: boolean };
@@ -71,14 +71,13 @@ function Line({ line }: { line: { date: string; value: number }[] }) {
   const x = (i: number) => PAD + ((t[i] - t[0]) / long) * (W - 2 * PAD), y = (n: number) => HIGH - PAD - ((n - lo) / high) * (HIGH - 2 * PAD);
   return <svg viewBox={`0 0 ${W} ${HIGH}`} role="img" aria-label={`Van ${dec(line[0].value)} naar ${dec(line.at(-1)!.value)} kg`} className="w-full"><polyline points={line.map((p, i) => `${x(i)},${y(p.value)}`).join(" ")} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /><circle cx={x(line.length - 1)} cy={y(line.at(-1)!.value)} r="3.5" fill="var(--accent)" /></svg>;
 }
-/** Lichaam: je gewicht en waar het uit bestaat. Een verschil staat er pas bij als er genoeg tijd tussen de metingen zit. */
-export function BodyTile({ last, line, rows, aim, today }: { last: { date: string; value: number } | undefined; /** Het gemiddelde over zeven dagen. */ line: { date: string; value: number }[]; rows: BodyRow[]; aim: BodyAim; today: string }) {
-  const named = (label: string, target: number | null) => (target === null ? label : `${label}, doel ${dec(target)}`);
-  const muscle = rows.find((r) => r.id === "muscle"), fat = rows.find((r) => r.id === "fat");
+/** Lichaam: je gewicht, en met een doel hoe ver je bent met spier en vet. Zonder doel het verloop van je gewicht. */
+export function BodyTile({ last, line, rows, goals, today }: { last: { date: string; value: number } | undefined; /** Het gemiddelde over zeven dagen. */ line: { date: string; value: number }[]; rows: BodyRow[]; goals: BodyGoal[]; today: string }) {
+  const muscle = rows.find((r) => r.id === "muscle"), fat = rows.find((r) => r.id === "fat"), has = (id: string) => goals.some((g) => g.id === id);
   return (
-    <Tile href="/analyse?deel=gewicht" title="Lichaam" value={last ? dec(last.value) : null} unit={last ? `kg, ${dateRelative(last.date, today).toLowerCase()}` : "Nog geen meting"} caption={line.length > 1 ? `Gewicht, ${line.length} metingen` : undefined}
-      kpis={[...(muscle ? [{ label: named("Spier", aim.muscle), value: `${dec(muscle.now)} kg` }] : []), ...(fat ? [{ label: named("Vet", aim.fat), value: `${dec(fat.now)}%` }] : [])]}>
-      {line.length > 1 && <Line line={line} />}
+    <Tile href="/analyse?deel=gewicht" title="Lichaam" value={last ? dec(last.value) : null} unit={last ? `kg, ${dateRelative(last.date, today).toLowerCase()}` : "Nog geen meting"} caption={!goals.length && line.length > 1 ? `Gewicht, ${line.length} metingen` : undefined}
+      kpis={[...(muscle && !has("muscle") ? [{ label: "Spier", value: `${dec(muscle.now)} kg` }] : []), ...(fat && !has("fat") ? [{ label: "Vet", value: `${dec(fat.now)}%` }] : [])]}>
+      {goals.length ? <span className="flex flex-col gap-7 pt-3">{goals.map((g) => <GoalTrack key={g.id} g={g} small />)}</span> : line.length > 1 && <Line line={line} />}
     </Tile>
   );
 }

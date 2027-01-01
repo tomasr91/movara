@@ -103,7 +103,7 @@ test("de weegschaal komt binnen uit de hulpapp, elke dag één keer", async () =
   await expect(page.getByTestId("lichaamsdoel")).toHaveCount(0); await page.goto("/#/instellingen/doelen"); await page.getByRole("button", { name: /^Spier/ }).click(); const sheet = page.getByRole("dialog"); await expect(sheet).toContainText("Nu 65,9 kg");
   await sheet.getByLabel("Doel voor spier").fill("5"); await sheet.getByRole("button", { name: "Opslaan" }).click(); await expect(page.getByText("Kies een spiermassa tussen 20 en 120 kg.").first()).toBeVisible();
   await sheet.getByLabel("Doel voor spier").fill("67"); await sheet.getByRole("button", { name: "Opslaan" }).click(); await expect(sheet).toHaveCount(0); await expect(page.getByRole("button", { name: /^Spier/ })).toContainText("67 kg");
-  await page.goto("/#/analyse"); await expect(page.getByText("Spier, doel 67")).toBeVisible(); await page.goto("/#/analyse?deel=gewicht"); await expect(page.getByTestId("lichaamsdoel")).toContainText("doel 67 kg");
+  await page.goto("/#/analyse"); await expect(page.getByTestId("onderdeel").filter({ hasText: "Lichaam" })).toContainText("doel 67 kg"); await page.goto("/#/analyse?deel=gewicht"); await expect(page.getByTestId("lichaamsdoel")).toContainText("doel 67 kg");
   await page.goto("/#/instellingen/doelen"); await page.getByRole("button", { name: /^Spier/ }).click(); await page.getByRole("dialog").getByLabel("Doel voor spier").fill(""); await page.getByRole("dialog").getByRole("button", { name: "Opslaan" }).click(); await expect(page.getByRole("button", { name: /^Spier/ })).toContainText("Geen doel");
 });
 
