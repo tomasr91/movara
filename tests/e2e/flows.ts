@@ -47,8 +47,8 @@ export function flows(o: { page: () => Page }) {
       await go(`/activiteiten?dag=${iso(1)}`); await expect(rows).toHaveCount(1); await expect(rows).toContainText("Fietsen"); await expect(rows).toContainText("Verslag"); await rows.click(); await expect(page).toHaveURL(/verslag/); await page.getByText("Details en aanpassen").click(); await page.getByTestId("rij").click(); await expect(page).toHaveURL(/activiteiten\/0/);
       const cell = page.getByTestId("heatmap").locator(`a[href$="dag=${iso(1)}"]`); await go("/activiteiten"); await expect(cell).toHaveAccessibleName(/, cardio$/); await cell.click(); await expect(rows).toContainText("Fietsen"); await expect(cell).toHaveAttribute("aria-current", "date");
       // Elektrisch naar werk krijgt een eigen soort en telt niet als sportmoment.
-      const mean = page.getByTestId("gemiddeld"); await go("/activiteiten"); const before = await mean.innerText(); await addActivity("Elektrisch naar werk", iso(3), "25:00", "9"); await go("/activiteiten"); await expect(page.getByTestId("heatmap").locator(`a[href$="dag=${iso(3)}"]`)).toHaveAccessibleName(/, elektrisch naar werk$/); await expect(mean).toHaveText(before);
-      await go("/activiteiten"); await expect(page.locator(".recharts-surface").first()).toBeVisible();
+      const counts = async () => { await go("/activiteiten"); await page.getByRole("button", { name: "Toon als tabel" }).last().click(); return page.getByRole("table").last().innerText(); }, before = await counts(); await addActivity("Elektrisch naar werk", iso(3), "25:00", "9"); await go("/activiteiten"); await expect(page.getByTestId("heatmap").locator(`a[href$="dag=${iso(3)}"]`)).toHaveAccessibleName(/, elektrisch naar werk$/); expect(await counts()).toBe(before);
+      await go("/"); await go("/activiteiten"); await expect(page.locator(".recharts-surface").first()).toBeVisible();
       await page.getByRole("button", { name: "Toon als tabel" }).last().click(); await expect(page.getByRole("row")).toHaveCount(7);
     });
 
