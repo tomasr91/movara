@@ -1,3 +1,4 @@
+import { APP_ID } from "./app-id";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Switch } from "@/components/client";
@@ -10,7 +11,7 @@ import { onOpen, repoClient } from "./sync";
  * Meldingen zonder eigen server. Je telefoon maakt een adres en een sleutelpaar en zet die in je privé-repo. Die stuurt er
  * na een nieuwe training een versleuteld verslag naartoe (data-repo/melden.mjs). Er is één toestel tegelijk.
  */
-const FILE = "meldingen/toestel.json", ON = "movara:meldingen";
+const FILE = "meldingen/toestel.json", ON = `${APP_ID}:meldingen`;
 type Gh = ReturnType<typeof github>;
 const can = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const url64 = (b: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");

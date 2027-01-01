@@ -12,7 +12,8 @@ import { stableId } from "@/lib/uuid";
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { schema as s } from "@/db";
 import { changes, db, getMeta, setMeta, SCHEMA } from "./db";
-import { github, SyncError, type Repo } from "./github";
+import { APP_ID } from "./app-id";
+import { folderOf, github, SyncError, type Repo } from "./github";
 import { refresh } from "./router";
 import { apply, dump, parseDump, photoData, photoIds, toHex, type Dump } from "./store";
 
@@ -21,7 +22,7 @@ import { apply, dump, parseDump, photoData, photoIds, toHex, type Dump } from ".
  * bij Garmin ophaalde. De stand van de vorige keer staat in de database zelf, zodat een lege database nooit
  * als "alles verwijderd" gelezen kan worden.
  */
-const FILE = "data/movara.json", K = { repo: "movara:repo", token: "movara:sleutel", at: "movara:bewaard", error: "movara:bewaarfout", fetched: "movara:opgehaald" };
+const FILE = "data/movara.json", K = { repo: `${APP_ID}:repo`, token: `${APP_ID}:sleutel`, at: `${APP_ID}:bewaard`, error: `${APP_ID}:bewaarfout`, fetched: `${APP_ID}:opgehaald` };
 export type Status = { repo: string | null; at: string | null; error: string | null; busy: boolean; /** Laatste keer dat de repo zelf bij Garmin en COMMIT keek, ook als er niets nieuws was. */ fetched: string | null };
 let status: Status;
 const subs = new Set<() => void>();
@@ -34,7 +35,9 @@ const enc = (d: Dump) => new TextEncoder().encode(JSON.stringify(d, null, 1)), d
 
 export async function connect(input: string, token: string) {
   const repo = input.trim().replace(/^https?:\/\/github\.com\//, "").replace(/(\.git)?\/?$/, "");
-  if (!/^[\w-]+\/[\w.-]+$/.test(repo)) throw new SyncError("Vul de repo in als naam/repo, bijvoorbeeld jouwnaam/movara-data.");
+  if (!/^[\w-]+\/[\w.-]+(\/[\w-]+)?$/.test(repo)) throw new SyncError("Vul de repo in als naam/repo, bijvoorbeeld jouwnaam/movara-data. Delen jullie een repo, zet dan je eigen map erachter.");
+  // De hoofdmap is van de eerste gebruiker. Zonder map zou een tweede variant die gegevens met de zijne samenvoegen.
+  if (APP_ID !== "movara" && !folderOf(repo)) throw new SyncError("Zet achter de repo je eigen map, bijvoorbeeld jouwnaam/movara-data/anna.");
   await github({ repo, token: token.trim() }).check();
   // Een andere repo: eerst samenvoegen, alsof het de eerste keer is.
   if ((await getMeta("sync:repo")) !== repo) for (const k of ["sync:base", "sync:sha"]) await setMeta(k, null);
@@ -119,6 +122,8 @@ const FILES = { garmin: "garmin.json", commit: "commit.json", health_connect: "w
 const ASK = "ophalen/verzoek.json", ASK_MS = 30 * 60_000, ASK_BUSY_MS = 10 * 60_000, BUSY = "sync:bezig";
 /** Vraagt de repo om nieuwe gegevens, hooguit één keer per half uur over alle toestellen samen, en vaker als je bij de vorige keer nog aan het trainen kon zijn. Het schema van GitHub loopt vaak uren achter. */
 async function askFetch(gh: ReturnType<typeof github>) {
+  // De workflow haalt alleen op voor de hoofdmap.
+  if (folderOf(config()?.repo ?? "")) return;
   const busy = Number(await getMeta(BUSY)), fresh = (t: string | null | undefined) => !!t && Date.now() - Date.parse(t) < (Date.parse(t) < busy ? ASK_BUSY_MS : ASK_MS);
   if (fresh(await getMeta("sync:gevraagd")) || !(await gh.list("inbox")).length) return;
   const old = await gh.read(ASK), at = old && String((JSON.parse(new TextDecoder().decode(old.bytes)) as { at?: string }).at);
@@ -158,7 +163,7 @@ async function readInbox(gh: ReturnType<typeof github>) {
 
 /* ------------------------------------------------- Kopie op het toestel zelf */
 
-const idb = () => new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open("movara-kopie", 1); r.onupgradeneeded = () => { r.result.createObjectStore("k"); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const idb = () => new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open(`${APP_ID}-kopie`, 1); r.onupgradeneeded = () => { r.result.createObjectStore("k"); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 async function copy<T>(mode: IDBTransactionMode, f: (o: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const d = await idb();
   try { return await new Promise<T>((ok, no) => { const t = d.transaction("k", mode), r = f(t.objectStore("k")); t.oncomplete = () => ok(r.result); t.onerror = () => no(t.error); }); } finally { d.close(); }
@@ -201,6 +206,8 @@ export async function sourceState(kind: Kind) {
 
 /** Opent de hulpapp voor de weegschaal met de repo en de sleutel. Het pakket staat erbij, dus een andere app krijgt dit niet. Null zonder gekoppelde repo. */
 export const scaleLink = () => { const cfg = config(); return cfg && `intent://koppel?repo=${encodeURIComponent(cfg.repo)}&sleutel=${encodeURIComponent(cfg.token)}#Intent;scheme=movara-weegschaal;package=nl.movara.weegschaal;end`; };
+/** Deelt deze app de repo met iemand anders, dan staat alles in een eigen map. */
+export const sharedFolder = () => folderOf(config()?.repo ?? "");
 /** De gekoppelde privé-repo, of null. */
 export const repoClient = () => { const cfg = config(); return cfg && github(cfg); };
 /** Wat er na het bewaren nog moet gebeuren als de app opent, zoals meldingen opnieuw aanmelden. */

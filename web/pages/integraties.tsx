@@ -12,7 +12,7 @@ import { listedActivities } from "@/server/queries";
 import { anthropicKey, setAnthropicKey } from "../keys";
 import { PushSwitch } from "../meldingen";
 import { refresh } from "../router";
-import { scaleLink, sourceState } from "../sync";
+import { scaleLink, sharedFolder, sourceState } from "../sync";
 
 export const metadata = { title: "Koppelingen" };
 const link = "text-fg underline underline-offset-4";
@@ -44,12 +44,14 @@ function Source({ title, g, ctx, children, after }: { title: string; g: Awaited<
 }
 
 export default async function Integrations() {
-  const ctx = await getContext(), [acts, g, c, w] = await Promise.all([listedActivities(ctx.profileId), sourceState("garmin"), sourceState("commit"), sourceState("health_connect")]), ai = !!anthropicKey();
+  const ctx = await getContext(), [acts, g, c, w] = await Promise.all([listedActivities(ctx.profileId), sourceState("garmin"), sourceState("commit"), sourceState("health_connect")]), ai = !!anthropicKey(), shared = !!sharedFolder();
   return (
     <div className="mx-auto max-w-2xl"><SettingsTabs />
-      <Section title="Meldingen"><Card>{ctx.isDemo ? <p className="text-fg-2">Meldingen werken alleen buiten de demo.</p> : <PushSwitch />}</Card></Section>
+      {/* In een gedeelde repo haalt de workflow alleen op voor de hoofdmap. */}
+      {!shared && <><Section title="Meldingen"><Card>{ctx.isDemo ? <p className="text-fg-2">Meldingen werken alleen buiten de demo.</p> : <PushSwitch />}</Card></Section>
       <Source title="Garmin Connect" g={g} ctx={ctx}><p className="text-fg-2">Garmin laat een app zonder server niet rechtstreeks ophalen. Je privé-repo kan het wel, en Movara leest het resultaat bij het openen.</p><ol className="list-decimal space-y-1.5 pl-5 text-fg-2"><li>Koppel eerst je privé-repo bij Gegevens.</li><li>Maak in Garmin Connect een persoonlijke sleutel aan op <a className={link} href="https://connect.garmin.com/app/settings/personalApiToken" target="_blank" rel="noreferrer">connect.garmin.com</a>.</li><li>Zet hem in die repo op GitHub bij Settings, Secrets and variables, Actions, als GARMIN_PERSONAL_API_KEY.</li></ol></Source>
       <Source title="COMMIT" g={c} ctx={ctx}><p className="text-fg-2">Je trainingen op de apparaten van je gym, met sets en gewichten. Je privé-repo haalt ze op met je eigen login.</p><ol className="list-decimal space-y-1.5 pl-5 text-fg-2"><li>Koppel eerst je privé-repo bij Gegevens.</li><li>Zet in die repo op GitHub bij Settings, Secrets and variables, Actions twee geheimen: COMMIT_EMAIL en COMMIT_PASSWORD.</li><li>Start daar bij Actions een keer COMMIT ophalen. Daarna gaat het vanzelf.</li></ol><p className="text-sm text-fg-3">Dit is geen officiële koppeling. EGYM, de maker van COMMIT, kan hem laten stoppen.</p></Source>
+      </>}
       <Source title="Weegschaal" g={w} ctx={ctx} after={!ctx.isDemo && <LinkScale again={!!w?.lastSyncAt} />}><p className="text-fg-2">Gewicht en vetpercentage uit Fitdays. Een kleine hulpapp op je telefoon stuurt ze door, en Fitdays blijft gewoon werken.</p><ol className="list-decimal space-y-1.5 pl-5 text-fg-2"><li>Zet in Fitdays bij de instellingen Health Connect aan.</li><li><a className={link} href="./weegschaal.apk" download="movara-weegschaal.apk">Download de hulpapp</a> en open het bestand. Android vraagt of je apps uit Chrome wilt toestaan.</li><li>Tik hieronder op Koppelen en geef de hulpapp toestemming.</li></ol></Source>
       <Advanced>
       <Section title="Bestanden"><Card className="space-y-3"><p className="text-fg-2">GPX en TCX, met route, splits en hartslag. Hetzelfde bestand twee keer inlezen levert geen dubbele activiteit op.</p>{ctx.isDemo ? <p className="text-sm text-fg-2">Bestanden inlezen kan alleen buiten de demo.</p> : <ImportFiles />}</Card></Section>

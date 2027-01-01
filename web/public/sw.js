@@ -1,5 +1,5 @@
 // Installeerbaar en offline. Bevat geen gegevens van de gebruiker. De build vult versie en bestandenlijst in.
-const CACHE = "movara-__BUILD__", FILES = __FILES__;
+const CACHE = "__APP__-__BUILD__", FILES = __FILES__;
 
 self.addEventListener("install", (e) => e.waitUntil((async () => {
   const cache = await caches.open(CACHE);
@@ -11,7 +11,7 @@ self.addEventListener("install", (e) => e.waitUntil((async () => {
   await self.skipWaiting();
 })()));
 self.addEventListener("activate", (e) => e.waitUntil((async () => {
-  const old = (await caches.keys()).filter((k) => k.startsWith("movara-") && k !== CACHE);
+  const old = (await caches.keys()).filter((k) => k.startsWith("__APP__-") && k !== CACHE);
   for (const k of old) await caches.delete(k);
   await self.clients.claim();
   // Android houdt de app dagen open. Zonder herladen blijft daar de vorige versie draaien. Niet op wachten: het laden wacht zelf op activate.

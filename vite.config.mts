@@ -6,6 +6,9 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
 /** Movara zonder server: dezelfde schermen en regels, met de database in de browser. Zie docs/ARCHITECTUUR.md. */
+/** De naam van deze variant, zie web/app-id.ts. Zonder streepje, want daarna komt een volgnummer. */
+const appId = process.env.VITE_APP_ID || "movara";
+if (!/^[a-z][a-z0-9]*$/.test(appId)) throw new Error("VITE_APP_ID: alleen kleine letters en cijfers.");
 const root = import.meta.dirname, at = (p: string) => path.resolve(root, p), build = new Date().toISOString().replace(/\D/g, "").slice(0, 14);
 
 /** `npm run build:demo`: een losse demo met alleen verzonnen gegevens, die niets bewaart en nergens verbinding mee maakt. */
@@ -24,7 +27,7 @@ const offline: Plugin = {
   configResolved(c) { out = c.build.outDir; },
   closeBundle() {
     const files = readdirSync(out, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && f.name !== "sw.js" && !f.name.endsWith(".apk")).map((f) => `./${path.relative(out, path.join(f.parentPath, f.name)).replaceAll("\\", "/")}`);
-    writeFileSync(`${out}/sw.js`, readFileSync(`${out}/sw.js`, "utf8").replaceAll("__BUILD__", build).replace("__FILES__", JSON.stringify(files)));
+    writeFileSync(`${out}/sw.js`, readFileSync(`${out}/sw.js`, "utf8").replaceAll("__BUILD__", build).replaceAll("__APP__", appId).replace("__FILES__", JSON.stringify(files)));
   },
 };
 /** De demo staat in een kader met eigen beveiligingsregels. Opslag kan daar ontbreken; dan volstaat het geheugen. */

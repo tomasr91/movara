@@ -45,6 +45,14 @@ Fitdays zet gewicht en vetpercentage in Health Connect, de gezondheidsopslag van
 - Bouwen: `android/build.sh`, zonder Gradle. Het resultaat is `web/public/weegschaal.apk`, dat met de app meegaat. De ondertekensleutel staat niet in deze repo. Verhoog bij een wijziging `versionCode`.
 - Niet gekozen: inloggen bij de cloud van Fitdays (https://github.com/AboveColin/fitdays). Fitdays 2.0 staat één sessie per account toe, dus elke keer ophalen logt de app op de telefoon uit.
 
+## Twee mensen in één privé-repo
+
+- De eerste gebruiker houdt de hoofdmap. De tweede vult bij Gegevens `naam/movara-data/map` in, en dan staat alles van die persoon in `personen/map/`. Ook de hulpapp voor de weegschaal schrijft daarheen. Koppelen geeft de map mee.
+- Een sleutel van GitHub geldt voor de hele repo. Beiden kunnen dus elkaars gegevens lezen en wijzigen.
+- De workflow haalt Garmin en COMMIT alleen op voor de hoofdmap. Dat geldt ook voor meldingen.
+- Bouw een tweede variant van de app met `VITE_APP_ID` (kleine letters en cijfers, niet `movara`). Varianten op hetzelfde webadres delen in de browser één opslag, en die naam houdt ze uit elkaar. Zo'n variant weigert een repo zonder map, zodat de gegevens van de eerste gebruiker niet vermengd raken.
+- Elke persoon gebruikt een eigen telefoon met een eigen Fitdays-account. Health Connect bewaart niet van wie een meting is.
+
 ## Meldingen
 
 Na een nieuwe training stuurt de privé-repo een kort verslag als pushmelding, ook als Movara dicht is.

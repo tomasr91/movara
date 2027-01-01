@@ -1,3 +1,4 @@
+import { APP_ID, mine } from "./app-id";
 import { IdbFs, PGlite } from "@electric-sql/pglite";
 import { drizzle, type PgliteDatabase } from "drizzle-orm/pglite";
 import { syncReference } from "@/db/reference/sync";
@@ -16,8 +17,8 @@ export { schema };
 
 /** Telt schrijfacties, zodat de back-up weet of er iets veranderd is. */
 export const changes = { n: 0 };
-const idb = (name: string) => `/pglite/${name}`, NAME = "movara:database";
-const current = () => localStorage.getItem(NAME) ?? "movara";
+const idb = (name: string) => `/pglite/${name}`, NAME = `${APP_ID}:database`;
+const current = () => localStorage.getItem(NAME) ?? APP_ID;
 
 const files = Object.entries(import.meta.glob("../drizzle/*.sql", { query: "?raw", import: "default", eager: true }) as Record<string, string>).sort(([a], [b]) => a.localeCompare(b));
 /** Hoort bij een back-up: een oudere app mag een nieuwere stand niet overschrijven. */
@@ -61,12 +62,12 @@ export async function openDb(): Promise<{ fresh: boolean }> {
   if (import.meta.env.VITE_DEMO) { await open(); return { fresh: true }; }
   const names = (await indexedDB.databases?.().catch(() => []) ?? []).map((d) => d.name ?? ""), had = names.includes(idb(current()));
   // Een eerder beschadigde database is nu niet meer in gebruik.
-  for (const n of names) if (n.startsWith(idb("movara")) && n !== idb(current())) indexedDB.deleteDatabase(n);
+  for (const n of names) if (n.startsWith(idb("")) && mine(n.slice(idb("").length)) && n !== idb(current())) indexedDB.deleteDatabase(n);
   try { await open(); return { fresh: !had }; }
   catch (e) {
     console.error("[db]", e);
     if (!had) throw e;
-    localStorage.setItem(NAME, `movara-${Date.now()}`);
+    localStorage.setItem(NAME, `${APP_ID}-${Date.now()}`);
     await open();
     return { fresh: true };
   }
@@ -80,13 +81,13 @@ export async function setMeta(key: string, value: string | null) {
 /** Het laatst geopende venster krijgt de database. Een eerder venster sluit hem eerst netjes af. */
 export async function claim(onLost: () => void) {
   if (!navigator.locks) return;
-  const ch = new BroadcastChannel("movara");
+  const ch = new BroadcastChannel(APP_ID);
   let held = false;
   ch.onmessage = async (e) => { if (e.data !== "overnemen" || !held) return; held = false; onLost(); await pg?.close().catch(() => {}); release(); };
   let release = () => {};
   const until = new Promise<void>((r) => { release = r; });
   const take = (steal: boolean, signal?: AbortSignal) => new Promise<void>((ok, no) => {
-    navigator.locks.request("movara-db", steal ? { steal } : { signal }, () => { held = true; ok(); return until; }).catch((e: Error) => { if (held) { held = false; onLost(); } else no(e); });
+    navigator.locks.request(`${APP_ID}-db`, steal ? { steal } : { signal }, () => { held = true; ok(); return until; }).catch((e: Error) => { if (held) { held = false; onLost(); } else no(e); });
   });
   ch.postMessage("overnemen");
   await take(false, AbortSignal.timeout(4000)).catch(() => take(true));

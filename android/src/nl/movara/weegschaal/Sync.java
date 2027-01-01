@@ -125,13 +125,18 @@ final class Sync {
         github(c, "PUT", body);
     }
 
+    /** De repo is naam/repo, of naam/repo/map als twee mensen één repo delen. Net als in web/github.ts. */
+    static String address(String repo) {
+        String[] p = repo.split("/");
+        return "https://api.github.com/repos/" + p[0] + "/" + p[1] + "/contents/" + (p.length > 2 ? "personen/" + p[2] + "/" : "") + FILE;
+    }
     private static JSONObject github(Context c, String method, JSONObject body) throws Exception {
         SharedPreferences p = prefs(c);
         if (!linked(c)) throw new Known("Nog niet gekoppeld aan Movara.", false);
         int code;
         String text;
         try {
-            HttpURLConnection h = (HttpURLConnection) new URL("https://api.github.com/repos/" + p.getString("repo", "") + "/contents/" + FILE).openConnection();
+            HttpURLConnection h = (HttpURLConnection) new URL(address(p.getString("repo", ""))).openConnection();
             h.setRequestMethod(method);
             h.setConnectTimeout(20_000); h.setReadTimeout(30_000); h.setInstanceFollowRedirects(false);
             h.setRequestProperty("Authorization", "Bearer " + p.getString("token", ""));

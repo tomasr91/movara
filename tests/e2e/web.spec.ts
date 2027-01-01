@@ -74,6 +74,17 @@ test("bewaren in een privé-repo, en een openbare wordt geweigerd", async () => 
   expect(count("activities")).toBeGreaterThanOrEqual(5); expect(count("workouts")).toBe(0); expect(JSON.stringify(saved())).not.toContain(TOKEN);
 });
 
+test("een tweede persoon in dezelfde repo houdt alles in een eigen map", async ({ browser }) => {
+  const c = await browser.newContext(); await services(c); const p = await c.newPage(), main = repo.get("data/movara.json")!.content, had = [...repo.keys()].filter((k) => !k.startsWith("personen/")).length, file = "personen/anna/data/movara.json";
+  repo.set("personen/anna/inbox/weegschaal.json", { sha: "a1", content: Buffer.from(JSON.stringify({ at: new Date().toISOString(), weights: [{ at: `${iso(5)}T06:00:00Z`, day: iso(5), kg: 61.3, fat: 24.1 }] })).toString("base64") });
+  await p.goto("/#/instellingen/gegevens"); await p.getByLabel("Repo").fill("ik/movara-data/anna"); await p.getByLabel("Sleutel").fill(TOKEN); await p.getByRole("button", { name: "Koppelen" }).click(); await expect(p.getByText("Gekoppeld", { exact: true })).toBeVisible();
+  await expect.poll(() => repo.has(file)).toBe(true); const hers = Buffer.from(repo.get(file)!.content, "base64").toString(); expect(hers).toContain("61.3"); expect(hers).not.toContain("activities/");
+  expect(repo.get("data/movara.json")!.content).toBe(main); expect([...repo.keys()].filter((k) => !k.startsWith("personen/")).length).toBe(had);
+  // De workflow haalt Garmin en COMMIT alleen op voor de hoofdmap.
+  await p.goto("/#/instellingen/integraties"); await expect(p.getByText("1 dag met een meting")).toBeVisible(); await expect(p.getByRole("heading", { name: "Garmin Connect" })).toHaveCount(0);
+  await c.close(); for (const k of [...repo.keys()]) if (k.startsWith("personen/")) repo.delete(k);
+});
+
 test("de weegschaal komt binnen uit de hulpapp, elke dag één keer", async () => {
   const at = (n: number, t: string) => ({ at: `${iso(n)}T${t}:00Z`, day: iso(n) }), put = (sha: string, weights: unknown[]) => repo.set("inbox/weegschaal.json", { sha, content: Buffer.from(JSON.stringify({ at: new Date().toISOString(), weights })).toString("base64") }), before = count("body_weights");
   const list = [{ ...at(21, "06:00"), kg: 88.4, fat: 21.3 }, { ...at(21, "18:00"), kg: 89.9, fat: 21.9 }, { ...at(20, "06:00"), kg: 88.1 }];

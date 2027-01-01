@@ -57,7 +57,7 @@ public final class MainActivity extends Activity {
         if (u == null || !"movara-weegschaal".equals(u.getScheme()) || u.isOpaque()) return;
         String repo = u.getQueryParameter("repo"), token = u.getQueryParameter("sleutel");
         setIntent(new Intent(this, MainActivity.class));
-        if (repo == null || token == null || !repo.matches("[\\w-]+/[\\w.-]+") || !token.matches("\\w{20,300}")) return;
+        if (repo == null || token == null || !repo.matches("[\\w-]+/[\\w.-]+(/[\\w-]+)?") || !token.matches("\\w{20,300}")) return;
         new AlertDialog.Builder(this).setTitle("Koppelen aan Movara?").setMessage("Je gewicht en vetpercentage gaan dan naar " + repo + " op GitHub.")
             .setNegativeButton("Annuleren", null)
             .setPositiveButton("Koppelen", (d, w) -> { Sync.prefs(this).edit().clear().putString("repo", repo).putString("token", token).apply(); SyncJob.schedule(this); next(); }).show();

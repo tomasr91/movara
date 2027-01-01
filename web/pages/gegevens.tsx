@@ -32,7 +32,7 @@ function Save({ today, tz }: { today: string; tz: string }) {
   return (
     <Card className="space-y-4"><p className="text-fg-2">Nu staan je gegevens alleen op dit toestel. Koppel een privé-repo op GitHub, dan is er altijd een kopie en kun je Movara ook op een ander toestel openen.</p>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void run(async () => { await connect(repo, token); setToken(""); await syncNow(); }, "Gekoppeld en bewaard"); }}>
-        <Field label="Repo">{(id) => <Input id={id} autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="jouwnaam/movara-data" value={repo} onChange={(e) => setRepo(e.target.value)} />}</Field>
+        <Field label="Repo" hint="Deel je de repo met iemand anders, zet dan je eigen map erachter, zoals jouwnaam/movara-data/anna.">{(id) => <Input id={id} autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="jouwnaam/movara-data" value={repo} onChange={(e) => setRepo(e.target.value)} />}</Field>
         <Field label="Sleutel" hint="Blijft op dit toestel. Gaat niet mee in back-ups.">{(id) => <Input id={id} type="password" autoComplete="off" placeholder="github_pat_" value={token} onChange={(e) => setToken(e.target.value)} />}</Field>
         {problem && <p role="alert" className="text-sm text-bad">{problem}</p>}
         <Button type="submit" variant="primary" className="w-full" disabled={busy || !repo.trim() || !token.trim()}><CloudUpload />{busy ? "Bezig" : "Koppelen"}</Button>
