@@ -38,6 +38,3 @@ export function raceView(rows: ActivityRow[], today: string, aim: Race): RaceVie
     reached: all.find((r) => r.km >= aim.km * FULL && Math.round(r.pace) <= Math.round(aim.pace))?.date ?? null,
   };
 }
-/** Je geschatte snelheid en verste loop aan het eind van elke week, van oud naar nieuw. Weken zonder loop in de zes weken ervoor ontbreken. */
-export const raceWeeks = (rows: ActivityRow[], today: string, aim: Race, weeks = 13): { date: string; kmh: number | null; km: number }[] =>
-  Array.from({ length: weeks }, (_, i) => addDays(today, -7 * (weeks - 1 - i))).flatMap((date) => { const v = raceView(rows, date, aim); return v.longest ? [{ date, kmh: v.speed && kmh(v.speed.pace), km: v.longest.km }] : []; });

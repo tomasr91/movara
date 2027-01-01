@@ -23,7 +23,7 @@ const TITLE = { kracht: "Kracht", cardio: "Conditie", gewicht: "Lichaam", voedin
 
 /** Het dashboard: vier onderwerpen met de belangrijkste cijfers; achter elk zit een eigen pagina (`deel`). */
 export default async function Analyse({ searchParams }: { searchParams: Promise<{ deel?: string }> }) {
-  const ctx = await getContext(), { deel } = await searchParams, d = await coachData(ctx), part = deel === "kracht" || deel === "cardio" || deel === "gewicht" || deel === "voeding" || deel === "doelen" ? deel : null;
+  const ctx = await getContext(), { deel } = await searchParams, d = await coachData(ctx), part = deel === "kracht" || deel === "cardio" || deel === "gewicht" || (app.food && deel === "voeding") || deel === "doelen" ? deel : null;
   const strength = strengthRows(d), runs = fitnessRuns(d.activities, ctx.today), minutes = { now: cardioMinutes(d.activities, ctx.today), weeks: cardioWeeks(d.activities, ctx.today) }, vo2 = fitnessLine(d.activities, ctx.today);
   if (part) return (
     <div className="mx-auto max-w-xl">
@@ -38,8 +38,9 @@ export default async function Analyse({ searchParams }: { searchParams: Promise<
       <div className="grid grid-cols-2 gap-3">
         <FitnessTile minutes={minutes} target={d.aims.minutes} line={vo2} runs={runs} perWeek={often.cardio} goal={ctx.weekGoal.cardio} />
         <StrengthTile weeks={setWeeks(d.lifts, ctx.today, 4)} perWeek={often.strength} goal={ctx.weekGoal.strength} stronger={{ up: change.filter((c) => c >= SAME).length, down: change.filter((c) => c <= -SAME).length, of: change.length }} />
-        <BodyTile last={points.at(-1)} line={line} rows={body} goals={bodyGoals(points, outcome, ctx.today, ctx.tz)} today={ctx.today} />
-        <ProteinTile trend={proteinTrend(food, ctx.today, ctx.protein.grams)} />
+        {/* Zonder voeding blijft er één tegel over, die dan de hele breedte krijgt. */}
+        <div className={app.food ? "contents" : "col-span-2 grid"}><BodyTile last={points.at(-1)} line={line} rows={body} goals={bodyGoals(points, outcome, ctx.today, ctx.tz)} today={ctx.today} /></div>
+        {app.food && <ProteinTile trend={proteinTrend(food, ctx.today, ctx.protein.grams)} />}
       </div>
       <div className="mt-3 text-center"><LinkButton href="/coach" variant="ghost">Vraag de coach<ChevronRight /></LinkButton></div>
     </div>

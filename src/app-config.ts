@@ -13,7 +13,6 @@ export type AppConfig = {
   nav: { href: string; label: string; icon: "home" | "activity" | "chart" }[];
   /** Tabjes bij Instellingen. */ settings: { href: string; label: string }[];
   /** Voeding bijhouden, met een eiwitdoel. */ food: boolean;
-  /** Stelt zelf oefeningen buiten het rondje voor, ook voor thuis. */ extras: boolean;
   /** Waar een nieuw profiel mee begint. Daarna staat alles bij Instellingen, Doelen. */
   start: { goal: Goal; weekStrength: number; weekCardio: number; weekMinutes: number; focus: MuscleId[] | null; race: Race | null };
   /** Verzonnen gegevens: seconden per kilometer langzamer, deel van de afstand, gewicht bij het begin en de verandering. */

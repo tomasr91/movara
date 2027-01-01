@@ -1,13 +1,12 @@
 {
-  "id": "./?app=tempo", "name": "Movara Tempo", "short_name": "Tempo", "description": "Je resultaten en wat je er beter van maakt", "lang": "nl",
-  "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#f3f6fa", "theme_color": "#f3f6fa",
+  "id": "./?app=tempo", "name": "Movara", "short_name": "Movara", "description": "Persoonlijk sport- en prestatieplatform", "lang": "nl",
+  "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#f7f7f6", "theme_color": "#f7f7f6",
   "icons": [
     { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "./icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Resultaten", "url": "./#/analyse" },
     { "name": "Activiteit toevoegen", "url": "./#/activiteiten/nieuw" }
   ]
 }

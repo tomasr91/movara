@@ -15,7 +15,6 @@ export type CoachData = {
   aims: Aims;
   easyHr?: number | null;
   /** Uit: de app houdt geen voeding bij, dus een advies gaat daar ook niet over. */ food?: boolean;
-  /** Uit: geen eigen voorstellen voor oefeningen buiten het rondje. */ extras?: boolean;
   activities: ActivityRow[]; lifts: LiftSession[]; tests: StrengthTest[];
   protein: { date: string; grams: number; goal: number }[];
   proteinGoal: number;
@@ -324,14 +323,6 @@ function race(d: CoachData): (Insight | null)[] {
   }
   if (now.longest && old.longest && now.longest.km - old.longest.km >= 0.5) out.push({ ...base, key: "race_further", tone: "positive", priority: 42, title: `Je loopt ${n1(now.longest.km - old.longest.km)} km verder dan vier weken geleden`, observation: `Je verste loop ging van ${n1(old.longest.km)} naar ${n1(now.longest.km)} km.`, evidence: [{ label: "Verste loop", value: `${n1(now.longest.km)} km` }, { label: "Doel", value: name }], cause: "Je maakte je loops stap voor stap langer.", confidence: "high", confidenceReason: "Dit is gemeten.", nextStep: "Maak je rustige loop steeds vijf minuten langer." });
   return out;
-}
-
-/** Waar de tweede app mee opent: eerst wat rust vraagt, dan de doelen, dan de rest. */
-const ORDER: Topic[] = ["herstel", "belasting", "conditie", "gewicht"];
-/** Hooguit één signaal per onderwerp, zodat drie stilstaande apparaten niet de hele lijst vullen. */
-export function perTopic<T extends { topic: Topic }>(all: T[], max: number): T[] {
-  const rank = (t: Topic) => (ORDER.includes(t) ? ORDER.indexOf(t) : ORDER.length);
-  return all.filter((x, i) => all.findIndex((y) => y.topic === x.topic) === i).sort((a, b) => rank(a.topic) - rank(b.topic)).slice(0, max);
 }
 
 /** Alle signalen, belangrijkste eerst. */

@@ -1349,7 +1349,7 @@ function nextMinutes(last, most = 45) {
 }
 
 // src/lib/domain/race-plan.ts
-var HREF = "/analyse?deel=10km";
+var HREF = "/analyse?deel=cardio";
 var SUDDEN_MAX = 40;
 var BASE_RUNS = 4;
 var NEARLY = 0.97;
@@ -1476,7 +1476,7 @@ function gymPlan(all, signals = [], mine = [], now = Date.now()) {
     };
   });
   const egym = new Set(j.all.filter((h) => !own2.has(h.at(-1).id)).map((h) => h.at(-1).primary[0])), chosen = /* @__PURE__ */ new Set();
-  const wanted = (home2) => EXTRAS.filter((e) => d.extras !== false && !!e.home === home2 && (!focus.length || focus.includes(e.muscle))).flatMap((e) => {
+  const wanted = (home2) => EXTRAS.filter((e) => !!e.home === home2 && (!focus.length || focus.includes(e.muscle))).flatMap((e) => {
     const m = ours.find((x) => x.muscle === e.muscle && (!e.home || x.mine?.home));
     if (m) chosen.add(m);
     return m ? [m] : egym.has(e.muscle) ? [] : [{ slug: e.slug, name: e.name, times: today.easy ? 1 : 2, mine: null, advice: null, done: false }];

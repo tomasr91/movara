@@ -10,7 +10,7 @@ import { lastEasyPace, nextMinutes } from "./run-analysis";
 import { calmTip, rest, runRest, tipsFor, type Signal, type SportTip } from "./sport-tip";
 import type { ActivityRow } from "./types";
 
-const HREF = "/analyse?deel=10km";
+const HREF = "/analyse?deel=cardio";
 /** Na ineens veel meer lopen wordt de volgende loop niet langer dan dit. */
 const SUDDEN_MAX = 40;
 /** Pas met genoeg gewone loops in vier weken, en een loop van de halve afstand, komen er kilometers in je doeltempo bij. */

@@ -1,15 +1,1 @@
-/* Blauw is hier de hoofdkleur, want hardlopen is dat overal al. De namen staan in src/app/globals.css. */
-:root {
-  --bg: #f3f6fa; --raised: #e8edf4; --line: rgb(16 32 56 / 0.11); --line-strong: rgb(16 32 56 / 0.22);
-  --fg: #121a26; --fg-2: #465263; --fg-3: #5f6b7c;
-  --accent: #1a5fb8; --accent-fg: #ffffff; --accent-text: #1a5fb8; --accent-soft: #e0ebf9;
-  --grid: #e2e8f0; --track: #d5dde7;
-  --hero: #12294a; --hero-fg: #ffffff; --hero-2: #b4c6e0; --hero-track: #2c4a75; --hero-bar: #7db7ff;
-}
-.dark {
-  --bg: #0f1319; --card: #171d26; --raised: #222a36; --line: rgb(226 236 250 / 0.1); --line-strong: rgb(226 236 250 / 0.22);
-  --fg: #eaeff6; --fg-2: #a5b0bf; --fg-3: #8a96a6;
-  --accent: #6aabf5; --accent-fg: #081423; --accent-text: #86bbf8; --accent-soft: #17293f;
-  --grid: #262f3c; --track: #2a3443;
-  --hero: #16304f; --hero-2: #aec3df; --hero-track: #34547f;
-}
+/* Gelijk aan Movara. Een eigen kleur zet je hier; de namen staan in src/app/globals.css. */
