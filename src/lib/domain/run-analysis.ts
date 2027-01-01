@@ -64,8 +64,8 @@ export function runAnalysis(a: ActivityRow, rows: ActivityRow[], count: number, 
   return { easy: easyPace(a, own), held: heldUp(a), fitter: fitterThan(a, rows, own), goal: { vo2: a.vo2max ?? null, minutes: cardioWeeks(rows, a.date, 1)[0].minutes, target: minutes, rough: count < VO2_RUNS } };
 }
 
-/** Hoe lang je volgende rustige loop is: vijf minuten langer als je het volhield, altijd tussen 30 en 45 minuten. */
-export function nextMinutes(last: ActivityRow | undefined): { minutes: number; longer: boolean } {
-  const base = last ? Math.min(45, Math.max(30, Math.round(last.durationS / 300) * 5)) : 30, longer = !!last && base < 45 && last.durationS >= 1650 && heldUp(last)?.level === "yes" && !pacing(last);
+/** Hoe lang je volgende rustige loop is: vijf minuten langer als je het volhield, altijd tussen 30 en `most` minuten. */
+export function nextMinutes(last: ActivityRow | undefined, most = 45): { minutes: number; longer: boolean } {
+  const base = last ? Math.min(most, Math.max(30, Math.round(last.durationS / 300) * 5)) : 30, longer = !!last && base < most && last.durationS >= 1650 && heldUp(last)?.level === "yes" && !pacing(last);
   return { minutes: longer ? base + 5 : base, longer };
 }

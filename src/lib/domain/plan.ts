@@ -1,5 +1,5 @@
 import { addDays, diffDays } from "./dates";
-import { clock, dateShort, kg, km } from "@/lib/format";
+import { clock, dateShort, dec, kg, km } from "@/lib/format";
 import { blockPlan, runWalk, steadyPlan, type Segment } from "./blocks";
 import { zoneShare } from "./fitness";
 import type { CoachData } from "./insights";
@@ -130,13 +130,18 @@ function hardDone(d: CoachData): "ride" | "run" | null {
   return week.some((a) => a.category === "run" && a.hrZones && a.hrZones.seconds[3] + a.hrZones.seconds[4] >= 300) ? "run" : null;
 }
 
+/** Zolang je vet omlaag moet, mag een rustige loop doorgroeien tot een uur: langer lopen verbruikt meer, en rustig kost het weinig herstel. */
+const LONG_RUN = 60;
+/** Je vetdoel, zolang je er nog boven zit. Zonder meting gaan we ervan uit dat het nog niet gehaald is. */
+const fatToGo = ({ aims, weights }: CoachData) => { const now = weights.flatMap((w) => w.fat ?? []).at(-1); return aims.body.fat !== null && (now ?? Infinity) > aims.body.fat ? aims.body.fat : null; };
+
 /** Eén advies voor de loop van vandaag. De andere tips passen daar vaak niet bij, zoals rustiger en harder, en zijn voor een andere keer. */
 export function runPlan(d: CoachData, signals: Signal[] = []): RunPlan {
   const calm = signals.find(rest), first = calm ? calmTip(calm) : null, runs = d.activities.filter((a) => a.category === "run" && a.date <= d.today).sort((a, b) => b.startedAt.localeCompare(a.startedAt)), l = runs[0];
   const all = tipsFor(d, "run").filter((t) => t.key.startsWith("run_")), limit = d.easyHr ? d.easyHr - 1 : zoneShare(runs.slice(0, 5))?.easy ?? null, near = l && diffDays(d.today, l.date) < 42;
   const start: SportTip = { key: "run_start", title: "Begin rustig", why: runs.length ? "Je laatste loop is een tijd geleden." : "Je hebt nog geen loop in Movara staan.", step: "Wissel een kwartier lang één minuut hardlopen af met één minuut wandelen.", href: CARDIO };
-  const hard = hardDone(d), far = first ? { minutes: 30, longer: false } : nextMinutes(l), easyAt = lastEasyPace(d.activities, d.today, d.easyHr);
-  const easy: SportTip = { key: "run_easier", title: `Loop ${far.minutes} minuten rustig`, why: `${far.longer ? "Je hield je laatste loop goed vol, dus er kan vijf minuten bij. " : ""}${first ? "Je herstel vraagt om een lichte training. Korter mag ook." : all.find((t) => t.key === "run_easier")?.why ?? `${hard === "ride" ? "Je fietste deze week al stevig in de gym. " : hard === "run" ? "Je liep deze week al een keer stevig. " : ""}Rustig lopen is de basis van een betere conditie.`}`, step: limit ? `${easyAt ? `Loop rond ${clock(easyAt)} per kilometer. ` : ""}Blijf onder de ${limit + 1} slagen per minuut. Wandel gerust een stukje als je hartslag te hoog wordt.` : "Loop zo langzaam dat je hele zinnen kunt praten, ook als dat traag voelt.", href: CARDIO };
+  const fat = fatToGo(d), hard = hardDone(d), far = first ? { minutes: 30, longer: false } : nextMinutes(l, fat === null ? undefined : LONG_RUN), easyAt = lastEasyPace(d.activities, d.today, d.easyHr);
+  const easy: SportTip = { key: "run_easier", title: `Loop ${far.minutes} minuten rustig`, why: `${far.longer ? "Je hield je laatste loop goed vol, dus er kan vijf minuten bij. " : ""}${first ? "Je herstel vraagt om een lichte training. Korter mag ook." : all.find((t) => t.key === "run_easier")?.why ?? `${hard === "ride" ? "Je fietste deze week al stevig in de gym. " : hard === "run" ? "Je liep deze week al een keer stevig. " : ""}Rustig lopen is de basis van een betere conditie.`}${fat === null || first ? "" : ` Langer lopen verbruikt ook meer, en dat helpt bij je doel van ${dec(fat)}% vet.`}`, step: limit ? `${easyAt ? `Loop rond ${clock(easyAt)} per kilometer. ` : ""}Blijf onder de ${limit + 1} slagen per minuut. Wandel gerust een stukje als je hartslag te hoog wordt.` : "Loop zo langzaam dat je hele zinnen kunt praten, ook als dat traag voelt.", href: CARDIO };
   const blocks: SportTip = { key: "run_blocks", title: "Loop in korte blokken", why: "Je deed de blokken op de fiets de laatste 7 dagen niet. Zo pak je de stevige training van de week alsnog mee.", step: "Loop 10 minuten rustig in. Loop dan 6 keer 1 minuut hard, met steeds 2 minuten rustig ertussen. Hard is zo snel dat je nog maar een paar woorden kunt zeggen.", href: CARDIO };
   const less = all.find((t) => t.key === "run_less"), today = less ?? (!near ? start : first || hard ? easy : blocks), later = first || less ? [] : all.filter((t) => !["run_easier", "run_start", "run_more", ...(today === blocks ? ["run_harder"] : [])].includes(t.key));
   const pace = l?.distanceM ? `${km(l.distanceM)}, ${clock(l.durationS / (l.distanceM / 1000))} per kilometer` : l ? `${Math.round(l.durationS / 60)} minuten` : "";

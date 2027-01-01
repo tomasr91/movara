@@ -32,6 +32,11 @@ describe("wat je van een loop leert", () => {
     expect(nextMinutes(run(day, { durationS: 2050 }))).toEqual({ minutes: 40, longer: true }); expect(nextMinutes(run(day, { durationS: 3300 }))).toEqual({ minutes: 45, longer: false });
     expect(nextMinutes(run(day, { durationS: 2050, splits: null }))).toEqual({ minutes: 35, longer: false }); expect(nextMinutes(run(day, { durationS: 900 })).minutes).toBe(30); expect(nextMinutes(undefined).minutes).toBe(30);
   });
+  it("laat een loop doorgroeien tot een uur zolang je boven je vetdoel zit", () => {
+    const ride = { ...run("2026-12-18"), id: "fiets", category: "ride", source: "commit", splits: null } as ActivityRow, plan = (durationS: number, fat: number | null, now?: number) => runPlan({ ...data([run(day, { durationS }), ride]), aims: { ...AIMS, body: { muscle: null, fat } }, weights: now ? [{ date: day, value: 80, fat: now }] : [] });
+    expect(plan(2700, 14, 18).length).toBe("50 min"); expect(plan(2700, 14, 18).today.why).toContain("bij je doel van 14% vet"); expect(plan(3900, 14, 18).length).toBe("60 min"); expect(plan(2700, 14).length).toBe("50 min");
+    expect(plan(2700, 14, 13.5).length).toBe("45 min"); expect(plan(2700, null, 18).length).toBe("45 min"); expect(plan(2700, null, 18).today.why).not.toContain("vet");
+  });
   it("geeft in het verslag en bij Hardlopen hetzelfde advies", () => {
     const d = data([run(day, { durationS: 2050 }), { ...run("2026-12-18"), id: "fiets", category: "ride", source: "commit", splits: null } as ActivityRow]), v = reportView(d, day)!;
     expect(v.nextRun).toEqual(runPlan(d)); expect(v.nextRun).toMatchObject({ length: "40 min", pace: 495, limit: 144, today: { title: "Loop 40 minuten rustig" } }); expect(v.nextRun!.today.step).toContain("8:15 per kilometer");
