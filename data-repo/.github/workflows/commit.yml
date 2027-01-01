@@ -28,8 +28,8 @@ jobs:
         working-directory: ${{ steps.tweede.outputs.map }}
         run: node ../../commit.mjs
         env:
-          COMMIT_EMAIL: ${{ secrets.COMMIT_EMAIL_2 }}
-          COMMIT_PASSWORD: ${{ secrets.COMMIT_PASSWORD_2 }}
+          COMMIT_EMAIL: ${{ secrets.COMMIT_EMAIL_2 || secrets.COMMIT_U_2 }}
+          COMMIT_PASSWORD: ${{ secrets.COMMIT_PASSWORD_2 || secrets.COMMIT_P_2 }}
           DAGEN: ${{ inputs.dagen }}
       - if: ${{ !cancelled() }}
         run: |

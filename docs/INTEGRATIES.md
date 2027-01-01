@@ -47,7 +47,7 @@ Fitdays zet gewicht, vetpercentage, vetvrije massa, botmassa, water en rustverbr
 
 - De eerste gebruiker houdt de hoofdmap. De tweede vult bij Gegevens `naam/movara-data/map` in, en dan staat alles van die persoon in `personen/map/`. Ook de hulpapp voor de weegschaal schrijft daarheen. Koppelen geeft de map mee.
 - Een sleutel van GitHub geldt voor de hele repo. Beiden kunnen dus elkaars gegevens lezen en wijzigen.
-- De workflow haalt ook Garmin en COMMIT op voor de tweede persoon, met eigen geheimen: `GARMIN_PERSONAL_API_KEY_2`, `COMMIT_EMAIL_2` en `COMMIT_PASSWORD_2`. Meldingen werken er ook. `tweede.mjs` zoekt de map; bij meer dan één map in `personen/` slaat de workflow ze over, want er is maar één paar geheimen.
+- De workflow haalt ook Garmin en COMMIT op voor de tweede persoon, met eigen geheimen: `GARMIN_PERSONAL_API_KEY_2`, `COMMIT_EMAIL_2` en `COMMIT_PASSWORD_2` (of `COMMIT_U_2` en `COMMIT_P_2`). Meldingen werken er ook. `tweede.mjs` zoekt de map; bij meer dan één map in `personen/` slaat de workflow ze over, want er is maar één paar geheimen.
 - De tweede persoon heeft een eigen app, zie [Twee apps](APPS.md). Die weigert een repo zonder map, zodat de gegevens van de eerste gebruiker niet vermengd raken.
 - Elke persoon gebruikt een eigen telefoon met een eigen Fitdays-account. Health Connect bewaart niet van wie een meting is.
 

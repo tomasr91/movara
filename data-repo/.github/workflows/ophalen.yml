@@ -44,8 +44,8 @@ jobs:
         working-directory: ${{ steps.tweede.outputs.map }}
         run: node ../../commit.mjs
         env:
-          COMMIT_EMAIL: ${{ secrets.COMMIT_EMAIL_2 }}
-          COMMIT_PASSWORD: ${{ secrets.COMMIT_PASSWORD_2 }}
+          COMMIT_EMAIL: ${{ secrets.COMMIT_EMAIL_2 || secrets.COMMIT_U_2 }}
+          COMMIT_PASSWORD: ${{ secrets.COMMIT_PASSWORD_2 || secrets.COMMIT_P_2 }}
       - if: ${{ !cancelled() }}
         run: |
           git config user.name "Movara"
@@ -67,8 +67,8 @@ jobs:
         working-directory: ${{ steps.tweede.outputs.map }}
         run: node ../../melden.mjs
         env:
-          COMMIT_EMAIL: ${{ secrets.COMMIT_EMAIL_2 }}
-          COMMIT_PASSWORD: ${{ secrets.COMMIT_PASSWORD_2 }}
+          COMMIT_EMAIL: ${{ secrets.COMMIT_EMAIL_2 || secrets.COMMIT_U_2 }}
+          COMMIT_PASSWORD: ${{ secrets.COMMIT_PASSWORD_2 || secrets.COMMIT_P_2 }}
   # Alleen als je nog aan het trainen kunt zijn: wacht tot er een tijd niets bij kwam, haal opnieuw op en meld dan pas.
   melden:
     needs: ophalen
@@ -111,5 +111,5 @@ jobs:
           node ../../melden.mjs
         env:
           WACHTEN: "1"
-          COMMIT_EMAIL: ${{ secrets.COMMIT_EMAIL_2 }}
-          COMMIT_PASSWORD: ${{ secrets.COMMIT_PASSWORD_2 }}
+          COMMIT_EMAIL: ${{ secrets.COMMIT_EMAIL_2 || secrets.COMMIT_U_2 }}
+          COMMIT_PASSWORD: ${{ secrets.COMMIT_PASSWORD_2 || secrets.COMMIT_P_2 }}
