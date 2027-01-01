@@ -81,12 +81,12 @@ export function bodyGoals(points: BodyPoint[], goals: { kind: string; target: nu
 
 /* ------------------------------------------------------------------- Eiwit */
 
-/** Bovenkant van je range in gram eiwit per kg lichaamsgewicht, binnen de gangbare bandbreedte van 1,6 tot 2,2. */
-export const PROTEIN_PER_KG: Record<Goal, number> = { muscle: 1.8, strength: 1.8, fat_loss: 2.2, maintain: 1.6, endurance: 1.6 };
-const PROTEIN_FALLBACK_G = 120;
+/** Het meeste eiwit per kg lichaamsgewicht dat nog nut kan hebben. Bij kracht is dat 2,2: de bovenkant van de schatting van Morton e.a. (2018), die gemiddeld op 1,6 uitkwam. */
+export const PROTEIN_PER_KG: Record<Goal, number> = { muscle: 2.2, strength: 2.2, fat_loss: 2.2, maintain: 1.8, endurance: 2 };
+const PROTEIN_FALLBACK_G = 155;
 
-/** Je dag is goed vanaf 80% van de bovenkant, bij 1,8 gram per kilo dus ongeveer 1,4. */
-const FLOOR = 0.8;
+/** Je dag is goed vanaf 65% van de bovenkant, bij 2,2 gram per kilo dus ongeveer 1,4. */
+const FLOOR = 0.65;
 /** De onderkant van de range. Die is overal het doel: de balk, de ring, de tips en de coach rekenen ermee. */
 export const proteinFloor = (top: number) => Math.round((top * FLOOR) / 5) * 5;
 

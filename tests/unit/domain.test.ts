@@ -136,10 +136,10 @@ describe("lichaam en voeding", () => {
   });
   it("eiwitdoel volgt gewicht en doel, handmatig gaat voor", () => {
     const o = { mode: "auto", manualG: null, perKg: null, goal: "muscle" as const, weightKg: 80 };
-    expect(proteinGoal(o)).toMatchObject({ grams: 115, top: 145, basis: "weight" });
-    expect(proteinGoal({ ...o, mode: "manual", manualG: 160 })).toMatchObject({ grams: 130, top: 160 });
-    // Bij 70 kilo is dat 100 tot 125 gram.
-    expect(proteinGoal({ ...o, perKg: null, goal: "muscle", weightKg: 70 })).toMatchObject({ grams: 100, top: 125 });
+    expect(proteinGoal(o)).toMatchObject({ grams: 115, top: 175, basis: "weight" });
+    expect(proteinGoal({ ...o, mode: "manual", manualG: 160 })).toMatchObject({ grams: 105, top: 160 });
+    // Bij 70 kilo is dat 100 tot 155 gram.
+    expect(proteinGoal({ ...o, perKg: null, goal: "muscle", weightKg: 70 })).toMatchObject({ grams: 100, top: 155 });
     expect(proteinGoal({ ...o, weightKg: null }).basis).toBe("fallback");
   });
 });

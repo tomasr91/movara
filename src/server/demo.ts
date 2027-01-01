@@ -119,7 +119,7 @@ export async function fillDemo() {
         if (rand() < (weekend ? 0.1 : 0.5)) eat("whey-eiwitpoeder", 30);
         if (rand() < 0.35) eat("ei", 110);
         if (rand() < 0.5) eat("ongezouten-gemengde-noten", 25);
-        goals.push({ profileId, localDate, proteinGoalG: Math.round((kg * 1.8) / 5) * 5 });
+        goals.push({ profileId, localDate, proteinGoalG: Math.round((kg * 2.2) / 5) * 5 });
       }
     }
     await batch(weights, (r) => tx.insert(s.bodyWeights).values(r)); await batch(logs, (r) => tx.insert(s.recoveryLogs).values(r));

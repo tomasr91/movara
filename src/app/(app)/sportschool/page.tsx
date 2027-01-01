@@ -2,7 +2,7 @@ import { RoundTiles, SessionTips, StartButton, Step, WhyNext } from "@/component
 import { Card, Empty, PageHeader, Section } from "@/components/ui";
 import { analyse } from "@/lib/domain/insights";
 import { looseExercises } from "@/lib/domain/loose-sets";
-import { nextUp } from "@/lib/domain/next-up";
+import { holdOff, nextUp } from "@/lib/domain/next-up";
 import { gymPlan } from "@/lib/domain/plan";
 import { gymRounds, tipsForNext } from "@/lib/domain/session-brief";
 import { kg } from "@/lib/format";
@@ -12,11 +12,11 @@ import { coachData, looseSets, sessionTips } from "@/server/queries";
 export const metadata = { title: "Naar de gym" };
 /** Vóór je begint: waar je op let en wat je gaat doen. Het scherm voor tijdens de training zit achter Start training. */
 export default async function GymBrief() {
-  const ctx = await getContext(), [d, sets, tips] = await Promise.all([coachData(ctx), looseSets(ctx.profileId), sessionTips(ctx.profileId)]), p = gymPlan(d, analyse(d), looseExercises(sets, ctx.today)), next = nextUp(d, ctx.weekGoal), round = gymRounds(p.machines);
+  const ctx = await getContext(), [d, sets, tips] = await Promise.all([coachData(ctx), looseSets(ctx.profileId), sessionTips(ctx.profileId)]), signals = analyse(d), p = gymPlan(d, signals, looseExercises(sets, ctx.today)), next = nextUp(d, ctx.weekGoal), round = gymRounds(p.machines);
   return (
     <div className="mx-auto max-w-xl">
       <PageHeader back={{ href: "/", label: "Home" }} title="Naar de gym" />
-      {next.key === "gym" && <WhyNext n={next} />}
+      <WhyNext next={next.key === "gym" ? next : null} hold={holdOff(d, "gym", signals)} />
       <SessionTips tips={tipsForNext(tips, "gym", d.activities, ctx.today)} />
       <Section title={p.phase === "after" ? "De volgende keer" : "Je training"}>
         {!p.machines.length ? <Empty title="Nog geen apparaten" text="Na een krachttraining met sets staat hier wat je gaat doen." /> : (
