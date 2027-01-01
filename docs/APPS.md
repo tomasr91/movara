@@ -5,22 +5,22 @@ Deze repo bouwt twee apps. Ze delen de gegevens, de rekenregels en de bouwstenen
 | App | Map | Adres | Voor |
 | --- | --- | --- | --- |
 | Movara | `src/app` | `/movara/` | de eerste gebruiker |
-| Movara, tweede persoon | `apps/tempo` | `/movara/tempo/` | de tweede gebruiker |
+| Movara, tweede persoon | `apps/twee` | `/movara/twee/` | de tweede gebruiker |
 
-`tempo` is alleen de naam van de map en het adres. Op het scherm heet de app Movara. Hieronder heet de tweede app Tempo.
+`twee` is alleen de naam van de map en het adres. Op het scherm heet de app Movara. Hieronder heet de tweede app Twee.
 
 ## Wat hoort waar
 
 | Wil je dit wijzigen | Dan hier |
 | --- | --- |
-| Naam, beeldmerk, tabjes, doelen waar de app mee begint, wel of geen voeding | `apps/tempo/app.config.ts` |
-| Kleuren | `apps/tempo/theme.css` |
-| Een scherm van Tempo | `apps/tempo/pages` |
-| Icoon en snelkoppelingen op de telefoon | `apps/tempo/public` (een bestand daar gaat boven dat in `web/public`) |
+| Naam, beeldmerk, tabjes, doelen waar de app mee begint, wel of geen voeding | `apps/twee/app.config.ts` |
+| Kleuren | `apps/twee/theme.css` |
+| Een scherm van Twee | `apps/twee/pages` |
+| Icoon en snelkoppelingen op de telefoon | `apps/twee/public` (een bestand daar gaat boven dat in `web/public`) |
 | Een rekenregel, een tip of een fout die beide apps raakt | `src/lib/domain` |
 | Ophalen, bewaren, meldingen | `web` en `data-repo` |
 
-- Een pagina in `apps/tempo/pages` verwijst nu met één regel naar die van Movara (`export { default, metadata } from "@/app/..."`). Wil je een pagina voor Tempo anders, vervang dan die ene regel door een eigen scherm. Movara merkt daar niets van.
+- Een pagina in `apps/twee/pages` verwijst nu met één regel naar die van Movara (`export { default, metadata } from "@/app/..."`). Wil je een pagina voor Twee anders, vervang dan die ene regel door een eigen scherm. Movara merkt daar niets van.
 - In gedeelde code is `$app` de map van de app die gebouwd wordt. Gebruik liever een veld in de configuratie (`AppConfig` in `src/app-config.ts`) dan een vergelijking met de naam van de app.
 - Doelen staan per persoon in de database, bij Instellingen, Doelen. De configuratie bepaalt alleen waar een leeg profiel mee begint. Tips rekenen met de doelen.
 - De apps hebben op een toestel elk een eigen opslag (`id` in de configuratie). Wijzig die naam niet zodra de app in gebruik is.
@@ -35,8 +35,8 @@ Deze repo bouwt twee apps. Ze delen de gegevens, de rekenregels en de bouwstenen
 
 ## Draaien
 
-- `npm run dev:tempo` opent Tempo, `npm run dev` Movara.
-- `npm run build` bouwt beide, Tempo in `dist/tempo`. De volgorde telt: Movara maakt `dist` eerst leeg.
-- `npm run test:e2e` test beide. `tests/e2e/tempo.spec.ts` is voor Tempo.
+- `npm run dev:twee` opent Twee, `npm run dev` Movara.
+- `npm run build` bouwt beide, Twee in `dist/twee`. De volgorde telt: Movara maakt `dist` eerst leeg.
+- `npm run test:e2e` test beide. `tests/e2e/twee.spec.ts` is voor Twee.
 
 De tweede persoon koppelt dezelfde privé-repo met een eigen map. Zie [Integraties](INTEGRATIES.md), "Twee mensen in één privé-repo".

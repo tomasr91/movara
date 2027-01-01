@@ -3,13 +3,13 @@ import path from "node:path";
 import tailwind from "@tailwindcss/postcss";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
-import tempo from "./apps/tempo/app.config";
+import twee from "./apps/twee/app.config";
 import movara from "./src/app/app.config";
 
 /** Movara draait helemaal in de browser, ook de database. Zie docs/ARCHITECTUUR.md. */
 
-/** Welke app gebouwd wordt: `APP=tempo npx vite build`. Zonder keuze Movara zelf. Zie docs/APPS.md. */
-const APPS = { movara: { config: movara, dir: "src/app", out: "dist" }, tempo: { config: tempo, dir: "apps/tempo", out: "dist/tempo" } };
+/** Welke app gebouwd wordt: `APP=twee npx vite build`. Zonder keuze Movara zelf. Zie docs/APPS.md. */
+const APPS = { movara: { config: movara, dir: "src/app", out: "dist" }, twee: { config: twee, dir: "apps/twee", out: "dist/twee" } };
 const picked = process.env.APP || "movara";
 if (!(picked in APPS)) throw new Error(`APP: kies uit ${Object.keys(APPS).join(", ")}.`);
 const { config: app, dir, out: target } = APPS[picked as keyof typeof APPS], appId = app.id;

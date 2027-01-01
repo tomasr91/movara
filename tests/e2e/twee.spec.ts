@@ -1,9 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
-/** De app van de tweede persoon, op /tempo/: gelijk aan Movara, zonder voeding en met eigen doelen. */
+/** De app van de tweede persoon, op /twee/: gelijk aan Movara, zonder voeding en met eigen doelen. */
 const errors: string[] = [], FOOD = /voeding|eiwit|kcal|maaltijd/i;
 const PAGES = ["/", "/analyse", "/analyse?deel=gewicht", "/analyse?deel=kracht", "/analyse?deel=cardio", "/analyse?deel=voeding", "/hardlopen", "/hardlopen/training", "/sportschool", "/sportschool/training", "/activiteiten", "/activiteiten/nieuw", "/coach", "/verslag", "/instellingen", "/instellingen/doelen", "/instellingen/integraties", "/instellingen/gegevens"];
-const go = (p: Page, to: string) => p.goto(`/tempo/#${to}`), nav = (p: Page) => p.getByRole("navigation").filter({ hasText: "Activiteiten" }).first();
+const go = (p: Page, to: string) => p.goto(`/twee/#${to}`), nav = (p: Page) => p.getByRole("navigation").filter({ hasText: "Activiteiten" }).first();
 async function open(p: Page) { p.on("pageerror", (e) => errors.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(m.text()); }); await go(p, "/"); await expect(p.getByText("Begin met je eerste gegevens")).toBeVisible({ timeout: 30_000 }); }
 async function all(p: Page) {
   for (const to of PAGES) { await go(p, to); await expect(p.getByRole("heading").first()).toBeVisible(); await expect(p.getByText("Pagina niet gevonden")).toHaveCount(0); const t = await p.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, text: document.body.innerText })); expect(t.over, to).toBeLessThanOrEqual(0); expect(t.text, to).not.toMatch(FOOD); }
@@ -12,7 +12,7 @@ test.afterEach(() => { expect(errors.splice(0)).toEqual([]); });
 
 test("leeg: zelfde app, eigen doelen staan klaar en elke pagina opent", async ({ page }) => {
   await open(page); await expect(page).toHaveTitle(/Movara/); await expect(page.getByText("Afgelopen 7 dagen")).toBeVisible();
-  const m = await (await page.request.get("/tempo/manifest.webmanifest")).json(); expect(m.id).not.toBe((await (await page.request.get("/manifest.webmanifest")).json()).id); for (const i of m.icons) expect((await page.request.get(`/tempo/${i.src}`)).ok()).toBe(true);
+  const m = await (await page.request.get("/twee/manifest.webmanifest")).json(); expect(m.id).not.toBe((await (await page.request.get("/manifest.webmanifest")).json()).id); for (const i of m.icons) expect((await page.request.get(`/twee/${i.src}`)).ok()).toBe(true);
   await all(page); await go(page, "/instellingen/doelen"); await expect(page.getByRole("button", { name: /^Hoofddoel/ })).toContainText("Vet verliezen"); await expect(page.getByRole("button", { name: /^Loopdoel/ })).toContainText("10 km op 9 km/u"); await go(page, "/instellingen/gegevens");
   // Zonder eigen map zouden twee mensen door elkaar lopen.
   await page.getByLabel("Repo").fill("ik/movara-data"); await page.getByLabel("Sleutel").fill("github_pat_verzonnen"); await page.getByRole("button", { name: "Koppelen" }).click(); await expect(page.getByText(/Zet achter de repo je eigen map/).first()).toBeVisible();

@@ -4,7 +4,7 @@ TypeScript, React, Tailwind, Recharts en Vite. De database is PostgreSQL in WebA
 
 ```
 src/app/(app)    schermen; de map is het adres
-apps/tempo       tweede app met eigen schermen, zie APPS.md
+apps/twee       tweede app met eigen schermen, zie APPS.md
 src/components   interface
 src/lib/domain   rekenregels, zonder database of React, met unittests
 src/server       queries, acties en AI (de naam is van eerder, alles draait in de browser)

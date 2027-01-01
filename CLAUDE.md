@@ -2,7 +2,7 @@
 
 Persoonlijke sportapp, één gebruiker, mobiel eerst. Interface en documentatie in het Nederlands. Zie README.md en docs/.
 
-- Er zijn twee apps: Movara (`src/app`) en Tempo voor een tweede persoon (`apps/tempo`), op een gedeelde basis. Wijzig je iets voor één van beide, laat de ander dan gelijk. Zie docs/APPS.md.
+- Er zijn twee apps: Movara (`src/app`) en Twee voor een tweede persoon (`apps/twee`), op een gedeelde basis. Wijzig je iets voor één van beide, laat de ander dan gelijk. Zie docs/APPS.md.
 - Rekenregels horen in `src/lib/domain` (geen database, geen React) met een test in `tests/unit`. Schermen rekenen niet zelf.
 - Elke query filtert op `profile_id` uit `getContext()`. De demo is een apart profiel (cookie `movara_mode`).
 - Schrijven gaat via `action(schema, fn)` in `src/server/action.ts`. Raakt het trainingen of activiteiten, roep dan `rebuildRecords` aan.

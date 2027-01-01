@@ -2,7 +2,7 @@ import type { Race } from "./lib/domain/aims";
 import type { Goal, MuscleId } from "./lib/domain/types";
 
 /**
- * Wat per app verschilt. Movara (`src/app`) en Tempo (`apps/tempo`) delen de gegevens, rekenregels en bouwstenen; schermen, uiterlijk,
+ * Wat per app verschilt. Movara (`src/app`) en Twee (`apps/twee`) delen de gegevens, rekenregels en bouwstenen; schermen, uiterlijk,
  * doelen en naam zijn van de app zelf. In de code is `$app` de map van de app die gebouwd wordt. Zie docs/APPS.md.
  */
 export type AppConfig = {
