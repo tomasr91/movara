@@ -4,7 +4,7 @@ import { ChartCard, MixBars } from "@/components/charts";
 import { DuplicateReview } from "@/components/duplicate-review";
 import { Heatmap } from "@/components/heatmap";
 import { Empty, LinkButton, PageHeader, Rows } from "@/components/ui";
-import { dayItems, HEAT_WEEKS, heatmap, monthTrend } from "@/lib/domain/activity-stats";
+import { averagePerWeek, dayItems, HEAT_WEEKS, heatmap, moments, monthTrend } from "@/lib/domain/activity-stats";
 import { addDays, isDay } from "@/lib/domain/dates";
 import { trainingReport } from "@/lib/domain/report";
 import { dateLong, dec, monthLong, monthShort } from "@/lib/format";
@@ -18,7 +18,7 @@ export default async function Activities({ searchParams }: { searchParams: Promi
   const heat = heatmap(own, today, day), latest = heat.to === today, href = (d: string) => (d >= today ? "/activiteiten" : `/activiteiten?dag=${d}`);
   // Hoort er een verslag bij, dan opent elke regel dat. Aanpassen kan daar onderaan.
   const parts = (picked.length > 0 && trainingReport(await coachData(ctx), day)?.parts) || [], report = `/verslag?dag=${day}`;
-  const trend = monthTrend(own.filter((a) => a.countsAsSport), today, 6), [previous, current] = trend.slice(-2), val = (n: number | null | undefined) => (n == null ? "–" : dec(n));
+  const sport = own.filter((a) => a.countsAsSport), trend = monthTrend(sport, today, 6), often = averagePerWeek(moments(sport), addDays(today, -27), today), val = (n: number | null | undefined) => (n == null ? "–" : dec(n));
   const work = heat.perMonth.some((m) => m.commute);
   return (
     <>
@@ -39,7 +39,7 @@ export default async function Activities({ searchParams }: { searchParams: Promi
         </section>
       </div>
       {own.length > 0 && <section className="mt-4 lg:mt-8">
-        <ChartCard tight title="Per week" value={<span data-testid="gemiddeld">{val(current.value?.total)}<span className="font-sans text-sm font-normal text-fg-2"> keer deze maand{previous.value && `, vorige maand ${val(previous.value.total)}`}</span></span>} table={{ head: ["", "Gym", "Gym/cardio", "Cardio", "Totaal"], rows: [...trend].reverse().map((t) => [monthShort(t.month), val(t.value?.gym), val(t.value?.gymCardio), val(t.value?.cardio), val(t.value?.total)]) }}>
+        <ChartCard tight title="Keer per week" value={<span data-testid="gemiddeld">{val(often)}<span className="font-sans text-sm font-normal text-fg-2"> keer, gemiddeld over 4 weken</span></span>} sub="Balken: gemiddeld per week, per maand" table={{ head: ["", "Gym", "Gym/cardio", "Cardio", "Totaal"], rows: [...trend].reverse().map((t) => [monthShort(t.month), val(t.value?.gym), val(t.value?.gymCardio), val(t.value?.cardio), val(t.value?.total)]) }}>
           <MixBars height={130} legend={!latest} data={trend.map((t) => ({ label: monthShort(t.month), long: monthLong(t.month), ...(t.value ?? { total: 0, gym: 0, gymCardio: 0, cardio: 0 }) }))} />
         </ChartCard>
       </section>}

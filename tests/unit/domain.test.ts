@@ -85,6 +85,8 @@ describe("activiteiten", () => {
     // Oktober is van voor de eerste activiteit, november telt vanaf de 17e (twee weken), december tot en met de 14e.
     expect(t[0].value).toBeNull(); expect(t[1].value).toEqual({ total: 1, gym: 0.5, gymCardio: 0, cardio: 0.5 }); expect(t[2].value).toEqual({ total: 1, gym: 0.5, gymCardio: 0, cardio: 0.5 });
     expect(monthTrend([], "2026-12-14", 1)[0].value).toBeNull();
+    // Na een paar dagen zegt een gemiddelde per week nog niets.
+    const days = [day("2026-11-20"), day("2026-12-01")]; expect(monthTrend(days, "2026-12-06", 1)[0].value).toBeNull(); expect(monthTrend(days, "2026-12-07", 1)[0].value?.total).toBe(1);
   });
   it("telt infietsen en kracht vlak na elkaar als één sportmoment", () => {
     const at = (time: string, durationS: number, category: ActivityRow["category"], d = "2026-12-19") => act(d, { startedAt: `${d}T${time}Z`, durationS, category });

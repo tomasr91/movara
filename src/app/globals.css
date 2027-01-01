@@ -8,9 +8,9 @@
   --fg: #171716; --fg-2: #52524f; --fg-3: #6b6b67;
   --accent: #c5401f; --accent-fg: #ffffff; --accent-text: #b43819; --accent-soft: #f9e9e3;
   --good: #1a7f43; --bad: #c22f2f; --warn: #8f5a00;
-  --grid: #e8e8e5; --track: #e6e6e3; --enough-low: #e8b465; --enough-none: #cfcfcb;
+  --grid: #e8e8e5; --track: #dcdcd8; --enough-low: #c4841a; --enough-none: #96968f;
   /* Sportkleuren: vaste volgorde, gecontroleerd op kleurenblindheid. */
-  --c-strength: #d9482b; --c-run: #2f7fd6; --c-walk: #2f9e63; --c-ride: #d99a00; --c-swim: #0a9fb0; --c-other: #8a6bd8;
+  --c-strength: #d9482b; --c-run: #2f7fd6; --c-walk: #2f9e63; --c-ride: #b97f00; --c-swim: #0a9fb0; --c-other: #8a6bd8;
 }
 .dark {
   color-scheme: dark;

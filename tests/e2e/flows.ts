@@ -129,6 +129,14 @@ export function flows(o: { page: () => Page }) {
       await go("/voeding?toevoegen=1"); await expect(sheet().getByText("Gram eiwit toevoegen")).toBeVisible(); await page.keyboard.press("Escape"); await expect(sheet()).toHaveCount(0);
     });
 
+    test("instellingen bewaren meteen", async () => {
+      await go("/instellingen"); await expect(page.getByRole("button", { name: /opslaan/i })).toHaveCount(0); const height = page.getByLabel("Lengte"), old = await height.inputValue();
+      await height.fill("181"); await height.blur(); await expect(page.getByText("Bewaard", { exact: true }).first()).toBeVisible(); await go("/"); await go("/instellingen"); await expect(height).toHaveValue("181");
+      // Een onmogelijke waarde wordt niet bewaard.
+      await height.fill("20"); await height.blur(); await expect(page.getByText("Controleer je lengte.").first()).toBeVisible(); await go("/"); await go("/instellingen"); await expect(height).toHaveValue("181");
+      await height.fill(old); await height.blur(); await go("/"); await go("/instellingen"); await expect(height).toHaveValue(old);
+    });
+
     test("eiwitdoel staat bij Doelen en stuurt Home", async () => {
       await go("/"); await expect(page.getByTestId("eiwit")).toBeVisible(); await page.getByRole("link", { name: /^van \d+ tot \d+ g eiwit$/ }).click(); await expect(page).toHaveURL(/instellingen\/doelen$/);
       await page.getByRole("button", { name: /^Eiwit per dag/ }).click(); await expect(sheet()).toContainText("Er is nog geen gewicht."); await sheet().getByText("Zelf kiezen").click(); await sheet().getByLabel("Eiwit per dag, hooguit").fill("160"); await expect(sheet()).toContainText("Je dag is goed vanaf 105 g."); await sheet().getByRole("button", { name: "Opslaan" }).click(); await expect(sheet()).toHaveCount(0);

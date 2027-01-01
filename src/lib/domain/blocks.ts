@@ -37,4 +37,4 @@ export const BLOCK_TEXT: Record<BlockKind, { title: string; how: string }> = {
 };
 /** Wat er straks komt, voor de laatste tien seconden. */
 export const nextText = (now: Segment, next: Segment | null) => (!next ? "Bijna klaar" : next.kind === "hard" ? "Zo zwaarder" : now.kind === "hard" ? "Zo lichter" : null);
-export const BLOCK_COLOR: Record<BlockKind, string> = { warm: "#2f4858", hard: "#c5401f", easy: "#1a6b40", cool: "#2f4858" };
+export const BLOCK_COLOR: Record<BlockKind, string> = { warm: "#52606b", hard: "#1b4a8c", easy: "#3a7fcb", cool: "#52606b" };

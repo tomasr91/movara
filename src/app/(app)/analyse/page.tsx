@@ -35,7 +35,7 @@ export default async function Analyse({ searchParams }: { searchParams: Promise<
       <PageHeader title="Analyse" />
       <div className="grid grid-cols-2 gap-3">
         <FitnessTile minutes={minutes} target={d.aims.minutes} line={vo2} runs={runs} perWeek={often.cardio} goal={ctx.weekGoal.cardio} />
-        <StrengthTile weeks={setWeeks(d.lifts, ctx.today, 4)} perWeek={often.strength} goal={ctx.weekGoal.strength} stronger={{ up: change.filter((c) => c >= SAME).length, of: change.length }} />
+        <StrengthTile weeks={setWeeks(d.lifts, ctx.today, 4)} perWeek={often.strength} goal={ctx.weekGoal.strength} stronger={{ up: change.filter((c) => c >= SAME).length, down: change.filter((c) => c <= -SAME).length, of: change.length }} />
         <BodyTile last={points.at(-1)} line={line} rows={body} goals={bodyGoals(points, outcome, ctx.today, ctx.tz)} today={ctx.today} />
         <ProteinTile trend={proteinTrend(food, ctx.today, ctx.protein.grams)} />
       </div>

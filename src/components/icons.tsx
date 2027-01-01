@@ -40,7 +40,8 @@ const ICONS: Record<string, LucideIcon | typeof Runner> = {
 /** Wat je deed, gelijk in kalender en grafiek. Gym/cardio is half gym, half cardio. Als vlak (CSS `background`); voor SVG staat in `MixBars` een eigen verloop. */
 export const PLACE_COLOR: Record<Place, string> = { gym: "var(--c-strength)", gymCardio: "linear-gradient(135deg, var(--c-strength) 50%, var(--c-run) 50%)", cardio: "var(--c-run)" };
 export const PLACE_LABEL: Record<Place, string> = { gym: "Gym", gymCardio: "Gym/cardio", cardio: "Cardio" };
-const catVar = (c: Category) => `var(--c-${c})`;
+/** Rood is kracht, blauw is alle cardio. */
+const catVar = (c: Category) => (c === "strength" ? "var(--c-strength)" : "var(--c-run)");
 
 export function SportIcon({ icon, category, className }: { icon: string; category: Category; className?: string }) {
   const I = ICONS[icon] ?? Activity;

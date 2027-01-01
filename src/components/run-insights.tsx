@@ -20,7 +20,7 @@ function Tile({ id, title, value, note, picture, children }: { id: string; title
   );
 }
 
-const RUN = "var(--c-run)", SOFT = "color-mix(in oklab, var(--c-run) 35%, var(--card))", LOW_HR = 100;
+const RUN = "var(--c-run)", SOFT = "color-mix(in oklab, var(--c-run) 50%, var(--card))", LOW_HR = 100;
 const HELD = { yes: "Ja", almost: "Bijna", no: "Nog niet" }, FITTER = { up: "Sneller", same: "Gelijk", down: "Langzamer" };
 const percent = (n: number) => `${dec(Math.abs(n) * 100, 0)}%`;
 

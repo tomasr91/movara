@@ -43,7 +43,7 @@ export function MachineMotion({ slug }: { slug: string }) {
 /** Hoe vaak je iets doet, groot genoeg om tussen twee sets te lezen. */
 export const TimesMark = ({ n }: { n: Times }) => <span className={cn("figure w-10 shrink-0 text-right text-2xl leading-7", n === 1 && "text-fg-2")}>{n}x</span>;
 /** Alleen als er iets verandert. */
-export const MoveBadge = ({ m }: { m: MachineAdvice }) => m.label && <Badge className="text-accent-text">{m.label}</Badge>;
+export const MoveBadge = ({ m }: { m: MachineAdvice }) => m.label && <Badge>{m.label}</Badge>;
 /** Eén apparaat met het advies. Een tik laat de beweging zien. */
 export function MachineRow({ m }: { m: MachineAdvice }) {
   return (

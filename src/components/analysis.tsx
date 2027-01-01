@@ -42,11 +42,11 @@ function Bars({ items, goal, text }: { items: BarItem[]; goal?: number; text: st
 }
 
 /** Kracht: hoeveel je doet, hoe vaak je gaat en of je er sterker van wordt. */
-export function StrengthTile({ weeks, perWeek, goal, stronger }: { weeks: SetWeek[]; perWeek: number; goal: number; /** Apparaten met een krachtmeting, tegenover drie maanden geleden. */ stronger: { up: number; of: number } }) {
+export function StrengthTile({ weeks, perWeek, goal, stronger }: { weeks: SetWeek[]; perWeek: number; goal: number; /** Apparaten met een krachtmeting, tegenover drie maanden geleden. */ stronger: { up: number; down: number; of: number } }) {
   const any = weeks.some((w) => w.sets);
   return (
-    <Tile href="/analyse?deel=kracht" title="Kracht" value={any ? dec(setsPerWeek(weeks)) : null} unit={any ? "sets per week" : "Nog geen sets in vier weken"} caption={any ? `Laatste ${weeks.length} weken` : undefined}
-      kpis={[{ label: "Keer per week", value: `${dec(perWeek)} van ${goal}`, good: perWeek >= goal }, ...(stronger.of ? [{ label: "Sterker op", value: `${stronger.up} ${stronger.up === 1 ? "apparaat" : "apparaten"}` }] : [])]}>
+    <Tile href="/analyse?deel=kracht" title="Kracht" value={any ? dec(setsPerWeek(weeks)) : null} unit={any ? "sets per week, gemiddeld over 4 weken" : "Nog geen sets in vier weken"}
+      kpis={[{ label: "Keer per week", value: `${dec(perWeek)} van ${goal}`, good: perWeek >= goal }, ...([["Sterker", stronger.up], ["Minder sterk", stronger.down]] as const).flatMap(([label, n]) => (n ? [{ label, value: `${n} van ${stronger.of}` }] : []))]}>
       {any && <Bars text={`Sets per week, van oud naar nieuw: ${weeks.map((w) => w.sets).join(", ")}`} items={weeks.map((w) => ({ key: w.to, value: w.sets, color: "var(--c-strength)", top: String(w.sets) }))} />}
     </Tile>
   );
@@ -57,7 +57,7 @@ export type Minutes = { now: number; weeks: { from: string; to: string; minutes:
 export function FitnessTile({ minutes, target, line, runs, perWeek, goal }: { minutes: Minutes; /** Minuten cardio per week. */ target: number; line: FitnessPoint[]; runs: { count: number; enough: boolean }; perWeek: number; goal: number }) {
   const any = minutes.weeks.some((w) => w.minutes), vo2 = runs.enough ? line.at(-1) : undefined;
   return (
-    <Tile href="/analyse?deel=cardio" title="Conditie" value={any ? dec(minutes.now) : null} unit={any ? "min cardio per week" : "Nog geen cardio in acht weken"} caption={any ? `Laatste 8 weken, doel ${target}` : undefined}
+    <Tile href="/analyse?deel=cardio" title="Conditie" value={any ? dec(minutes.now) : null} unit={any ? "min cardio per week, gemiddeld over 4 weken" : "Nog geen cardio in acht weken"} caption={any ? `8 weken, doel ${target}` : undefined}
       kpis={[{ label: "Keer per week", value: `${dec(perWeek)} van ${goal}`, good: perWeek >= goal }, ...(vo2 ? [{ label: "VO2 max", value: dec(vo2.value) }] : line.length ? [{ label: "VO2 max", value: `na ${VO2_RUNS - runs.count} ${VO2_RUNS - runs.count === 1 ? "loop" : "loops"}` }] : [])]}>
       {any && <Bars goal={target} text={`Minuten per week, van oud naar nieuw: ${minutes.weeks.map((w) => w.minutes).join(", ")}. Doel ${target}`} items={minutes.weeks.map((w) => ({ key: w.to, value: w.minutes, color: w.minutes >= target ? "var(--good)" : "var(--enough-low)" }))} />}
     </Tile>
@@ -69,7 +69,7 @@ const W = 148, PAD = 5;
 function Line({ line }: { line: { date: string; value: number }[] }) {
   const t = line.map((p) => Date.parse(p.date)), v = line.map((p) => p.value), lo = Math.min(...v), high = Math.max(...v) - lo || 1, long = t.at(-1)! - t[0] || 1;
   const x = (i: number) => PAD + ((t[i] - t[0]) / long) * (W - 2 * PAD), y = (n: number) => HIGH - PAD - ((n - lo) / high) * (HIGH - 2 * PAD);
-  return <svg viewBox={`0 0 ${W} ${HIGH}`} role="img" aria-label={`Van ${dec(line[0].value)} naar ${dec(line.at(-1)!.value)} kg`} className="w-full"><polyline points={line.map((p, i) => `${x(i)},${y(p.value)}`).join(" ")} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /><circle cx={x(line.length - 1)} cy={y(line.at(-1)!.value)} r="3.5" fill="var(--accent)" /></svg>;
+  return <svg viewBox={`0 0 ${W} ${HIGH}`} role="img" aria-label={`Van ${dec(line[0].value)} naar ${dec(line.at(-1)!.value)} kg`} className="w-full"><polyline points={line.map((p, i) => `${x(i)},${y(p.value)}`).join(" ")} fill="none" stroke="var(--fg-2)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /><circle cx={x(line.length - 1)} cy={y(line.at(-1)!.value)} r="3.5" fill="var(--fg-2)" /></svg>;
 }
 /** Lichaam: je gewicht, en met een doel hoe ver je bent met spier en vet. Zonder doel het verloop van je gewicht. */
 export function BodyTile({ last, line, rows, goals, today }: { last: { date: string; value: number } | undefined; /** Het gemiddelde over zeven dagen. */ line: { date: string; value: number }[]; rows: BodyRow[]; goals: BodyGoal[]; today: string }) {

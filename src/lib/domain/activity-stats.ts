@@ -77,13 +77,14 @@ export function dayItems(rows: ActivityRow[]): DayItem[] {
 export type WeekMix = { total: number } & Record<Place, number>;
 /**
  * Gemiddeld per week voor de laatste `n` maanden, oudste eerst. De lopende maand telt tot en met vandaag, de eerste maand
- * vanaf de eerste activiteit. `value` is null voor maanden waarin nog niets werd bijgehouden.
+ * vanaf de eerste activiteit. `value` is null voor maanden waarin nog niets werd bijgehouden, en voor een maand die
+ * nog geen week oud is: dan zegt een gemiddelde per week niets.
  */
 export function monthTrend(all: ActivityRow[], today: string, n: number): { month: string; value: WeekMix | null }[] {
   const rows = moments(all), first = rows.reduce((m, r) => (r.date < m ? r.date : m), today);
   return Array.from({ length: n }, (_, i) => {
     const month = addMonths(monthStart(today), i + 1 - n), last = addDays(addMonths(month, 1), -1), end = last < today ? last : today;
-    if (!rows.length || end < first) return { month, value: null };
+    if (!rows.length || end < first || diffDays(end, month) < 6) return { month, value: null };
     const total = averagePerWeek(rows, month, end), inside = rows.filter((r) => r.date >= month && r.date <= end), of = (p: Place) => (inside.length ? (total * inside.filter((r) => r.place === p).length) / inside.length : 0);
     return { month, value: { total, gym: of("gym"), gymCardio: of("gymCardio"), cardio: of("cardio") } };
   });

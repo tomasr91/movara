@@ -12,7 +12,7 @@ function Tile({ x: { t, change, fromSets }, same }: { x: Measured; same: boolean
   return (
     <li><Sheet title={t.name} description={`${fromSets ? "Geschat uit je sets: het" : "Het"} meeste dat je één keer kunt.${t.stalledWeeks ? ` Je beste was ${dec(t.best.value, digits)} kg op ${dateShort(t.best.date)}.` : ""}`} trigger={
       <button type="button" className="flex w-full flex-col items-center rounded-[10px] py-1 text-center hover:bg-raised"><MachineIcon slug={t.slug} className="size-11" /><span className="mt-1 text-2xs leading-tight text-fg-2">{t.name}</span>{!same && <span className="figure text-sm">{pct(change)}</span>}</button>}>
-      <ChartCard className="border-0 bg-transparent p-0 shadow-none" title={`Nu ${dec(t.now, digits)} kg`} table={{ head: ["Datum", "Kracht"], rows: [...t.points].reverse().map((p) => [dateShort(p.date), `${dec(p.value, digits)} kg`]) }}><Trend data={t.points} unit="kg" height={180} valueLabel="Kracht" /></ChartCard>
+      <ChartCard className="border-0 bg-transparent p-0 shadow-none" title={`Nu ${dec(t.now, digits)} kg`} table={{ head: ["Datum", "Kracht"], rows: [...t.points].reverse().map((p) => [dateShort(p.date), `${dec(p.value, digits)} kg`]) }}><Trend data={t.points} unit="kg" color="var(--c-strength)" height={180} valueLabel="Kracht" /></ChartCard>
     </Sheet></li>
   );
 }

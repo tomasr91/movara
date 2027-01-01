@@ -14,7 +14,7 @@ import { Card, Rows } from "./ui";
 const TREND: Record<Trend, { color: string; text: string; label: string }> = {
   up: { color: "var(--good)", text: "text-good", label: "vooruit" }, same: { color: "var(--enough-none)", text: "text-fg-3", label: "gelijk" }, down: { color: "var(--enough-low)", text: "text-warn", label: "minder" }, new: { color: "var(--enough-none)", text: "text-fg-3", label: "nieuw" },
 };
-const EFFORT: Record<Effort["key"], string> = { easy: "color-mix(in oklab, var(--c-run) 35%, var(--card))", firm: "color-mix(in oklab, var(--c-run) 70%, var(--card))", hard: "color-mix(in oklab, var(--c-run) 85%, var(--fg))" };
+const EFFORT: Record<Effort["key"], string> = { easy: "color-mix(in oklab, var(--c-run) 50%, var(--card))", firm: "var(--c-run)", hard: "color-mix(in oklab, var(--c-run) 65%, var(--fg))" };
 
 /** Ring van losse stukken, elk zo lang als zijn aandeel. */
 export function Ring({ parts, label, children }: { parts: { size: number; color: string }[]; label: string; children: React.ReactNode }) {
@@ -33,10 +33,10 @@ const FACT: Record<Fact["key"], LucideIcon> = { count: Medal, strength: Dumbbell
 /** Eén regel boven het verslag, alleen als er iets bijzonders was. */
 export function FactLine({ fact }: { fact: Fact }) {
   const Icon = FACT[fact.key];
-  return <p data-testid="feitje" className="flex items-center gap-2.5 rounded-2xl border bg-card px-4 py-2.5 font-medium"><Icon aria-hidden className="size-[18px] shrink-0 text-accent-text" strokeWidth={2} />{fact.text}</p>;
+  return <p data-testid="feitje" className="flex items-center gap-2.5 rounded-2xl border bg-card px-4 py-2.5 font-medium"><Icon aria-hidden className="size-[18px] shrink-0 text-fg-2" strokeWidth={2} />{fact.text}</p>;
 }
 
-const NOTE: Record<NoteKind, { Icon: LucideIcon; color: string; label: string }> = { record: { Icon: Medal, color: "text-accent-text", label: "Record" }, better: { Icon: TrendingUp, color: "text-good", label: "Beter" }, worse: { Icon: TrendingDown, color: "text-warn", label: "Minder" }, notable: { Icon: Eye, color: "text-fg-2", label: "Opvallend" } };
+const NOTE: Record<NoteKind, { Icon: LucideIcon; color: string; label: string }> = { record: { Icon: Medal, color: "text-good", label: "Record" }, better: { Icon: TrendingUp, color: "text-good", label: "Beter" }, worse: { Icon: TrendingDown, color: "text-warn", label: "Minder" }, notable: { Icon: Eye, color: "text-fg-2", label: "Opvallend" } };
 /** Wat Claude opviel aan deze training, één regel per punt. De uitleg staat achter een tik. Claude schrijft dit na de training, zie docs/INTEGRATIES.md. */
 export const ReportNotes = ({ items }: { items: ReportNote[] }) => items.length > 0 && (
   <section aria-label="Wat me opvalt"><h2 className="mb-2 text-sm font-medium text-fg-2">Wat me opvalt</h2><Rows>{items.map((x) => { const { Icon, color, label } = NOTE[x.kind]; return (
@@ -109,7 +109,7 @@ export function CardioReport({ v, won }: { v: CardioView; won: SportTip[] }) {
 }
 
 const MOVE: Record<NextStep["move"], LucideIcon> = { lighter: ArrowDown, heavier: ArrowUp, more_sets: Repeat2, same: Equal, cardio: HeartPulse };
-const Badge = ({ move }: { move: NextStep["move"] }) => { const Icon = MOVE[move]; return <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-text"><Icon className="size-4" strokeWidth={2.25} /></span>; };
+const Badge = ({ move }: { move: NextStep["move"] }) => { const Icon = MOVE[move]; return <span className="grid size-7 shrink-0 place-items-center rounded-full bg-raised"><Icon className="size-4" strokeWidth={2.25} /></span>; };
 /** Voor de volgende keer: per blokje één ding. Een tik geeft de uitleg en de beweging. Een tip zonder getal krijgt een hele regel. */
 export function NextSteps({ items }: { items: NextStep[] }) {
   const blocks = items.filter((s) => s.value), lines = items.filter((s) => !s.value);
