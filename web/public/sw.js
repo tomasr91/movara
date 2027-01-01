@@ -43,7 +43,8 @@ self.addEventListener("notificationclick", (e) => {
   // Alleen een pagina binnen de app.
   const hash = String(e.notification.data?.url ?? ""), url = new URL(/^#\/[\w/?=&-]*$/.test(hash) ? hash : "#/", self.registration.scope).href;
   e.waitUntil((async () => {
-    const [open] = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    // De tweede app staat in een map hieronder. Alleen een venster van deze app telt, niet dat van de andere.
+    const home = new URL(self.registration.scope).pathname, open = (await self.clients.matchAll({ type: "window", includeUncontrolled: true })).find((c) => [home, `${home}index.html`].includes(new URL(c.url).pathname));
     if (!open) { await self.clients.openWindow(url); return; }
     await open.focus();
     open.postMessage({ open: hash });

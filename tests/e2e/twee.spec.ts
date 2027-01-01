@@ -12,7 +12,7 @@ test.afterEach(() => { expect(errors.splice(0)).toEqual([]); });
 
 test("leeg: zelfde app, eigen doelen staan klaar en elke pagina opent", async ({ page }) => {
   await open(page); await expect(page).toHaveTitle(/Movara/); await expect(page.getByText("Afgelopen 7 dagen")).toBeVisible();
-  const m = await (await page.request.get("/twee/manifest.webmanifest")).json(); expect(m.id).not.toBe((await (await page.request.get("/manifest.webmanifest")).json()).id); for (const i of m.icons) expect((await page.request.get(`/twee/${i.src}`)).ok()).toBe(true);
+  const m = await (await page.request.get("/twee/manifest.webmanifest")).json(); expect(m.name).toBe("Movara 2"); expect(m.short_name).toBe("Movara 2"); expect(m.id).not.toBe((await (await page.request.get("/manifest.webmanifest")).json()).id); for (const i of m.icons) expect((await page.request.get(`/twee/${i.src}`)).ok()).toBe(true);
   await all(page); await go(page, "/instellingen/doelen"); await expect(page.getByRole("button", { name: /^Hoofddoel/ })).toContainText("Vet verliezen"); await expect(page.getByRole("button", { name: /^Loopdoel/ })).toContainText("10 km op 9 km/u"); await go(page, "/instellingen/gegevens");
   // Zonder eigen map zouden twee mensen door elkaar lopen.
   await page.getByLabel("Repo").fill("ik/movara-data"); await page.getByLabel("Sleutel").fill("github_pat_verzonnen"); await page.getByRole("button", { name: "Koppelen" }).click(); await expect(page.getByText(/Zet achter de repo je eigen map/).first()).toBeVisible();
