@@ -40,14 +40,14 @@ export function weightVerdict(goal: Goal, weight: number, perWeek: number): "ok"
 /* -------------------------------------------------------- Samenstelling */
 
 export type BodyPoint = DayValue & { fat: number | null; lean: number | null; bone: number | null; water: number | null; bmr: number | null };
-export type BodyPart = "muscle" | "fat" | "bone" | "water" | "bmr";
+export type BodyPart = "muscle" | "fat";
 /** Eén schatting van de weegschaal. `now` is de laatste meting, `change` het verschil tussen de weekgemiddelden van nu en ongeveer vier weken eerder. */
 export type BodyRow = { id: BodyPart; now: number; change: { value: number; days: number } | null; points: (DayValue & { raw: number })[] };
 /** Zo rekent de weegschaal zelf ook: vetvrije massa is spier plus bot. Water en organen zitten bij spier in. */
 export const muscleKg = (p: Pick<BodyPoint, "lean" | "bone">) => (p.lean !== null && p.bone !== null ? p.lean - p.bone : null);
 const PART: Record<BodyPart, (p: BodyPoint) => number | null> = {
   muscle: muscleKg,
-  fat: (p) => p.fat, bone: (p) => p.bone, water: (p) => (p.water === null ? null : (p.water / p.value) * 100), bmr: (p) => p.bmr,
+  fat: (p) => p.fat,
 };
 const CHANGE_DAYS = 28, CHANGE_MIN = 14;
 /** Wat de weegschaal naast het gewicht schat, over het laatste jaar. Wat hij niet meet ontbreekt. */

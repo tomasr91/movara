@@ -8,7 +8,7 @@ const point = (date: string, value: number, fat: number | null, lean: number | n
 describe("samenstelling", () => {
   it("rekent spier uit vetvrije massa en bot", () => {
     const w = [point("2026-02-01", 70, 20, 56), point("2026-03-01", 70, 18, 57.4)], rows = bodyRows(w, "2026-03-02");
-    expect(rows.map((r) => r.id)).toEqual(["muscle", "fat", "bone", "water"]); expect(rows[0].now).toBeCloseTo(54.4); expect(rows[0].change!.days).toBe(28); expect(rows[0].change!.value).toBeCloseTo(1.4); expect(rows[3].now).toBe(50);
+    expect(rows.map((r) => r.id)).toEqual(["muscle", "fat"]); expect(rows[0].now).toBeCloseTo(54.4); expect(rows[0].change!.days).toBe(28); expect(rows[0].change!.value).toBeCloseTo(1.4);
     const s = bodySplit(w)!; expect(s.muscle + s.fat + s.bone).toBeCloseTo(70); expect(s.fat).toBeCloseTo(12.6);
   });
   it("laat weg wat de weegschaal niet meet, en een verschil binnen twee weken", () => {

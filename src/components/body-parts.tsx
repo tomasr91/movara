@@ -7,14 +7,10 @@ import { ChartCard, fmt, Trend, type Unit } from "./charts";
 import { Choice } from "./client";
 import { Card } from "./ui";
 
-const PART: Record<BodyPart, { name: string; unit: Unit; digits: number; about: string; color?: string }> = {
-  muscle: { name: "Spier", unit: "kg", digits: 1, about: "Alles behalve vet en bot, dus ook water en organen", color: "var(--c-strength)" },
-  fat: { name: "Vet", unit: "%", digits: 1, about: "Deel van je gewicht dat vet is", color: "var(--c-ride)" },
-  bone: { name: "Bot", unit: "kg", digits: 1, about: "Gewicht van je botten", color: "var(--fg-3)" },
-  water: { name: "Water", unit: "%", digits: 1, about: "Deel van je gewicht dat water is" },
-  bmr: { name: "Rustverbranding", unit: "kcal", digits: 0, about: "Wat je lichaam per dag verbruikt als je niets doet" },
+const PART: Record<BodyPart, { name: string; unit: Unit; digits: number; color: string }> = {
+  muscle: { name: "Spier", unit: "kg", digits: 1, color: "var(--c-strength)" },
+  fat: { name: "Vet", unit: "%", digits: 1, color: "var(--c-ride)" },
 };
-const sign = (v: number, digits: number) => { const r = dec(Math.abs(v), digits); return r === "0" ? "gelijk" : `${v > 0 ? "+" : "−"}${r}`; };
 type Points = (DayValue & { raw: number })[];
 const value = (n: number, unit: Unit, digits: number) => fmt(Number(n.toFixed(digits)), unit);
 const tableOf = (points: Points, unit: Unit, digits: number) => ({ head: ["Datum", "Meting", "Gemiddeld"], rows: [...points].reverse().map((x) => [dateShort(x.date), value(x.raw, unit, digits), value(x.value, unit, digits)]) });
@@ -52,24 +48,10 @@ export function BodyGoals({ goals }: { goals: BodyGoal[] }) {
     </Card>
   );
 }
-type Split = { muscle: number; fat: number; bone: number };
-
-/** Waar je gewicht uit bestaat, als één balk, met daaronder wat de weegschaal schat. Een tik toont het verloop. */
-export function BodyParts({ rows, split, day }: { rows: BodyRow[]; split: Split | null; day: string }) {
-  const [open, setOpen] = useState<BodyPart | null>(null), total = split ? split.muscle + split.fat + split.bone : 1;
-  return (
-    <Card className="mt-3" data-testid="samenstelling">
-      <h3 className="leading-snug">Samenstelling</h3><p className="mb-3 text-sm text-fg-2">Schatting van je weegschaal, {day.toLowerCase()}</p>
-      {split && <div role="img" aria-label={`Spier ${dec(split.muscle)} kg, vet ${dec(split.fat)} kg, bot ${dec(split.bone)} kg`} className="mb-3 flex h-9 gap-0.5 overflow-hidden rounded-[8px]">{(["muscle", "fat", "bone"] as const).map((k) => <span key={k} style={{ width: `${(split[k] / total) * 100}%`, background: PART[k].color }} />)}</div>}
-      <ul>{rows.map((r) => { const p = PART[r.id], on = open === r.id; return (
-        <li key={r.id}>
-          <button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : r.id)} className="-mx-2 grid min-h-11 w-[calc(100%+1rem)] grid-cols-[1fr_auto_6rem] items-center gap-3 rounded-[10px] px-2 text-left hover:bg-raised">
-            <span className="flex items-center gap-2 font-medium">{split && <span aria-hidden className={cn("size-2.5 rounded-[3px]", !p.color && "invisible")} style={{ background: p.color }} />}{p.name}</span>
-            <span className="text-2xs text-fg-2">{r.change && `${sign(r.change.value, p.digits)} in ${Math.round(r.change.days / 7)} weken`}</span>
-            <span className="figure whitespace-nowrap text-right">{fmt(Number(r.now.toFixed(p.digits)), p.unit)}</span>
-          </button>
-          {on && <ChartCard className="mb-3 border-0 bg-transparent p-0 pt-2 shadow-none" title="Verloop" sub={p.about} table={tableOf(r.points, p.unit, p.digits)}><Trend data={r.points} unit={p.unit} valueLabel="Gemiddeld" height={170} /></ChartCard>}
-        </li>); })}</ul>
-    </Card>
-  );
-}
+/** Hoe je spier en vet zich verhouden, als dunne balk. Klein, want het verloop erboven zegt meer. */
+export const BodySplit = ({ muscle, fat }: { muscle: number; fat: number }) => (
+  <div data-testid="samenstelling" className="mt-3 px-1">
+    <div aria-hidden className="flex h-1.5 gap-0.5 overflow-hidden rounded-full"><span style={{ flexGrow: muscle, background: PART.muscle.color }} /><span style={{ flexGrow: fat, background: PART.fat.color }} /></div>
+    <p className="mt-1.5 flex justify-between text-2xs text-fg-2"><span>Spier {dec(muscle)} kg</span><span>Vet {dec(fat)} kg</span></p>
+  </div>
+);
