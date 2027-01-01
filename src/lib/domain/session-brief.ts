@@ -1,3 +1,4 @@
+import { dateLong } from "@/lib/format";
 import type { Obj } from "./garmin-parse";
 import type { MachineAdvice, RunPlan } from "./plan";
 import type { ActivityRow } from "./types";
@@ -30,11 +31,19 @@ export const lastSession = (acts: ActivityRow[], s: Session, today: string) => a
 export const tipsForNext = (tips: SessionTip[], s: Session, acts: ActivityRow[], today: string) => tips.filter((t) => t.session === s && t.after === lastSession(acts, s, today));
 
 const kilos = (t: string) => [...t.matchAll(/(\d+(?:,\d+)?) kg/g)].map((m) => Number(m[1].replace(",", ".")));
+/** Rust gaat voor: vaker lopen is nooit een advies, en rustdagen zijn precies die van `runRest`, met de dag erbij. */
+function againstRest(ask: string, from: string | null): boolean {
+  if (!/\b(?:hard)?lo(?:op|pen|ops|opje|opjes)\b/i.test(ask)) return false;
+  if (/\bvaker\b|\bextra (?:loop|hardlo)/i.test(ask) && !/\b(?:niet|geen)\b/i.test(ask)) return true;
+  const day = /\bvanaf (?:[a-z]+dag )?(\d{1,2} [a-z]+)/i.exec(ask)?.[1], says = !!day || /\b(?:dag|dagen|week|weken) rust\b/i.test(ask);
+  return says && (!from || !day || !dateLong(from).endsWith(` ${day.toLowerCase()}`));
+}
 /**
  * Spreekt een tekst van Claude het advies van de app tegen? Dan laat het scherm hem weg: er is één advies per onderwerp, en dat komt uit
  * het plan. `ask` is wat je moet doen, daar telt elk gewicht. In `text` staan ook gewichten van eerder, dus daar telt alleen "naar 49 kg".
  */
 export function contradicts(ask: string, text: string, { machines, run }: { machines: MachineAdvice[]; run: RunPlan }): boolean {
+  if (againstRest(ask, run.from)) return true;
   const named = (t: string) => machines.filter((m) => t.toLowerCase().includes(m.name.toLowerCase())), main = named(`${ask} ${text}`);
   const off = (part: string, said: number[]) => { const about = named(part).length ? named(part) : named(ask).length ? named(ask) : main; return about.length > 0 && said.some((n) => !about.some((m) => kilos(m.set).includes(n))); };
   if (off(ask, kilos(ask)) || text.split(/[.,;] /).some((x) => off(x, kilos((x.match(/naar \d+(?:,\d+)? kg/g) ?? []).join(" "))))) return true;

@@ -29,4 +29,9 @@ describe("vóór je training", () => {
     expect(no("Doe je schouders na de chest press", "De chest press gaat naar 52,5 kg.")).toBe(true); expect(no("Doe je schouders na de chest press", "De chest press gaat naar 49 kg, zwaarder dan ooit. Met 47 kg ging het goed.")).toBe(false);
     expect(no("Loop je eerste kilometer in 7:30")).toBe(true); expect(no("Loop je eerste kilometer niet sneller dan 8:05", "Vorige keer begon je met 7:17.")).toBe(false); expect(no("Loop eens 50 minuten")).toBe(true); expect(no("Haal twee keer 10")).toBe(false);
   });
+  it("laat rust voorgaan, met precies de dag van de app", () => {
+    const no = (ask: string, from: string | null = "2027-01-04") => contradicts(ask, "", { machines: [], run: { length: "40 min", pace: 485, from } as RunPlan });
+    expect(no("Neem twee dagen rust van het lopen, dus loop vanaf maandag 4 januari weer.")).toBe(false); expect(no("Loop vanaf zondag 3 januari weer.")).toBe(true); expect(no("Neem twee of drie dagen rust van het lopen.")).toBe(true);
+    expect(no("Neem twee dagen rust, loop vanaf maandag 4 januari weer.", null)).toBe(true); expect(no("Ga vaker hardlopen")).toBe(true); expect(no("Doe deze week een extra loop")).toBe(true); expect(no("Loop niet vaker dan nu")).toBe(false); expect(no("Loop de eerste kilometer rustig")).toBe(false);
+  });
 });

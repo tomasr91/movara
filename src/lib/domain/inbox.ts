@@ -63,4 +63,5 @@ export function newReports(d: CoachData, sent: Record<string, string[]>, since: 
   const days = [...new Set([...d.activities, ...d.lifts].map((x) => x.date))].filter((x) => x >= since && x <= d.today).sort();
   return days.flatMap((date) => { const r = trainingReport(d, date), fresh = r?.parts.filter((p) => !sent[date]?.includes(p)) ?? []; return r && fresh.length ? [message(r, fresh)] : []; });
 }
+export { appAdvice, checkCoach } from "./coach-check";
 export { addDays } from "./dates";
