@@ -8,7 +8,8 @@ const LABEL: Record<HeatKind, string> = { ...PLACE_LABEL, commute: "Elektrisch n
 const COMMUTE = "var(--c-walk)";
 const fill = (kinds: HeatKind[]) => {
   const k = kinds.filter((x): x is Place => x !== "commute");
-  return k.length > 1 ? `linear-gradient(135deg, ${PLACE_COLOR[k[0]]} 50%, ${PLACE_COLOR[k[1]]} 50%)` : k.length ? PLACE_COLOR[k[0]] : "var(--track)";
+  // Twee soorten op één dag is altijd kracht en cardio, ook als dat los van elkaar was.
+  return k.length > 1 ? PLACE_COLOR.gymCardio : k.length ? PLACE_COLOR[k[0]] : "var(--track)";
 };
 /** Fietsen naar werk is een rondje in plaats van een vlak, zodat het ook zonder kleur te onderscheiden is. */
 const Cell = ({ kinds, className }: { kinds: HeatKind[]; className?: string }) => (

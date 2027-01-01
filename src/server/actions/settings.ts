@@ -2,6 +2,8 @@ import { and, eq, isNull } from "drizzle-orm";
 import { cookies } from "~/cookies";
 import { z } from "zod";
 import { db, schema as s } from "@/db";
+import { BODY_AIMS, BODY_KIND } from "@/lib/domain/aims";
+import { bodyNow } from "@/lib/domain/body";
 import { isDay } from "@/lib/domain/dates";
 import { fitnessLine } from "@/lib/domain/fitness";
 import { GOALS, MUSCLE_IDS } from "@/lib/domain/types";
@@ -9,7 +11,7 @@ import { action } from "../action";
 import { recountWalks } from "../activities";
 import { MODE_COOKIE, loadContext } from "../context";
 import { fillDemo } from "../demo";
-import { sportActivities } from "../queries";
+import { sportActivities, weightPoints } from "../queries";
 import { rebuildRecords } from "../records";
 import { deleteProfile } from "../wipe";
 
@@ -47,6 +49,15 @@ export const saveFitnessGoal = action(z.object({ target: z.number("Vul een doel 
   const mine = and(eq(s.userGoals.profileId, ctx.profileId), eq(s.userGoals.kind, "vo2max"), isNull(s.userGoals.archivedAt)), [old] = await db.select({ id: s.userGoals.id }).from(s.userGoals).where(mine);
   if (old) await db.update(s.userGoals).set(i).where(mine);
   else await db.insert(s.userGoals).values({ ...i, kind: "vo2max", startValue: fitnessLine(await sportActivities(ctx.profileId), ctx.today).at(-1)?.value ?? null, profileId: ctx.profileId });
+});
+const BODY_RANGE = { muscle: [20, 120, "Kies een spiermassa tussen 20 en 120 kg."], fat: [3, 60, "Kies een vetpercentage tussen 3 en 60."], weight: [30, 250, "Kies een gewicht tussen 30 en 250 kg."] } as const;
+/** Een doel voor spier, vet of gewicht. Leeg haalt het weg. De voortgang telt vanaf het moment dat je het doel zet. */
+export const saveBodyGoal = action(z.object({ id: z.enum(BODY_AIMS), target: z.number().nullable() }).superRefine((v, c) => { const [lo, hi, message] = BODY_RANGE[v.id]; if (v.target !== null && (v.target < lo || v.target > hi)) c.addIssue({ code: "custom", message }); }), async ({ id, target }, ctx) => {
+  const kind = BODY_KIND[id], startValue = target === null ? null : bodyNow(await weightPoints(ctx.profileId), id);
+  await db.transaction(async (tx) => {
+    await tx.update(s.userGoals).set({ archivedAt: new Date() }).where(and(eq(s.userGoals.profileId, ctx.profileId), eq(s.userGoals.kind, kind), isNull(s.userGoals.archivedAt)));
+    if (target !== null) await tx.insert(s.userGoals).values({ kind, target, startValue, profileId: ctx.profileId });
+  });
 });
 /** Wat bij Instellingen, Doelen per regel te wijzigen is. Alleen wat je meegeeft verandert. */
 export const saveAims = action(z.object({

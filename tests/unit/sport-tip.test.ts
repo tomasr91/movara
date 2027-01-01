@@ -56,6 +56,13 @@ describe("sporttips over herstel, opbouw en lichaam", () => {
     expect(find({ lifts, weights: [...old, ...now] }, "lean_gain")?.why).toContain("1,2 kg"); expect(find({ lifts, weights: [...old, ...now.map((x) => ({ ...x, fat: 20 }))] }, "fat_gain")).toBeDefined();
     const thin = sportTips(data({ lifts, weights: now })).map((t) => t.key); expect(thin).not.toContain("lean_gain"); expect(find({ weights: [...old, ...now] }, "lean_gain")).toBeUndefined();
   });
+  it("volgt een doel voor spier en vet, ook als je gewicht daalt", () => {
+    const aims = { ...AIMS, body: { muscle: 66, fat: 15, weight: 79 } }, old = days(11, 6, 80, 18).map((w) => ({ ...w, muscle: 64 })), now = (fat: number, muscle: number | null) => [15, 18, 21, 24, 27].map((d) => ({ date: `2026-12-${d}`, value: 79.4, fat, muscle }));
+    expect(find({ lifts, aims, weights: [...old, ...now(17, 64.8)] }, "lean_gain")?.why).toBe("Je vetpercentage daalde mogelijk 1 punt en je kreeg er 0,8 kg spier bij.");
+    expect(find({ lifts, aims, weights: [...old, ...now(17, 63)] }, "too_fast")?.why).toContain("1 kg");
+    expect(find({ lifts, aims, weights: [...old, ...now(19.2, 64)] }, "fat_gain")?.why).toContain("minder vet");
+    for (const key of ["lean_gain", "too_fast", "fat_gain"]) { expect(find({ lifts, aims, weights: [...old, ...now(18, 64)] }, key)).toBeUndefined(); expect(find({ lifts, aims, weights: [...old, ...now(17, null)] }, key)).toBeUndefined(); }
+  });
   it("noemt stilstand en een scheve verdeling", () => {
     const t = (date: string, kg: number) => ({ exerciseId: "Row", exerciseSlug: "Row", exerciseName: "Row", date, kg });
     const tests = [t("2026-08-23", 129), t("2026-09-25", 128), t("2026-10-09", 127), t("2026-12-19", 125)];

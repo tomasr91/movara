@@ -1,3 +1,4 @@
+import { BODY_AIMS, BODY_KIND, type BodyAimId } from "./aims";
 import { addDays, diffDays } from "./dates";
 import type { Goal } from "./types";
 
@@ -29,8 +30,10 @@ export function weeklySlope(points: DayValue[]): { perWeek: number; n: number; d
 const WEIGHT_BAND: Record<Goal, [number, number] | null> = {
   muscle: [0.001, 0.005], strength: [-0.001, 0.005], fat_loss: [-0.01, -0.0025], maintain: [-0.002, 0.002], endurance: null,
 };
-export function weightVerdict(goal: Goal, weight: number, perWeek: number): "ok" | "below" | "above" | null {
-  const band = WEIGHT_BAND[goal];
+/** Met een eigen doelgewicht telt de kant die je op wilt. Afvallen mag tot 1% per week, want sneller kost mogelijk spier. */
+const LOSE: [number, number] = [-0.01, 0.001], GAIN: [number, number] = [-0.001, 0.005], STAY: [number, number] = [-0.002, 0.002], THERE_KG = 0.5;
+export function weightVerdict(goal: Goal, weight: number, perWeek: number, target: number | null = null): "ok" | "below" | "above" | null {
+  const band = target === null ? WEIGHT_BAND[goal] : Math.abs(weight - target) <= THERE_KG ? STAY : weight > target ? LOSE : GAIN;
   if (!band) return null;
   const r = perWeek / weight;
   return r < band[0] ? "below" : r > band[1] ? "above" : "ok";
@@ -43,7 +46,7 @@ export type BodyPart = "muscle" | "fat" | "bone" | "water" | "bmr";
 /** Eén schatting van de weegschaal. `now` is de laatste meting, `change` het verschil tussen de weekgemiddelden van nu en ongeveer vier weken eerder. */
 export type BodyRow = { id: BodyPart; now: number; change: { value: number; days: number } | null; points: (DayValue & { raw: number })[] };
 /** Zo rekent de weegschaal zelf ook: vetvrije massa is spier plus bot. Water en organen zitten bij spier in. */
-const muscleKg = (p: Pick<BodyPoint, "lean" | "bone">) => (p.lean !== null && p.bone !== null ? p.lean - p.bone : null);
+export const muscleKg = (p: Pick<BodyPoint, "lean" | "bone">) => (p.lean !== null && p.bone !== null ? p.lean - p.bone : null);
 const PART: Record<BodyPart, (p: BodyPoint) => number | null> = {
   muscle: muscleKg,
   fat: (p) => p.fat, bone: (p) => p.bone, water: (p) => (p.water === null ? null : (p.water / p.value) * 100), bmr: (p) => p.bmr,
@@ -62,6 +65,21 @@ export function bodyRows(points: BodyPoint[], today: string): BodyRow[] {
 export function bodySplit(points: BodyPoint[]): { date: string; muscle: number; fat: number; bone: number } | null {
   const p = points.filter((x) => x.lean !== null && x.bone !== null).at(-1);
   return p ? { date: p.date, muscle: p.lean! - p.bone!, fat: p.value - p.lean!, bone: p.bone! } : null;
+}
+
+/** Hoe ver je bent met een doel voor je lichaam. `now` is het gemiddelde over zeven dagen, `share` het deel van de weg sinds je het doel zette. */
+export type BodyGoal = { id: BodyAimId; now: number; target: number; share: number | null; reached: boolean };
+export function bodyNow(points: BodyPoint[], id: BodyAimId): number | null {
+  const value = (p: BodyPoint) => (id === "weight" ? p.value : PART[id](p));
+  return movingAverage(points.flatMap((p) => { const v = value(p); return v === null ? [] : [{ date: p.date, value: v }]; })).at(-1)?.value ?? null;
+}
+export function bodyGoals(points: BodyPoint[], goals: { kind: string; target: number; startValue: number | null }[]): BodyGoal[] {
+  return BODY_AIMS.flatMap((id) => {
+    const g = goals.find((x) => x.kind === BODY_KIND[id]), now = bodyNow(points, id);
+    if (!g || now === null) return [];
+    const way = g.startValue === null ? 0 : g.target - g.startValue, share = way ? Math.min(1, Math.max(0, (now - g.startValue!) / way)) : null;
+    return [{ id, now, target: g.target, share, reached: share === null ? Math.abs(now - g.target) < 0.05 : share === 1 }];
+  });
 }
 
 /* ------------------------------------------------------------------- Eiwit */

@@ -2,13 +2,13 @@ import { and, asc, desc, eq, gt, isNull, like, not, notLike, or, sql } from "dri
 import { QueryBuilder } from "drizzle-orm/pg-core";
 import { cache } from "react";
 import { db, schema as s } from "@/db";
-import { toAims } from "@/lib/domain/aims";
+import { toAims, toBodyAim } from "@/lib/domain/aims";
 import { trusted, withEasy } from "@/lib/domain/fitness";
 import { addDays } from "@/lib/domain/dates";
 import { NOTES_DAYS, type Note, type Notes } from "@/lib/domain/coach-notes";
 import type { SessionTip } from "@/lib/domain/session-brief";
 import type { CoachData } from "@/lib/domain/insights";
-import { proteinFloor } from "@/lib/domain/body";
+import { muscleKg, proteinFloor } from "@/lib/domain/body";
 import { dayProtein } from "@/lib/domain/food-plan";
 import type { LooseSet } from "@/lib/domain/loose-sets";
 import type { StrengthTest } from "@/lib/domain/strength-tests";
@@ -140,8 +140,8 @@ const strengthTests = cache(async (profileId: string): Promise<StrengthTest[]> =
 export const coachData = cache(async (ctx: Ctx): Promise<CoachData> => {
   const [activities, l, protein, weights, recovery, tests, g] = await Promise.all([sportActivities(ctx.profileId), lifts(ctx.profileId), nutritionDays(ctx), weightPoints(ctx.profileId), recoveryLogs(ctx.profileId), strengthTests(ctx.profileId), goals(ctx.profileId)]);
   return {
-    today: ctx.today, goal: ctx.goal, aims: toAims(ctx.settings, g.outcome.find((x) => x.kind === "vo2max")?.target ?? null), easyHr: ctx.settings.easyHr, activities: withEasy(trusted(activities), ctx.settings.easyHr), lifts: l, tests, protein: protein.map((p) => ({ date: p.date, grams: p.protein, goal: p.goal })), proteinGoal: ctx.protein.grams,
-    weights: weights.map(({ date, value, fat }) => ({ date, value, fat })), recovery,
+    today: ctx.today, goal: ctx.goal, aims: toAims(ctx.settings, g.outcome.find((x) => x.kind === "vo2max")?.target ?? null, toBodyAim(g.outcome)), easyHr: ctx.settings.easyHr, activities: withEasy(trusted(activities), ctx.settings.easyHr), lifts: l, tests, protein: protein.map((p) => ({ date: p.date, grams: p.protein, goal: p.goal })), proteinGoal: ctx.protein.grams,
+    weights: weights.map((w) => ({ date: w.date, value: w.value, fat: w.fat, muscle: muscleKg(w) })), recovery,
   };
 });
 

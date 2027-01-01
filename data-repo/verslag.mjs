@@ -44,7 +44,16 @@ var GOAL_LABEL = {
 };
 
 // src/lib/domain/aims.ts
-var AIMS = { focus: ["shoulders", "biceps", "triceps"], strength: 2, cardio: 1, minutes: 60, maxReps: 10, vo2max: null };
+var BODY_KIND = { muscle: "muscle_mass", fat: "body_fat", weight: "body_weight" };
+var BODY_AIMS = Object.keys(BODY_KIND);
+function toBodyAim(goals) {
+  const of = (id) => {
+    const t = goals.find((g) => g.kind === BODY_KIND[id])?.target;
+    return typeof t === "number" ? t : null;
+  };
+  return { muscle: of("muscle"), fat: of("fat"), weight: of("weight") };
+}
+var AIMS = { focus: ["shoulders", "biceps", "triceps"], strength: 2, cardio: 1, minutes: 60, maxReps: 10, vo2max: null, body: { muscle: null, fat: null, weight: null } };
 var ENOUGH_SETS = 4;
 var KEEP_SETS = 2;
 var HELPS = { shoulders: "chest", triceps: "chest", biceps: "back" };
@@ -57,7 +66,7 @@ function muscleNames(muscles2) {
   return and([...arms ? ["armen"] : [], ...muscles2.filter((m) => !arms || m !== "biceps" && m !== "triceps").map((m) => MUSCLE_LABEL[m].toLowerCase())]);
 }
 var enoughText = (focus) => growing(focus).length === MUSCLE_IDS.length ? `${ENOUGH_SETS} sets voor elke spier` : `${ENOUGH_SETS} sets voor je ${muscleNames(growing(focus))} en ${KEEP_SETS} voor de rest`;
-var toAims = (x, vo2max) => ({ focus: x.focusMuscles ? MUSCLE_IDS.filter((m) => x.focusMuscles.includes(m)) : AIMS.focus, strength: x.weekStrength, cardio: x.weekCardio, minutes: x.weekMinutes, maxReps: x.maxReps, vo2max });
+var toAims = (x, vo2max, body = AIMS.body) => ({ focus: x.focusMuscles ? MUSCLE_IDS.filter((m) => x.focusMuscles.includes(m)) : AIMS.focus, strength: x.weekStrength, cardio: x.weekCardio, minutes: x.weekMinutes, maxReps: x.maxReps, vo2max, body });
 
 // src/db/reference/activity-types.ts
 var ACTIVITY_TYPES = [
@@ -505,8 +514,12 @@ var WEIGHT_BAND = {
   maintain: [-2e-3, 2e-3],
   endurance: null
 };
-function weightVerdict(goal, weight2, perWeek) {
-  const band = WEIGHT_BAND[goal];
+var LOSE = [-0.01, 1e-3];
+var GAIN = [-1e-3, 5e-3];
+var STAY = [-2e-3, 2e-3];
+var THERE_KG = 0.5;
+function weightVerdict(goal, weight2, perWeek, target = null) {
+  const band = target === null ? WEIGHT_BAND[goal] : Math.abs(weight2 - target) <= THERE_KG ? STAY : weight2 > target ? LOSE : GAIN;
   if (!band) return null;
   const r = perWeek / weight2;
   return r < band[0] ? "below" : r > band[1] ? "above" : "ok";
@@ -773,12 +786,12 @@ function weight(d) {
   const pts = d.weights.filter((w) => w.date > addDays(d.today, -35));
   const s = weeklySlope(pts);
   if (!s) return null;
-  const cur = movingAverage(pts).at(-1).value, v = weightVerdict(d.goal, cur, s.perWeek);
+  const cur = movingAverage(pts).at(-1).value, want = d.aims.body.weight, v = weightVerdict(d.goal, cur, s.perWeek, want);
   if (!v) return null;
   const change = `${s.perWeek >= 0 ? "+" : "−"}${n1(Math.abs(s.perWeek), 2)} kg per week`;
   const base = {
     topic: "gewicht",
-    evidence: [{ label: "Trend", value: change }, { label: "Gemiddelde laatste 7 dagen", value: `${n1(cur)} kg` }, { label: "Doel", value: GOAL_LABEL[d.goal] }],
+    evidence: [{ label: "Trend", value: change }, { label: "Gemiddelde laatste 7 dagen", value: `${n1(cur)} kg` }, { label: "Doel", value: want === null ? GOAL_LABEL[d.goal] : `${n1(want)} kg` }],
     confidence: s.n >= 12 ? "high" : s.n >= 8 ? "medium" : "low",
     confidenceReason: `Gebaseerd op ${s.n} wegingen in ${s.days} dagen. Vocht en maaginhoud geven dagelijks ruis.`,
     metric: "weight_slope"
@@ -800,7 +813,7 @@ function weight(d) {
     tone: "attention",
     priority: 70,
     title: flat ? "Je gewicht beweegt niet" : less ? "Je gewicht stijgt sneller dan bij je doel past" : "Je gewicht daalt sneller dan bij je doel past",
-    observation: `Je doel is ${GOAL_LABEL[d.goal].toLowerCase()}, maar je gewicht verandert met ${change}.`,
+    observation: `Je doel is ${want === null ? GOAL_LABEL[d.goal].toLowerCase() : `${n1(want)} kg`}, maar je gewicht verandert met ${change}.`,
     cause: less ? "Je eet waarschijnlijk meer energie dan dit doel vraagt." : "Je eet waarschijnlijk minder energie dan dit doel vraagt.",
     nextStep: less ? "Eet ongeveer 200 kcal per dag minder, met hetzelfde eiwit, en beoordeel na drie weken." : "Eet ongeveer 200 kcal per dag extra, vooral rond je training, en beoordeel na drie weken."
   };
@@ -1198,7 +1211,7 @@ function cardioTips({ activities, today, aims }) {
   return out;
 }
 var mean2 = (n2) => n2.reduce((a, b) => a + b, 0) / n2.length;
-function bodyTip({ weights, tests, lifts, today }) {
+function bodyTip({ weights, tests, lifts, today, aims }) {
   if (!lifts.some((l) => l.date > addDays(today, -28) && l.date <= today)) return null;
   const href = "/analyse?deel=gewicht", slope = weeklySlope(weights.filter((w) => w.date > addDays(today, -35))), kgNow = weights.at(-1)?.value;
   const weaker = strengthTrends(tests, today).filter((t) => t.change !== null), falls = weaker.length >= 2 && median2(weaker.map((t) => t.change)) < -SAME;
@@ -1206,6 +1219,17 @@ function bodyTip({ weights, tests, lifts, today }) {
   const fat = weights.filter((w) => w.fat), now = fat.filter((w) => w.date > addDays(today, -14)), old = fat.filter((w) => w.date > addDays(today, -56) && w.date <= addDays(today, -28));
   if (now.length < 4 || old.length < 4) return null;
   const kilos2 = mean2(now.map((w) => w.value)) - mean2(old.map((w) => w.value)), pct = mean2(now.map((w) => w.fat)) - mean2(old.map((w) => w.fat));
+  if (aims.body.muscle !== null || aims.body.fat !== null) {
+    const lean = (xs) => {
+      const m = xs.flatMap((w) => w.muscle ?? []);
+      return m.length >= 4 ? mean2(m) : null;
+    }, a = lean(old), b = lean(now), muscle = a === null || b === null ? null : b - a;
+    const one = (n2) => dec(Math.abs(n2)), fell = pct <= -0.5;
+    if (muscle !== null && muscle <= -0.7) return { key: "too_fast", title: "Blijf zwaar trainen, je wilt spier erbij", href, why: `Je spiermassa daalde mogelijk ${one(muscle)} kg in ongeveer zes weken.`, step: "Houd je gewichten gelijk of iets zwaarder, en sla geen eiwit over." };
+    if (pct >= 1) return { key: "fat_gain", title: "Fiets of loop wat langer na je krachttraining", href, why: `Je vetpercentage steeg mogelijk ${one(pct)} punt, en je wilt minder vet.`, step: "Plak er een kwartier rustig fietsen of lopen aan vast." };
+    if (fell && muscle !== null) return { key: "lean_gain", title: "Houd je krachttraining zo vast", href, why: `Je vetpercentage daalde mogelijk ${one(pct)} punt en je ${muscle >= 0.5 ? `kreeg er ${one(muscle)} kg spier bij` : "hield je spier"}.`, step: "Verhoog steeds één apparaat tegelijk, zodra je alle herhalingen haalt." };
+    return null;
+  }
   if (kilos2 < 0.5) return null;
   if (Math.abs(pct) < 1) return { key: "lean_gain", title: "Houd je krachttraining zo vast", href, why: `Je werd ongeveer ${kg(Math.round(kilos2 * 10) / 10)} zwaarder en je vetpercentage bleef ongeveer gelijk. Mogelijk is een deel daarvan spier.`, step: "Verhoog steeds één apparaat tegelijk, zodra je alle herhalingen haalt." };
   return pct >= 1 ? { key: "fat_gain", title: "Fiets of loop wat langer na je krachttraining", href, why: "Je werd zwaarder en je vetpercentage steeg mogelijk mee.", step: "Plak er een kwartier rustig fietsen of lopen aan vast." } : null;
@@ -1349,9 +1373,9 @@ function exercise(m) {
   return { exerciseId: m.slug, exerciseSlug: m.slug, exerciseName: "name" in m ? m.name : e?.name ?? m.slug, primary: "name" in m ? m.primary : e?.primary ?? [], secondary: "name" in m ? m.secondary : e?.secondary ?? [], compound: e?.compound ?? false, incrementKg: e?.increment ?? 2.5, bodyweight: e?.bodyweight ?? false };
 }
 function ownGoals(docs) {
-  const row = (table, ok = (_) => true) => Object.entries(docs ?? {}).flatMap(([k, v]) => k.startsWith(`${table}/`) && v.row && ok(v.row) ? [v.row] : [])[0], n2 = (v, or) => typeof v === "number" ? v : or;
-  const s = row("user_settings") ?? {}, vo2 = row("user_goals", (r) => r.kind === "vo2max" && !r.archived_at), goal = GOALS.find((g) => g === row("user_profiles")?.primary_goal) ?? "muscle";
-  return { goal, easyHr: typeof s.easy_hr === "number" ? s.easy_hr : null, aims: toAims({ focusMuscles: Array.isArray(s.focus_muscles) ? s.focus_muscles.map(String) : null, weekStrength: n2(s.week_strength, AIMS.strength), weekCardio: n2(s.week_cardio, AIMS.cardio), weekMinutes: n2(s.week_minutes, AIMS.minutes), maxReps: n2(s.max_reps, AIMS.maxReps) }, typeof vo2?.target === "number" ? vo2.target : null) };
+  const all = (table) => Object.entries(docs ?? {}).flatMap(([k, v]) => k.startsWith(`${table}/`) && v.row ? [v.row] : []), row = (table) => all(table)[0], n2 = (v, or) => typeof v === "number" ? v : or;
+  const s = row("user_settings") ?? {}, live = all("user_goals").filter((r) => !r.archived_at), vo2 = live.find((r) => r.kind === "vo2max"), goal = GOALS.find((g) => g === row("user_profiles")?.primary_goal) ?? "muscle";
+  return { goal, easyHr: typeof s.easy_hr === "number" ? s.easy_hr : null, aims: toAims({ focusMuscles: Array.isArray(s.focus_muscles) ? s.focus_muscles.map(String) : null, weekStrength: n2(s.week_strength, AIMS.strength), weekCardio: n2(s.week_cardio, AIMS.cardio), weekMinutes: n2(s.week_minutes, AIMS.minutes), maxReps: n2(s.max_reps, AIMS.maxReps) }, typeof vo2?.target === "number" ? vo2.target : null, toBodyAim(live)) };
 }
 function fromInbox(garmin, commit, tz, now = /* @__PURE__ */ new Date(), { goal, easyHr: easyUnder2, aims } = ownGoals(void 0)) {
   const easy = easyHr(rows(garmin?.zones)), parsed = rows(commit?.workouts).map(parseCommit), sessions = parsed.flatMap((x) => x.session ? [x.session] : []);

@@ -1,4 +1,4 @@
-import { clock, dateShort, kg, km } from "@/lib/format";
+import { clock, dateShort, dec, kg, km } from "@/lib/format";
 import { weeklySlope } from "./body";
 import { addDays, diffDays } from "./dates";
 import { pacing, zoneShare } from "./fitness";
@@ -185,7 +185,7 @@ function cardioTips({ activities, today, aims }: CoachData): Rule[] {
 
 const mean = (n: number[]) => n.reduce((a, b) => a + b, 0) / n.length;
 /** Wat gewicht en vetpercentage samen over je training zeggen. Een weegschaal schat vet, dus alleen het verschil tussen twee keer twee weken telt. */
-function bodyTip({ weights, tests, lifts, today }: CoachData): SportTip | null {
+function bodyTip({ weights, tests, lifts, today, aims }: CoachData): SportTip | null {
   if (!lifts.some((l) => l.date > addDays(today, -28) && l.date <= today)) return null;
   const href = "/analyse?deel=gewicht", slope = weeklySlope(weights.filter((w) => w.date > addDays(today, -35))), kgNow = weights.at(-1)?.value;
   const weaker = strengthTrends(tests, today).filter((t) => t.change !== null), falls = weaker.length >= 2 && median(weaker.map((t) => t.change!)) < -SAME;
@@ -193,6 +193,15 @@ function bodyTip({ weights, tests, lifts, today }: CoachData): SportTip | null {
   const fat = weights.filter((w) => w.fat), now = fat.filter((w) => w.date > addDays(today, -14)), old = fat.filter((w) => w.date > addDays(today, -56) && w.date <= addDays(today, -28));
   if (now.length < 4 || old.length < 4) return null;
   const kilos = mean(now.map((w) => w.value)) - mean(old.map((w) => w.value)), pct = mean(now.map((w) => w.fat!)) - mean(old.map((w) => w.fat!));
+  // Met een doel voor spier of vet telt dat, en niet of je zwaarder of lichter werd.
+  if (aims.body.muscle !== null || aims.body.fat !== null) {
+    const lean = (xs: typeof weights) => { const m = xs.flatMap((w) => w.muscle ?? []); return m.length >= 4 ? mean(m) : null; }, a = lean(old), b = lean(now), muscle = a === null || b === null ? null : b - a;
+    const one = (n: number) => dec(Math.abs(n)), fell = pct <= -0.5;
+    if (muscle !== null && muscle <= -0.7) return { key: "too_fast", title: "Blijf zwaar trainen, je wilt spier erbij", href, why: `Je spiermassa daalde mogelijk ${one(muscle)} kg in ongeveer zes weken.`, step: "Houd je gewichten gelijk of iets zwaarder, en sla geen eiwit over." };
+    if (pct >= 1) return { key: "fat_gain", title: "Fiets of loop wat langer na je krachttraining", href, why: `Je vetpercentage steeg mogelijk ${one(pct)} punt, en je wilt minder vet.`, step: "Plak er een kwartier rustig fietsen of lopen aan vast." };
+    if (fell && muscle !== null) return { key: "lean_gain", title: "Houd je krachttraining zo vast", href, why: `Je vetpercentage daalde mogelijk ${one(pct)} punt en je ${muscle >= 0.5 ? `kreeg er ${one(muscle)} kg spier bij` : "hield je spier"}.`, step: "Verhoog steeds één apparaat tegelijk, zodra je alle herhalingen haalt." };
+    return null;
+  }
   if (kilos < 0.5) return null;
   if (Math.abs(pct) < 1) return { key: "lean_gain", title: "Houd je krachttraining zo vast", href, why: `Je werd ongeveer ${kg(Math.round(kilos * 10) / 10)} zwaarder en je vetpercentage bleef ongeveer gelijk. Mogelijk is een deel daarvan spier.`, step: "Verhoog steeds één apparaat tegelijk, zodra je alle herhalingen haalt." };
   return pct >= 1 ? { key: "fat_gain", title: "Fiets of loop wat langer na je krachttraining", href, why: "Je werd zwaarder en je vetpercentage steeg mogelijk mee.", step: "Plak er een kwartier rustig fietsen of lopen aan vast." } : null;

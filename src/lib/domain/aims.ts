@@ -1,5 +1,17 @@
 import { MUSCLE_IDS, MUSCLE_LABEL, type MuscleId } from "./types";
 
+/** Spier en gewicht in kg, vet als percentage. Leeg: geen doel. */
+export type BodyAim = { muscle: number | null; fat: number | null; weight: number | null };
+export type BodyAimId = keyof BodyAim;
+/** Zo heten ze in `user_goals`. */
+export const BODY_KIND = { muscle: "muscle_mass", fat: "body_fat", weight: "body_weight" } as const satisfies Record<BodyAimId, string>;
+export const BODY_AIMS = Object.keys(BODY_KIND) as BodyAimId[];
+/** Uit de lopende doelen van `user_goals`. */
+export function toBodyAim(goals: { kind: unknown; target: unknown }[]): BodyAim {
+  const of = (id: BodyAimId) => { const t = goals.find((g) => g.kind === BODY_KIND[id])?.target; return typeof t === "number" ? t : null; };
+  return { muscle: of("muscle"), fat: of("fat"), weight: of("weight") };
+}
+
 /**
  * Je doelen, zoals ze bij Instellingen, Doelen staan. Elke tip rekent hiermee; een grens of nadruk hoort hier en niet los in een regel.
  * Je hoofddoel, eiwitdoel en grens voor rustig lopen staan al los in `CoachData`.
@@ -10,9 +22,10 @@ export type Aims = {
   /** Minuten cardio per week. */ minutes: number;
   /** Zoveel herhalingen per set raadt Movara hooguit aan. */ maxReps: number;
   vo2max: number | null;
+  /** Waar je lichaam heen mag. */ body: BodyAim;
 };
 /** Zolang je zelf niets kiest. Tien herhalingen is een standaardrondje EGYM: langer bezig zijn houdt anderen op. */
-export const AIMS: Aims = { focus: ["shoulders", "biceps", "triceps"], strength: 2, cardio: 1, minutes: 60, maxReps: 10, vo2max: null };
+export const AIMS: Aims = { focus: ["shoulders", "biceps", "triceps"], strength: 2, cardio: 1, minutes: 60, maxReps: 10, vo2max: null, body: { muscle: null, fat: null, weight: null } };
 
 /** Vanaf zoveel sets per week is een spier genoeg getraind om te groeien: ongeveer het minimum waarbij groei aantoonbaar is. */
 const ENOUGH_SETS = 4;
@@ -37,4 +50,4 @@ export const enoughText = (focus: MuscleId[]) => (growing(focus).length === MUSC
 
 /** Wat er van je doelen in je instellingen staat, in de schrijfwijze van de database. */
 type AimSettings = { focusMuscles: string[] | null; weekStrength: number; weekCardio: number; weekMinutes: number; maxReps: number };
-export const toAims = (x: AimSettings, vo2max: number | null): Aims => ({ focus: x.focusMuscles ? MUSCLE_IDS.filter((m) => x.focusMuscles!.includes(m)) : AIMS.focus, strength: x.weekStrength, cardio: x.weekCardio, minutes: x.weekMinutes, maxReps: x.maxReps, vo2max });
+export const toAims = (x: AimSettings, vo2max: number | null, body: BodyAim = AIMS.body): Aims => ({ focus: x.focusMuscles ? MUSCLE_IDS.filter((m) => x.focusMuscles!.includes(m)) : AIMS.focus, strength: x.weekStrength, cardio: x.weekCardio, minutes: x.weekMinutes, maxReps: x.maxReps, vo2max, body });

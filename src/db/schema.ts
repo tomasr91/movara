@@ -76,7 +76,7 @@ export const userGoals = pgTable("user_goals", {
   profileId: uuid("profile_id").notNull().references(() => userProfiles.id, { onDelete: "cascade" }),
   kind: text("kind").notNull(),
   exerciseId: uuid("exercise_id").references(() => exercises.id, { onDelete: "cascade" }),
-  /** kg, meter of seconden per km, afhankelijk van `kind`. */
+  /** kg, procent, meter of seconden per km, afhankelijk van `kind`. */
   target: num("target", 10, 2).notNull(),
   startValue: num("start_value", 10, 2),
   /** Minimale afstand in meters bij een tempodoel. */
@@ -88,7 +88,7 @@ export const userGoals = pgTable("user_goals", {
 }, (t) => [
   index("user_goals_profile_idx").on(t.profileId),
   index("user_goals_exercise_idx").on(t.exerciseId),
-  check("user_goals_kind_ck", sql`${t.kind} in ('body_weight','lift_1rm','run_distance','run_pace','vo2max')`),
+  check("user_goals_kind_ck", sql`${t.kind} in ('body_weight','lift_1rm','run_distance','run_pace','vo2max','muscle_mass','body_fat')`),
   check("user_goals_target_ck", sql`${t.target} > 0`),
 ]).enableRLS();
 

@@ -2,6 +2,7 @@ import { ChevronRight } from "lucide-react";
 import Link from "~/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import type { BodyAim } from "@/lib/domain/aims";
 import type { BodyRow } from "@/lib/domain/body";
 import { weekdayShort } from "@/lib/domain/dates";
 import { VO2_RUNS, type FitnessPoint } from "@/lib/domain/fitness";
@@ -71,11 +72,12 @@ function Line({ line }: { line: { date: string; value: number }[] }) {
   return <svg viewBox={`0 0 ${W} ${HIGH}`} role="img" aria-label={`Van ${dec(line[0].value)} naar ${dec(line.at(-1)!.value)} kg`} className="w-full"><polyline points={line.map((p, i) => `${x(i)},${y(p.value)}`).join(" ")} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /><circle cx={x(line.length - 1)} cy={y(line.at(-1)!.value)} r="3.5" fill="var(--accent)" /></svg>;
 }
 /** Lichaam: je gewicht en waar het uit bestaat. Een verschil staat er pas bij als er genoeg tijd tussen de metingen zit. */
-export function BodyTile({ last, line, rows, today }: { last: { date: string; value: number } | undefined; /** Het gemiddelde over zeven dagen. */ line: { date: string; value: number }[]; rows: BodyRow[]; today: string }) {
+export function BodyTile({ last, line, rows, aim, today }: { last: { date: string; value: number } | undefined; /** Het gemiddelde over zeven dagen. */ line: { date: string; value: number }[]; rows: BodyRow[]; aim: BodyAim; today: string }) {
+  const named = (label: string, target: number | null) => (target === null ? label : `${label}, doel ${dec(target)}`);
   const muscle = rows.find((r) => r.id === "muscle"), fat = rows.find((r) => r.id === "fat");
   return (
     <Tile href="/analyse?deel=gewicht" title="Lichaam" value={last ? dec(last.value) : null} unit={last ? `kg, ${dateRelative(last.date, today).toLowerCase()}` : "Nog geen meting"} caption={line.length > 1 ? `Gewicht, ${line.length} metingen` : undefined}
-      kpis={[...(muscle ? [{ label: "Spier", value: `${dec(muscle.now)} kg` }] : []), ...(fat ? [{ label: "Vet", value: `${dec(fat.now)}%` }] : [])]}>
+      kpis={[...(muscle ? [{ label: named("Spier", aim.muscle), value: `${dec(muscle.now)} kg` }] : []), ...(fat ? [{ label: named("Vet", aim.fat), value: `${dec(fat.now)}%` }] : [])]}>
       {line.length > 1 && <Line line={line} />}
     </Tile>
   );

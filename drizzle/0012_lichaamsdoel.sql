@@ -1,0 +1,2 @@
+ALTER TABLE "user_goals" DROP CONSTRAINT "user_goals_kind_ck";--> statement-breakpoint
+ALTER TABLE "user_goals" ADD CONSTRAINT "user_goals_kind_ck" CHECK ("user_goals"."kind" in ('body_weight','lift_1rm','run_distance','run_pace','vo2max','muscle_mass','body_fat'));

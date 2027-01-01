@@ -37,8 +37,8 @@ function Racket({ className, strokeWidth = 1.75 }: { className?: string; strokeW
 const ICONS: Record<string, LucideIcon | typeof Runner> = {
   strength: Dumbbell, home: House, run: Runner, mountain: Mountain, walk: Footprints, hike: Backpack, bike: Bike, swim: Waves, ball: Volleyball, racket: Racket, yoga: Flower2, group: Users, activity: Activity,
 };
-/** Wat je deed, gelijk in kalender en grafiek. Gym/cardio is een tweede tint van dezelfde kleur. */
-export const PLACE_COLOR: Record<Place, string> = { gym: "var(--c-strength)", gymCardio: "color-mix(in oklab, var(--c-strength) 58%, var(--fg))", cardio: "var(--c-run)" };
+/** Wat je deed, gelijk in kalender en grafiek. Gym/cardio is half gym, half cardio. Als vlak (CSS `background`); voor SVG staat in `MixBars` een eigen verloop. */
+export const PLACE_COLOR: Record<Place, string> = { gym: "var(--c-strength)", gymCardio: "linear-gradient(135deg, var(--c-strength) 50%, var(--c-run) 50%)", cardio: "var(--c-run)" };
 export const PLACE_LABEL: Record<Place, string> = { gym: "Gym", gymCardio: "Gym/cardio", cardio: "Cardio" };
 const catVar = (c: Category) => `var(--c-${c})`;
 

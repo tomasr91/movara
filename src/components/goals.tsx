@@ -1,16 +1,16 @@
 import { ChevronRight } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { muscleNames, type Aims } from "@/lib/domain/aims";
+import { muscleNames, type Aims, type BodyAim, type BodyAimId } from "@/lib/domain/aims";
 import { PROTEIN_PER_KG, proteinFloor, proteinGoal } from "@/lib/domain/body";
 import { GOALS, GOAL_LABEL, MUSCLE_IDS, MUSCLE_LABEL, type Goal, type MuscleId } from "@/lib/domain/types";
 import { dateShort, dec, inputNum, parseNum } from "@/lib/format";
-import { saveAims, saveEasyHr, saveFitnessGoal, saveWeekGoal } from "@/server/actions/settings";
+import { saveAims, saveBodyGoal, saveEasyHr, saveFitnessGoal, saveWeekGoal } from "@/server/actions/settings";
 import { Choice, Field, Input, NumberInput, Sheet, useAction } from "./client";
 import { Button, Rows, Section } from "./ui";
 
 type Own = { mode: "auto" | "manual"; perKg: number | null; manual: number | null };
-type Props = { goal: Goal; aims: Aims; deadline: string | null; easyHr: number | null; protein: { grams: number; top: number }; /** Gemiddelde van de laatste week, van de weegschaal. */ weight: number | null; own: Own };
+type Props = { goal: Goal; aims: Aims; deadline: string | null; easyHr: number | null; protein: { grams: number; top: number }; /** Gemiddelde van de laatste week, van de weegschaal. */ weight: number | null; /** Waar je lichaam nu op staat. */ body: BodyAim; own: Own };
 const SAVED = "Doel bijgewerkt", up = (t: string) => t[0].toUpperCase() + t.slice(1);
 
 /** Eén doel: wat het is en waar het op staat. Een tik opent het aanpassen, met wat het stuurt. */
@@ -56,6 +56,10 @@ function Fitness({ target, deadline, done }: { target: number | null; deadline: 
     </form>
   );
 }
+function Body({ id, label, unit, value, now, done }: { id: BodyAimId; label: string; unit: string; value: number | null; now: number | null; done: () => void }) {
+  const [v, set] = useState(inputNum(value)), a = useAction(saveBodyGoal, { success: SAVED, done }), n = parseNum(v);
+  return <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); a.run({ id, target: n }); }}><Field label={`Doel voor ${label.toLowerCase()}`} hint={`${now === null ? "" : `Nu ${dec(now)}${unit === "%" ? "%" : ` ${unit}`}. `}Leeg betekent geen doel.`}>{(i) => <NumberInput id={i} unit={unit} value={v} onChange={(e) => set(e.target.value)} />}</Field><Save off={a.pending} /></form>;
+}
 function Easy({ value, done }: { value: number | null; done: () => void }) {
   const [v, set] = useState(inputNum(value)), a = useAction(saveEasyHr, { success: SAVED, done }), n = parseNum(v);
   return <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); a.run({ easyHr: n }); }}><Field label="Rustig onder" hint="Leeg volgt de zones van Garmin.">{(id) => <NumberInput id={id} unit="slagen" value={v} onChange={(e) => set(e.target.value)} />}</Field><Save off={a.pending} /></form>;
@@ -73,11 +77,15 @@ function Protein({ goal, weight, own, done }: { goal: Goal; weight: number | nul
   );
 }
 
-export function Goals({ goal, aims, deadline, easyHr, protein, weight, own }: Props) {
+export function Goals({ goal, aims, deadline, easyHr, protein, weight, own, body }: Props) {
+  const BODY = [["muscle", "Spier", "kg", "De lijn in je grafiek bij Lichaam. De tips over kracht letten erop dat er spier bij komt."], ["fat", "Vet", "%", "De lijn in je grafiek bij Lichaam. De tips letten erop dat je vet daalt."], ["weight", "Gewicht", "kg", "Bepaalt of de coach aankomen of afvallen goed noemt."]] as const;
   const times = (n: number) => (n ? `${n} keer` : "Geen doel");
   return (
     <>
       <Rows><Row label="Hoofddoel" value={GOAL_LABEL[goal]} steers="Stuurt je eiwitdoel, wat je gewicht mag doen en wat de coach het belangrijkst vindt.">{(close) => <Main goal={goal} done={close} />}</Row></Rows>
+      <Section title="Lichaam"><Rows>
+        {BODY.map(([id, label, unit, steers]) => <Row key={id} label={label} value={aims.body[id] === null ? "Geen doel" : `${dec(aims.body[id])}${unit === "%" ? "%" : ` ${unit}`}`} steers={steers}>{(close) => <Body id={id} label={label} unit={unit} value={aims.body[id]} now={body[id]} done={close} />}</Row>)}
+      </Rows></Section>
       <Section title="Kracht"><Rows>
         <Row label="Nadruk" value={aims.focus.length ? up(muscleNames(aims.focus)) : "Alles even belangrijk"} steers="Deze spieren krijgen de meeste sets en staan vooraan in de tips.">{(close) => <Focus focus={aims.focus} done={close} />}</Row>
         <Row label="Kracht per week" value={times(aims.strength)} steers="Stuurt welke knop op Home als volgende staat.">{(close) => <Times label="Kracht per week" value={aims.strength} save={(n) => ({ strength: n, cardio: aims.cardio })} done={close} />}</Row>

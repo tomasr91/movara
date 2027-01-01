@@ -1,6 +1,6 @@
 import { useRouter } from "~/navigation";
 import { Table2, X } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { cn } from "@/lib/cn";
 import { clock, dateShort, dec } from "@/lib/format";
@@ -58,6 +58,7 @@ const Tip = ({ title, rows, hint }: { title: string; rows: { label: string; valu
 
 /** Sportmomenten per week, gestapeld naar waar je was. */
 export function MixBars({ data, height = 190, legend = true }: { data: ({ label: string; long: string } & WeekMix)[]; height?: number; /** Uit als dezelfde kleuren vlak erboven al uitgelegd staan. */ legend?: boolean }) {
+  const split = useId();
   if (!data.some((d) => d.total > 0)) return <NoData />;
   const yt = ticks(0, Math.max(...data.map((d) => d.total)), "count"), used = PLACES.filter((p) => data.some((d) => d[p] > 0));
   return (
@@ -65,9 +66,10 @@ export function MixBars({ data, height = 190, legend = true }: { data: ({ label:
       <div style={{ height }} role="img" aria-label={`Staafdiagram met ${data.length} maanden. Gebruik de tabelweergave voor alle waarden.`}>
         <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 340, height }}>
           <BarChart data={data} margin={{ top: 4, right: 0, left: -18, bottom: 0 }} barCategoryGap="22%">
+            <defs><linearGradient id={split}><stop offset="50%" stopColor={PLACE_COLOR.gym} /><stop offset="50%" stopColor={PLACE_COLOR.cardio} /></linearGradient></defs>
             <CartesianGrid vertical={false} stroke="var(--grid)" /><XAxis dataKey="label" {...axis} interval={0} /><YAxis {...axis} width={48} ticks={yt} domain={[0, yt.at(-1)!]} tickFormatter={(v) => tick(v, "count")} />
             <Tooltip cursor={{ fill: "var(--raised)" }} isAnimationActive={false} content={({ active, payload }) => { const p = payload?.[0]?.payload as (typeof data)[number] | undefined; return active && p?.total ? <Tip title={p.long} rows={[...used.filter((k) => p[k] > 0).map((k) => ({ label: PLACE_LABEL[k], value: fmt(p[k], "count"), color: PLACE_COLOR[k] })), { label: "Totaal", value: fmt(p.total, "count") }]} hint="gemiddeld per week" /> : null; }} />
-            {used.map((k) => <Bar key={k} dataKey={k} stackId="a" fill={PLACE_COLOR[k]} maxBarSize={28} stroke="var(--card)" strokeWidth={2} radius={3} isAnimationActive={false} />)}
+            {used.map((k) => <Bar key={k} dataKey={k} stackId="a" fill={k === "gymCardio" ? `url(#${split})` : PLACE_COLOR[k]} maxBarSize={28} stroke="var(--card)" strokeWidth={2} radius={3} isAnimationActive={false} />)}
           </BarChart>
         </ResponsiveContainer>
       </div>
