@@ -74,6 +74,15 @@ test("bewaren in een privé-repo, en een openbare wordt geweigerd", async () => 
   expect(count("activities")).toBeGreaterThanOrEqual(5); expect(count("workouts")).toBe(0); expect(JSON.stringify(saved())).not.toContain(TOKEN);
 });
 
+test("de weegschaal komt binnen uit de hulpapp, elke dag één keer", async () => {
+  const at = (n: number, t: string) => ({ at: `${iso(n)}T${t}:00Z`, day: iso(n) }), put = (sha: string, weights: unknown[]) => repo.set("inbox/weegschaal.json", { sha, content: Buffer.from(JSON.stringify({ at: new Date().toISOString(), weights })).toString("base64") }), before = count("body_weights");
+  const list = [{ ...at(21, "06:00"), kg: 88.4, fat: 21.3 }, { ...at(21, "18:00"), kg: 89.9, fat: 21.9 }, { ...at(20, "06:00"), kg: 88.1 }];
+  put("w1", list); await save(page); expect(count("body_weights")).toBe(before + 2); expect(JSON.stringify(saved())).toContain("88.4"); expect(JSON.stringify(saved())).not.toContain("89.9");
+  await page.goto("/#/instellingen/integraties"); await expect(page.getByText("2 dagen met een meting")).toBeVisible();
+  put("w2", [...list, { ...at(19, "06:00"), kg: 88.2, fat: 21.2 }]); await save(page); expect(count("body_weights")).toBe(before + 3);
+  await page.goto("/#/instellingen/integraties"); await expect(page.getByText("1 dag met een meting")).toBeVisible();
+});
+
 test("Garmin uit de repo komt binnen, één keer", async () => {
   const raw = { at: new Date().toISOString(), activities: [{ activityId: 77, activityName: "Garminloop", startTimeGMT: `${iso(9)} 07:00:00`, duration: 1800, distance: 5000, activityType: { typeKey: "running" } }], nights: [{ calendarDate: iso(1), values: { sleepTimeSeconds: 27000 } }] };
   repo.set("inbox/garmin.json", { sha: "g1", content: Buffer.from(JSON.stringify(raw)).toString("base64") });
@@ -115,7 +124,7 @@ test("tweede toestel krijgt alles, en wijzigingen aan twee kanten blijven behoud
   await two.goto(`/#/activiteiten?dag=${iso(9)}`); await two.getByText("Garminloop").click(); await two.getByText("Details en aanpassen").click(); await two.getByText("Garminloop").click(); await two.getByRole("button", { name: /verwijderen/i }).click(); await expect(two).toHaveURL(/activiteiten$/);
   await page.goto("/#/"); await page.getByRole("button", { name: "Gram eiwit" }).click(); await page.getByRole("dialog").getByLabel("Eiwit").fill("11"); await page.getByRole("dialog").getByRole("button", { name: "Toevoegen", exact: true }).click(); await expect(page.getByRole("dialog")).toHaveCount(0);
   await save(two); await save(page); await save(two);
-  expect(count("body_weights")).toBe(2); expect(count("meal_entries")).toBe(3);
+  expect(count("body_weights")).toBe(5); expect(count("meal_entries")).toBe(3);
   await page.goto(`/#/activiteiten?dag=${iso(9)}`); await expect(page.getByTestId("heatmap")).toBeVisible(); await expect(page.getByText("Garminloop")).toHaveCount(0);
   await two.goto("/#/"); await expect(two.locator("main").getByText(/^81/).first()).toBeVisible();
   const before = commits; await save(page); await save(two); expect(commits).toBe(before);

@@ -1,0 +1,151 @@
+package nl.movara.weegschaal;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.health.connect.HealthConnectException;
+import android.health.connect.HealthConnectManager;
+import android.health.connect.ReadRecordsRequestUsingFilters;
+import android.health.connect.ReadRecordsResponse;
+import android.health.connect.TimeInstantRangeFilter;
+import android.health.connect.datatypes.BodyFatRecord;
+import android.health.connect.datatypes.InstantRecord;
+import android.health.connect.datatypes.WeightRecord;
+import android.os.OutcomeReceiver;
+import android.util.Base64;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** Leest wat Fitdays in Health Connect zette en bewaart het in de privé-repo van Movara. Verder gaat er niets naartoe. */
+final class Sync {
+    static final String FILE = "inbox/weegschaal.json";
+    /** Health Connect geeft een app niet meer dan de laatste dertig dagen voor de toestemming. */
+    private static final Duration WINDOW = Duration.ofDays(30);
+    /** Het vet hoort bij het gewicht dat vrijwel tegelijk gemeten is. */
+    private static final long SAME_MS = 5 * 60_000;
+
+    /** Een fout met een tekst voor op het scherm. */
+    static final class Known extends Exception {
+        final boolean retry;
+        Known(String text, boolean retry) { super(text); this.retry = retry; }
+    }
+
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences("movara", Context.MODE_PRIVATE); }
+    static boolean linked(Context c) { return prefs(c).contains("token"); }
+
+    /** Eén beurt. Bewaart de uitkomst voor het scherm. Geeft terug of het zin heeft om het snel nog eens te proberen. */
+    static synchronized boolean run(Context c) {
+        try {
+            int n = once(c);
+            prefs(c).edit().putLong("at", System.currentTimeMillis()).putInt("n", n).remove("error").apply();
+            return false;
+        } catch (Known e) {
+            prefs(c).edit().putString("error", e.getMessage()).apply();
+            return e.retry;
+        } catch (Exception e) {
+            prefs(c).edit().putString("error", "Er ging iets mis (" + e.getClass().getSimpleName() + ").").apply();
+            return false;
+        }
+    }
+
+    private static int once(Context c) throws Exception {
+        Instant end = Instant.now(), start = end.minus(WINDOW);
+        List<WeightRecord> weights = read(c, WeightRecord.class, start, end);
+        List<BodyFatRecord> fats = read(c, BodyFatRecord.class, start, end);
+        List<JSONObject> found = new ArrayList<>();
+        for (WeightRecord w : weights) {
+            JSONObject o = new JSONObject().put("at", w.getTime().toString())
+                .put("day", w.getTime().atZone(w.getZoneOffset() != null ? w.getZoneOffset() : ZoneId.systemDefault()).toLocalDate().toString())
+                .put("kg", Math.round(w.getWeight().getInGrams() / 10) / 100.0);
+            long best = SAME_MS + 1;
+            for (BodyFatRecord f : fats) {
+                long apart = Math.abs(Duration.between(f.getTime(), w.getTime()).toMillis());
+                if (apart < best) { best = apart; o.put("fat", Math.round(f.getPercentage().getValue() * 10) / 10.0); }
+            }
+            found.add(o);
+        }
+        if (found.isEmpty()) return 0;
+        upload(c, found, start);
+        return found.size();
+    }
+
+    private static <T extends InstantRecord> List<T> read(Context c, Class<T> type, Instant start, Instant end) throws Exception {
+        HealthConnectManager hc = c.getSystemService(HealthConnectManager.class);
+        if (hc == null) throw new Known("Health Connect staat niet op deze telefoon.", false);
+        CompletableFuture<List<T>> done = new CompletableFuture<>();
+        hc.readRecords(new ReadRecordsRequestUsingFilters.Builder<>(type)
+            .setTimeRangeFilter(new TimeInstantRangeFilter.Builder().setStartTime(start).setEndTime(end).build()).setPageSize(1000).build(),
+            Runnable::run, new OutcomeReceiver<ReadRecordsResponse<T>, HealthConnectException>() {
+                @Override public void onResult(ReadRecordsResponse<T> r) { done.complete(r.getRecords()); }
+                @Override public void onError(HealthConnectException e) { done.completeExceptionally(e); }
+            });
+        List<T> out = new ArrayList<>();
+        try {
+            // Alleen van Fitdays. Een andere app kan een oud gewicht herhalen.
+            for (T r : done.get(30, TimeUnit.SECONDS)) if (fitdays(r.getMetadata().getDataOrigin().getPackageName())) out.add(r);
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof HealthConnectException h && h.getErrorCode() == HealthConnectException.ERROR_SECURITY) throw new Known("Movara weegschaal mag je gewicht nog niet lezen.", false);
+            throw new Known("Health Connect gaf geen antwoord.", true);
+        }
+        return out;
+    }
+    static boolean fitdays(String app) { return app != null && (app.startsWith("cn.fitdays.") || app.startsWith("cn.icomon.")); }
+
+    /** Oudere metingen in het bestand blijven staan. Binnen de dertig dagen geldt wat Health Connect nu zegt. */
+    private static void upload(Context c, List<JSONObject> found, Instant start) throws Exception {
+        JSONObject there = github(c, "GET", null);
+        String sha = there == null ? null : there.getString("sha");
+        Map<Instant, JSONObject> all = new TreeMap<>();
+        JSONArray old = new JSONArray();
+        if (there != null) try {
+            old = new JSONObject(new String(Base64.decode(there.getString("content"), Base64.DEFAULT), StandardCharsets.UTF_8)).getJSONArray("weights");
+            for (int i = 0; i < old.length(); i++) { Instant at = Instant.parse(old.getJSONObject(i).getString("at")); if (at.isBefore(start)) all.put(at, old.getJSONObject(i)); }
+        } catch (JSONException | java.time.DateTimeException e) { old = new JSONArray(); all.clear(); }
+        for (JSONObject o : found) all.put(Instant.parse(o.getString("at")), o);
+        JSONArray next = new JSONArray(all.values());
+        if (sha != null && next.toString().equals(old.toString())) return;
+        String text = new JSONObject().put("at", Instant.now().toString()).put("weights", next).toString(1);
+        JSONObject body = new JSONObject().put("message", "Weegschaal bijgewerkt").put("content", Base64.encodeToString(text.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP));
+        if (sha != null) body.put("sha", sha);
+        github(c, "PUT", body);
+    }
+
+    private static JSONObject github(Context c, String method, JSONObject body) throws Exception {
+        SharedPreferences p = prefs(c);
+        if (!linked(c)) throw new Known("Nog niet gekoppeld aan Movara.", false);
+        int code;
+        String text;
+        try {
+            HttpURLConnection h = (HttpURLConnection) new URL("https://api.github.com/repos/" + p.getString("repo", "") + "/contents/" + FILE).openConnection();
+            h.setRequestMethod(method);
+            h.setConnectTimeout(20_000); h.setReadTimeout(30_000); h.setInstanceFollowRedirects(false);
+            h.setRequestProperty("Authorization", "Bearer " + p.getString("token", ""));
+            h.setRequestProperty("Accept", "application/vnd.github+json");
+            h.setRequestProperty("User-Agent", "movara-weegschaal");
+            if (body != null) { h.setDoOutput(true); h.setRequestProperty("Content-Type", "application/json"); h.getOutputStream().write(body.toString().getBytes(StandardCharsets.UTF_8)); }
+            code = h.getResponseCode();
+            try (InputStream in = code < 400 ? h.getInputStream() : h.getErrorStream()) { text = in == null ? "" : new String(in.readAllBytes(), StandardCharsets.UTF_8); }
+        } catch (IOException e) { throw new Known("Geen verbinding met GitHub.", true); }
+        if (code == 200 || code == 201) return new JSONObject(text);
+        if (code == 404 && method.equals("GET")) return null;
+        if (code == 401) throw new Known("De sleutel is verlopen. Koppel opnieuw vanuit Movara.", false);
+        if (code == 403 || code == 404) throw new Known("De sleutel mag niet schrijven in je repo.", false);
+        throw new Known("Bewaren lukte niet (code " + code + ").", code == 409 || code == 422 || code == 429 || code >= 500);
+    }
+    private Sync() {}
+}

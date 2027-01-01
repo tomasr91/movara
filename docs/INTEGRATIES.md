@@ -9,7 +9,7 @@ Stand van december 2026. Bronnen staan onderaan.
 | GPX en TCX | bestand kiezen | Werkt |
 | Apple Health | app of Opdracht op de iPhone stuurt naar `/api/import` | Ontvangst werkt; de verzendende app stel je zelf in |
 | Health Connect | app op Android stuurt naar `/api/import` | Zelfde |
-| Weegschaal Robi S11 (Fitdays) | eigen login, geen officiële koppeling | Nog niet gebouwd, wacht op een account met metingen. Vetpercentage invullen kan wel |
+| Weegschaal Robi S11 (Fitdays) | hulpapp op de telefoon, via Health Connect | Gebouwd. Zie hieronder |
 | Strava | niet gebouwd | Garmin en bestanden dekken dit zonder een extra tussenpartij |
 
 ## Wanneer de privé-repo ophaalt
@@ -35,11 +35,15 @@ COMMIT draait op het platform van EGYM (Netpulse). `data-repo/commit.mjs` logt e
 
 ## Weegschaal met de app Fitdays
 
-Uitgezocht op 28 december 2026 voor de Robi S11, nog niet gebouwd.
+Fitdays zet gewicht en vetpercentage in Health Connect, de gezondheidsopslag van Android. Een webapp kan daar niet bij, dus een kleine hulpapp (`android/`) doet dat.
 
-- Google Fit en Fitbit vallen af als tussenstap: de Fitbit Web API is sinds 2 november 2026 uit. Een koppeling van Fitdays met Health Connect is niet gevonden.
-- https://github.com/AboveColin/fitdays leest de metingen uit de cloud van Fitdays, zoals `commit.mjs` dat bij EGYM doet. Er zijn drie clouds (Fitdays, Fitdays+ en Fitdays 2.0). Welke geldt, hangt af van het account.
-- Bij Fitdays 2.0 staat een account één sessie toe: inloggen door de repo logt de app op de telefoon uit, en andersom. De vernieuwsleutel wisselt bij elk gebruik en moet dus bewaard worden. Volgens de maker is inloggen met een Europees account nog niet getest.
+- De hulpapp kijkt ongeveer elk uur in Health Connect en schrijft nieuwe metingen naar `inbox/weegschaal.json` in de privé-repo. Alleen metingen van Fitdays, en alleen gewicht en vetpercentage. Verder gaat er niets naartoe. Movara leest het bestand bij het openen, zoals dat van Garmin.
+- Koppelen gaat met een tik in Movara bij Koppelingen. Movara opent de hulpapp met de repo en de sleutel, en de hulpapp vraagt eerst om bevestiging. De sleutel blijft in de eigen opslag van de app, zonder reservekopie.
+- Per dag telt één gewicht: de eerste meting met een vetpercentage (`scale-parse.ts`). Wat je zelf invulde wint. Een gewicht dat je weghaalt komt niet terug.
+- Nodig: Android 14 of nieuwer. Lezen op de achtergrond kan vanaf Android 15, en op 14 alleen met een recente versie van Health Connect. Anders gaat een meting mee als je de hulpapp opent.
+- Health Connect geeft hooguit dertig dagen van voor de toestemming.
+- Bouwen: `android/build.sh`, zonder Gradle. Het resultaat is `web/public/weegschaal.apk`, dat met de app meegaat. De ondertekensleutel staat niet in deze repo. Verhoog bij een wijziging `versionCode`.
+- Niet gekozen: inloggen bij de cloud van Fitdays (https://github.com/AboveColin/fitdays). Fitdays 2.0 staat één sessie per account toe, dus elke keer ophalen logt de app op de telefoon uit.
 
 ## Meldingen
 

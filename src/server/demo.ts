@@ -108,10 +108,10 @@ export async function fillDemo() {
       if (i < 150 && rand() < 0.9) {
         const eat = (slug: string, g: number) => { const f = foods.get(slug)!, x = (v: number | null) => (v === null ? null : round((v * g) / 100, 1)); entries.push({ profileId, localDate, foodId: f.id, name: f.name, grams: g, protein: x(f.protein)!, kcal: x(f.kcal), carbs: x(f.carbs), fat: x(f.fat), createdAt: new Date(zonedToUtc(localDate, "08:00", TZ).getTime() + entries.length % 9 * 60_000) }); };
         eat("havermout", 60); eat("halfvolle-melk", 200); eat("volkorenbrood", 140); eat(pick(["kaas-48", "achterham", "pindakaas"]), 40);
-        // Vandaag is nog niet compleet: het avondeten volgt nog.
-        if (i > 0) { const protein = pick([30, 30, 45]); entries.push({ profileId, localDate, name: DINNER, protein, kcal: 450 + protein * 6, carbs: 65, fat: 20, createdAt: zonedToUtc(localDate, "18:30", TZ) }); }
-        // In het weekend schieten kwark en whey er vaak bij in, zodat er een patroon te zien is.
+        // In het weekend is het avondeten kleiner en schieten kwark en whey er vaak bij in. Zo is er op elke datum een patroon te zien.
         const weekend = isoWeekday(localDate) > 5;
+        // Vandaag is nog niet compleet: het avondeten volgt nog.
+        if (i > 0) { const usual = pick([30, 30, 45]), protein = weekend ? 15 : usual; entries.push({ profileId, localDate, name: DINNER, protein, kcal: 450 + protein * 6, carbs: 65, fat: 20, createdAt: zonedToUtc(localDate, "18:30", TZ) }); }
         if (rand() < (weekend ? 0.1 : 0.9)) eat("magere-kwark", 250);
         if (rand() < (weekend ? 0.1 : 0.5)) eat("whey-eiwitpoeder", 30);
         if (rand() < 0.35) eat("ei", 110);

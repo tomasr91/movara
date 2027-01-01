@@ -3,10 +3,12 @@ import { canon, merge, type Doc, type Docs } from "@/lib/domain/merge";
 import { easyHr, toActivity, toRest, toSleep, type Obj } from "@/lib/domain/garmin-parse";
 import { lastSeen, parseCommit, parseTest, REST_MS } from "@/lib/domain/commit-parse";
 import { dayInZone, lastFetched } from "@/lib/domain/dates";
+import { toWeights } from "@/lib/domain/scale-parse";
 import { importActivities, type IncomingActivity } from "@/server/activities";
 import { loadContext, sourceId } from "@/server/context";
 import { rebuildRecords } from "@/server/records";
 import { importSessions, importTests } from "@/server/strength-import";
+import { stableId } from "@/lib/uuid";
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { schema as s } from "@/db";
 import { changes, db, getMeta, setMeta, SCHEMA } from "./db";
@@ -83,10 +85,11 @@ async function syncPhotos(gh: ReturnType<typeof github>, mine: Docs, base: Docs)
   for (const id of had) if (!want.includes(id) && there.has(id)) await gh.remove(`fotos/${id}`, there.get(id)!, "Foto verwijderd");
 }
 
-type Inbox = { activities?: Obj[]; nights?: Obj[]; workouts?: Obj[]; strength?: Obj[]; zones?: Obj[]; rest?: Obj; details?: Record<string, Parameters<typeof toActivity>[1]>; error?: string; at?: string };
+type Inbox = { activities?: Obj[]; nights?: Obj[]; workouts?: Obj[]; strength?: Obj[]; weights?: Obj[]; zones?: Obj[]; rest?: Obj; details?: Record<string, Parameters<typeof toActivity>[1]>; error?: string; at?: string };
 const rows = (v: unknown) => (Array.isArray(v) ? (v as Obj[]).filter((x) => x && typeof x === "object") : []);
 /** Per bron: wat er in de database komt, en de regel die bij Koppelingen staat. */
-const SOURCES: Record<"garmin" | "commit", (tx: never, ctx: Awaited<ReturnType<typeof loadContext>>, d: Inbox) => Promise<string>> = {
+type Kind = "garmin" | "commit" | "health_connect";
+const SOURCES: Record<Kind, (tx: never, ctx: Awaited<ReturnType<typeof loadContext>>, d: Inbox) => Promise<string>> = {
   async garmin(tx, ctx, d) {
     const easy = easyHr(rows(d.zones)), nights = rows(d.nights).map(toSleep).filter((x) => x !== null), r = await importActivities(tx, ctx, "garmin", rows(d.activities).map((a) => toActivity(a, d.details?.[String(a.activityId)], easy)).filter((x): x is IncomingActivity => x !== null));
     if (nights.length) await (tx as typeof db).insert(s.sleepRecords).values(nights.map((x) => ({ profileId: ctx.profileId, localDate: x.date, minutes: x.minutes }))).onConflictDoNothing();
@@ -99,9 +102,20 @@ const SOURCES: Record<"garmin" | "commit", (tx: never, ctx: Awaited<ReturnType<t
     const tests = await importTests(tx, ctx, rows(d.strength).map(parseTest).filter((x) => x !== null));
     return `${a.added + b.added} nieuw, ${a.updated + b.updated} bijgewerkt, ${a.duplicates + b.duplicates} mogelijk dubbel${tests ? `, ${tests} krachtmetingen` : ""}`;
   },
+  // De weegschaal, via de hulpapp op de telefoon (android/). Wat je zelf invulde wint; een ontbrekend vetpercentage komt erbij.
+  async health_connect(tx, ctx, d) {
+    const { days, last } = toWeights(rows(d.weights), scaleRead);
+    for (const x of days) await (tx as typeof db).insert(s.bodyWeights).values({ id: stableId(`gewicht:${ctx.profileId}:${x.date}`), profileId: ctx.profileId, localDate: x.date, weightKg: x.kg, fatPct: x.fatPct }).onConflictDoUpdate({ target: [s.bodyWeights.profileId, s.bodyWeights.localDate], set: { fatPct: sql`coalesce(${s.bodyWeights.fatPct}, excluded.fat_pct)` } });
+    scaleRead = last;
+    return days.length === 1 ? "1 dag met een meting" : `${days.length} dagen met een meting`;
+  },
 };
+/** Tot welke meting de weegschaal al gelezen is. Binnen een transactie is getMeta niet te gebruiken, dus vooraf gelezen. */
+const SCALE = "sync:weegschaal:tot";
+let scaleRead = 0;
 /** Onthoudt per bron welk bestand al gelezen is. Een nieuwe naam laat iedereen het bestand één keer opnieuw lezen, zoals voor de krachtmetingen en de VO2 max. */
-const READ = { garmin: "sync:garmin:4", commit: "sync:commit:3" } as const;
+const READ = { garmin: "sync:garmin:4", commit: "sync:commit:3", health_connect: "sync:weegschaal:1" } as const;
+const FILES = { garmin: "garmin.json", commit: "commit.json", health_connect: "weegschaal.json" } as const;
 const ASK = "ophalen/verzoek.json", ASK_MS = 30 * 60_000, ASK_BUSY_MS = 10 * 60_000, BUSY = "sync:bezig";
 /** Vraagt de repo om nieuwe gegevens, hooguit één keer per half uur over alle toestellen samen, en vaker als je bij de vorige keer nog aan het trainen kon zijn. Het schema van GitHub loopt vaak uren achter. */
 async function askFetch(gh: ReturnType<typeof github>) {
@@ -120,20 +134,22 @@ async function readInbox(gh: ReturnType<typeof github>) {
   const files = await gh.list("inbox"), stamp = files.some((f) => f.name === "laatst.json") && (await gh.read("inbox/laatst.json"));
   let any = false;
   if (stamp) try { put(K.fetched, lastFetched(JSON.parse(new TextDecoder().decode(stamp.bytes)))); } catch { /* dan blijft de vorige staan */ }
-  for (const kind of ["garmin", "commit"] as const) {
-    const name = `${kind}.json`, file = files.find((f) => f.name === name);
+  for (const kind of ["garmin", "commit", "health_connect"] as const) {
+    const name = FILES[kind], file = files.find((f) => f.name === name);
     if (!file || file.sha === (await getMeta(READ[kind]))) continue;
     const raw = await gh.read(`inbox/${name}`);
     if (!raw) continue;
     let d: Inbox;
     try { d = JSON.parse(new TextDecoder().decode(raw.bytes)); } catch { continue; }
     const ctx = await loadContext(false), source = await sourceId(db as never, ctx.profileId, kind);
+    if (kind === "health_connect") scaleRead = Number(await getMeta(SCALE));
     await db.transaction(async (tx) => {
       const lastResult = await SOURCES[kind](tx as never, ctx, d);
       await rebuildRecords(tx as never, ctx.profileId);
       await tx.update(s.activitySources).set(d.error ? { status: "error", lastError: d.error } : { status: "ok", lastError: null, lastSyncAt: new Date(d.at ?? Date.now()), lastResult }).where(eq(s.activitySources.id, source));
     });
     if (kind === "commit") await setMeta(BUSY, String(lastSeen(rows(d.workouts)) + REST_MS));
+    if (kind === "health_connect") await setMeta(SCALE, String(scaleRead));
     await setMeta(READ[kind], file.sha);
     any = true;
   }
@@ -178,11 +194,13 @@ export async function hasData() {
   const c = await loadContext(false), [r] = await db.select({ n: sql<number>`(select count(*) from activities where profile_id = ${c.profileId}) + (select count(*) from meal_entries where profile_id = ${c.profileId}) + (select count(*) from body_weights where profile_id = ${c.profileId}) + (select count(*) from workout_plans where profile_id = ${c.profileId})` }).from(s.muscleGroups).limit(1);
   return Number(r?.n) > 0;
 }
-export async function sourceState(kind: "garmin" | "commit") {
+export async function sourceState(kind: Kind) {
   const c = await loadContext(false), [g] = await db.select().from(s.activitySources).where(and(eq(s.activitySources.profileId, c.profileId), eq(s.activitySources.kind, kind), isNotNull(s.activitySources.status)));
   return g ? { ...g, day: g.lastSyncAt && dayInZone(g.lastSyncAt, c.tz) } : null;
 }
 
+/** Opent de hulpapp voor de weegschaal met de repo en de sleutel. Het pakket staat erbij, dus een andere app krijgt dit niet. Null zonder gekoppelde repo. */
+export const scaleLink = () => { const cfg = config(); return cfg && `intent://koppel?repo=${encodeURIComponent(cfg.repo)}&sleutel=${encodeURIComponent(cfg.token)}#Intent;scheme=movara-weegschaal;package=nl.movara.weegschaal;end`; };
 /** De gekoppelde privé-repo, of null. */
 export const repoClient = () => { const cfg = config(); return cfg && github(cfg); };
 /** Wat er na het bewaren nog moet gebeuren als de app opent, zoals meldingen opnieuw aanmelden. */

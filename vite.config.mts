@@ -23,7 +23,7 @@ const offline: Plugin = {
   name: "movara-offline", apply: "build",
   configResolved(c) { out = c.build.outDir; },
   closeBundle() {
-    const files = readdirSync(out, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && f.name !== "sw.js").map((f) => `./${path.relative(out, path.join(f.parentPath, f.name)).replaceAll("\\", "/")}`);
+    const files = readdirSync(out, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && f.name !== "sw.js" && !f.name.endsWith(".apk")).map((f) => `./${path.relative(out, path.join(f.parentPath, f.name)).replaceAll("\\", "/")}`);
     writeFileSync(`${out}/sw.js`, readFileSync(`${out}/sw.js`, "utf8").replaceAll("__BUILD__", build).replace("__FILES__", JSON.stringify(files)));
   },
 };
@@ -37,7 +37,7 @@ const bundle: Plugin = {
   name: "movara-demo-bestanden", apply: "build",
   closeBundle() {
     writeFileSync(`${out}/assets/pglite.json`, JSON.stringify(gzipSync(readFileSync(`${out}/assets/pglite.data`), { level: 9 }).toString("base64")));
-    for (const f of ["assets/pglite.data", "sw.js", "manifest.webmanifest", "icon-512.png", "icon-maskable.png", "assets/blokken-6-v1.webm", "assets/blokken-8-v1.webm"]) rmSync(`${out}/${f}`, { force: true });
+    for (const f of ["assets/pglite.data", "sw.js", "weegschaal.apk", "manifest.webmanifest", "icon-512.png", "icon-maskable.png", "assets/blokken-6-v1.webm", "assets/blokken-8-v1.webm"]) rmSync(`${out}/${f}`, { force: true });
   },
 };
 const connect: Plugin = { name: "movara-csp", transformIndexHtml: (html) => demo ? demoHtml(html) : html.replace("%CONNECT%", ["https://api.github.com", "https://api.anthropic.com", process.env.VITE_GITHUB_URL, process.env.VITE_AI_URL].filter(Boolean).join(" ")) };
