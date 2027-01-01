@@ -31,7 +31,7 @@ export function Heatmap({ weeks, months, day, today }: { weeks: HeatDay[][]; mon
             <Cell kinds={d.kinds} className={cn("size-full", d.date === day && "outline-2 outline-fg")} />
           </Link>))}
       </div>
-      <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-fg-2">{used.map((k) => <li key={k} className="inline-flex items-center gap-1.5"><Cell kinds={[k]} className="size-3" />{LABEL[k]}</li>)}</ul>
+      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-fg-2">{used.map((k) => <li key={k} className="inline-flex items-center gap-1.5"><Cell kinds={[k]} className="size-3" />{LABEL[k]}</li>)}</ul>
     </div>
   );
 }

@@ -31,13 +31,13 @@ const axis = { stroke: "var(--fg-3)", fontSize: 12, tickLine: false, axisLine: f
 
 type TableData = { head: string[]; rows: (string | number)[][] };
 /** Kader voor elke grafiek: titel, optioneel een cijfer, en een tabelweergave. */
-export function ChartCard({ title, sub, table, children, className, value }: { title: string; sub?: string; table?: TableData; children: ReactNode; className?: string; value?: ReactNode }) {
+export function ChartCard({ title, sub, table, children, className, value, action, tight }: { /** Knoppen naast de tabelknop. */ action?: ReactNode; /** Minder ruimte onder de kop. */ tight?: boolean; title: string; sub?: string; table?: TableData; children: ReactNode; className?: string; value?: ReactNode }) {
   const [asTable, set] = useState(false);
   return (
     <Card className={className}>
-      <div className="mb-4 flex items-start justify-between gap-3">
+      <div className={cn("flex items-start justify-between gap-3", tight ? "mb-1" : "mb-4")}>
         <div className="min-w-0"><h3 className="leading-snug">{title}</h3>{sub && <p className="text-sm text-fg-2">{sub}</p>}{value && <p className="figure mt-1 text-2xl">{value}</p>}</div>
-        {table && table.rows.length > 0 && <button type="button" onClick={() => set(!asTable)} aria-pressed={asTable} aria-label={asTable ? "Toon grafiek" : "Toon als tabel"} className="-mr-2 -mt-2 grid size-10 shrink-0 place-items-center rounded-lg text-fg-3 hover:bg-raised hover:text-fg">{asTable ? <X className="size-[18px]" /> : <Table2 className="size-[18px]" strokeWidth={1.75} />}</button>}
+        <div className="-mr-2 -mt-2 flex shrink-0">{action}{table && table.rows.length > 0 && <button type="button" onClick={() => set(!asTable)} aria-pressed={asTable} aria-label={asTable ? "Toon grafiek" : "Toon als tabel"} className="grid size-10 shrink-0 place-items-center rounded-lg text-fg-3 hover:bg-raised hover:text-fg">{asTable ? <X className="size-[18px]" /> : <Table2 className="size-[18px]" strokeWidth={1.75} />}</button>}</div>
       </div>
       {asTable && table ? (
         <div className="max-h-80 overflow-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left text-fg-2">{table.head.map((h, i) => <th key={h} className={cn("whitespace-nowrap py-2 pr-3 font-medium", i > 0 && "text-right")}>{h}</th>)}</tr></thead>
@@ -57,7 +57,7 @@ const Tip = ({ title, rows, hint }: { title: string; rows: { label: string; valu
 );
 
 /** Sportmomenten per week, gestapeld naar waar je was. */
-export function MixBars({ data, height = 190 }: { data: ({ label: string; long: string } & WeekMix)[]; height?: number }) {
+export function MixBars({ data, height = 190, legend = true }: { data: ({ label: string; long: string } & WeekMix)[]; height?: number; /** Uit als dezelfde kleuren vlak erboven al uitgelegd staan. */ legend?: boolean }) {
   if (!data.some((d) => d.total > 0)) return <NoData />;
   const yt = ticks(0, Math.max(...data.map((d) => d.total)), "count"), used = PLACES.filter((p) => data.some((d) => d[p] > 0));
   return (
@@ -71,7 +71,7 @@ export function MixBars({ data, height = 190 }: { data: ({ label: string; long: 
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-fg-2">{used.map((k) => <li key={k} className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-[3px]" style={{ background: PLACE_COLOR[k] }} />{PLACE_LABEL[k]}</li>)}</ul>
+      {legend && <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-fg-2">{used.map((k) => <li key={k} className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-[3px]" style={{ background: PLACE_COLOR[k] }} />{PLACE_LABEL[k]}</li>)}</ul>}
     </>
   );
 }
