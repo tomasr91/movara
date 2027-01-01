@@ -96,6 +96,9 @@ test("de weegschaal komt binnen uit de hulpapp, elke dag één keer", async () =
   put("w3", [...list, { ...at(19, "06:00"), kg: 88.2, fat: 21.2, lean: 69.5, bone: 3.6, water: 48.7, bmr: 1871 }]); await save(page); expect(count("body_weights")).toBe(before + 3); expect(JSON.stringify(saved())).toContain("1871");
   await page.goto("/#/analyse?deel=gewicht"); const parts = page.getByTestId("samenstelling"); await expect(parts).toContainText("65,9 kg"); await expect(parts).toContainText("55,2%"); await expect(parts).toContainText("1.871 kcal");
   await parts.getByRole("button", { name: /^Vet/ }).click(); await parts.getByRole("button", { name: "Toon als tabel" }).click(); await expect(parts.getByRole("table")).toContainText("21,3%");
+  // Dezelfde grafiek toont ook je spier of je vet.
+  const line = page.getByTestId("verloop"); await expect(line.getByRole("radio")).toHaveText(["Gewicht", "Spier", "Vet"]); await line.getByRole("radio", { name: "Spier" }).click(); await expect(line.getByRole("heading")).toHaveText("Spier"); await expect(line).toContainText("65,9 kg");
+  await line.getByRole("radio", { name: "Vet" }).click(); await line.getByRole("button", { name: "Toon als tabel" }).click(); await expect(line.getByRole("table")).toContainText("21,3%");
 });
 
 test("bevindingen van de coach komen uit de repo", async () => {

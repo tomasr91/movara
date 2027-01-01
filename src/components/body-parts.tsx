@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
-import type { BodyPart, BodyRow } from "@/lib/domain/body";
+import type { BodyPart, BodyRow, DayValue } from "@/lib/domain/body";
 import { dateShort, dec } from "@/lib/format";
 import { ChartCard, fmt, Trend, type Unit } from "./charts";
+import { Choice } from "./client";
 import { Card } from "./ui";
 
 const PART: Record<BodyPart, { name: string; unit: Unit; digits: number; about: string; color?: string }> = {
@@ -14,6 +15,21 @@ const PART: Record<BodyPart, { name: string; unit: Unit; digits: number; about: 
   bmr: { name: "Rustverbranding", unit: "kcal", digits: 0, about: "Wat je lichaam per dag verbruikt als je niets doet" },
 };
 const sign = (v: number, digits: number) => { const r = dec(Math.abs(v), digits); return r === "0" ? "gelijk" : `${v > 0 ? "+" : "−"}${r}`; };
+type Points = (DayValue & { raw: number })[];
+const value = (n: number, unit: Unit, digits: number) => fmt(Number(n.toFixed(digits)), unit);
+const tableOf = (points: Points, unit: Unit, digits: number) => ({ head: ["Datum", "Meting", "Gemiddeld"], rows: [...points].reverse().map((x) => [dateShort(x.date), value(x.raw, unit, digits), value(x.value, unit, digits)]) });
+
+/** Het verloop van je gewicht, je spier of je vet. De knoppen staan er zodra de weegschaal meer geeft dan gewicht. */
+export function BodyChart({ weight, rows }: { weight: Points; rows: BodyRow[] }) {
+  const [pick, setPick] = useState<"weight" | "muscle" | "fat">("weight"), extra = (["muscle", "fat"] as const).flatMap((id) => rows.find((r) => r.id === id) ?? []), row = extra.find((r) => r.id === pick);
+  const p = row ? PART[row.id] : { name: "Gewicht", unit: "kg" as Unit, digits: 1 }, points = row?.points ?? weight, now = row?.now ?? weight.at(-1)?.raw;
+  return (
+    <div data-testid="verloop">
+      {extra.length > 0 && <Choice label="Verloop van" className="mb-3" value={row ? pick : "weight"} onChange={setPick} options={[{ value: "weight", label: "Gewicht" }, ...extra.map((r) => ({ value: r.id as "muscle" | "fat", label: PART[r.id].name }))]} />}
+      <ChartCard title={p.name} sub="De lijn is het gemiddelde over 7 dagen" value={now === undefined ? undefined : value(now, p.unit, p.digits)} table={tableOf(points, p.unit, p.digits)}><Trend key={pick} data={points} unit={p.unit} valueLabel="Gemiddeld" height={200} /></ChartCard>
+    </div>
+  );
+}
 type Split = { muscle: number; fat: number; bone: number };
 
 /** Waar je gewicht uit bestaat, als één balk, met daaronder wat de weegschaal schat. Een tik toont het verloop. */
@@ -30,7 +46,7 @@ export function BodyParts({ rows, split, day }: { rows: BodyRow[]; split: Split 
             <span className="text-2xs text-fg-2">{r.change && `${sign(r.change.value, p.digits)} in ${Math.round(r.change.days / 7)} weken`}</span>
             <span className="figure whitespace-nowrap text-right">{fmt(Number(r.now.toFixed(p.digits)), p.unit)}</span>
           </button>
-          {on && <ChartCard className="mb-3 border-0 bg-transparent p-0 pt-2 shadow-none" title="Verloop" sub={p.about} table={{ head: ["Datum", "Meting", "Gemiddeld"], rows: [...r.points].reverse().map((x) => [dateShort(x.date), fmt(Number(x.raw.toFixed(p.digits)), p.unit), fmt(Number(x.value.toFixed(p.digits)), p.unit)]) }}><Trend data={r.points} unit={p.unit} valueLabel="Gemiddeld" height={170} /></ChartCard>}
+          {on && <ChartCard className="mb-3 border-0 bg-transparent p-0 pt-2 shadow-none" title="Verloop" sub={p.about} table={tableOf(r.points, p.unit, p.digits)}><Trend data={r.points} unit={p.unit} valueLabel="Gemiddeld" height={170} /></ChartCard>}
         </li>); })}</ul>
     </Card>
   );
