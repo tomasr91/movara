@@ -3,8 +3,8 @@ import { Card, Empty, PageHeader, Section } from "@/components/ui";
 import { analyse } from "@/lib/domain/insights";
 import { looseExercises } from "@/lib/domain/loose-sets";
 import { holdOff, nextUp } from "@/lib/domain/next-up";
-import { gymPlan } from "@/lib/domain/plan";
-import { gymRounds, tipsForNext } from "@/lib/domain/session-brief";
+import { gymPlan, runPlan } from "@/lib/domain/plan";
+import { contradicts, gymRounds, tipsForNext } from "@/lib/domain/session-brief";
 import { kg } from "@/lib/format";
 import { getContext } from "@/server/context";
 import { coachData, looseSets, sessionTips } from "@/server/queries";
@@ -17,7 +17,7 @@ export default async function GymBrief() {
     <div className="mx-auto max-w-xl">
       <PageHeader back={{ href: "/", label: "Home" }} title="Naar de gym" />
       <WhyNext next={next.key === "gym" ? next : null} hold={holdOff(d, "gym", signals)} />
-      <SessionTips tips={tipsForNext(tips, "gym", d.activities, ctx.today)} />
+      <SessionTips tips={tipsForNext(tips, "gym", d.activities, ctx.today).filter((t) => !contradicts(t.title, t.text, { machines: p.machines, run: runPlan(d, signals) }))} />
       <Section title={p.phase === "after" ? "De volgende keer" : "Je training"}>
         {!p.machines.length ? <Empty title="Nog geen apparaten" text="Na een krachttraining met sets staat hier wat je gaat doen." /> : (
           <Card data-testid="samenvatting"><ol className="divide-y">

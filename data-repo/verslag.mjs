@@ -1192,7 +1192,7 @@ function cardioTips({ activities, today, aims }) {
   if (split?.kind === "fade") out.push({ key: "run_even", title: "Kies een tempo dat je volhoudt", href: `/activiteiten/${last.id}`, why: `Op ${dateShort(last.date)} zakte je tempo aan het eind van ${clock(split.middle)} naar ${per(split.last)}.`, step: `Loop de volgende keer vanaf het begin rond de ${clock(split.middle * 1.04)} per kilometer.`, done: evenRun });
   if (split?.kind === "fast_finish") out.push({ key: "run_even", title: "Loop het middenstuk iets sneller", href: `/activiteiten/${last.id}`, why: `Op ${dateShort(last.date)} liep je de laatste kilometer in ${clock(split.last)}, terwijl je ervoor rond de ${clock(split.middle)} zat. Mogelijk had je nog wat over.`, step: `Probeer op een dag dat je stevig wilt lopen het middenstuk rond de ${clock(split.middle * 0.96)} per kilometer.`, done: evenRun });
   if (aims.cardio && rides.length >= 3) out.push({ key: "ride_harder", title: "Fiets na je kracht in korte blokken", href: "/sportschool/training", why: `Je laatste ${rides.length} ritten duurden gemiddeld ${Math.round(rides.reduce((n2, a) => n2 + minutes(a), 0) / rides.length)} minuten. Afwisselen in tempo is een sterkere prikkel voor je conditie.`, step: BLOCKS });
-  if (aims.cardio && runs.length < 6) out.push(runs.length ? { key: "run_more", title: "Ga eens vaker hardlopen", href: CARDIO, why: `Je ging de laatste zes weken ${runs.length} keer hardlopen.`, step: "Maak er één rustige loop per week van. Samen met je blokken op de fiets is dat een goede basis voor een betere conditie.", done: (day) => day.runs.length && diffDays(day.runs[0].date, last.date) <= 10 ? "je liep twee keer in anderhalve week" : null } : { key: "run_start", title: rides.length ? "Ga eens hardlopen in plaats van fietsen" : "Ga eens hardlopen", href: CARDIO, why: "Dat deed je de laatste zes weken niet. Je belast er je kuiten en je conditie anders mee.", step: "Begin op de loopband: wissel een kwartier lang één minuut hardlopen af met één minuut wandelen.", done: (day) => day.runs.length ? "je ging hardlopen" : null });
+  if (aims.cardio && !runs.length) out.push({ key: "run_start", title: rides.length ? "Ga eens hardlopen in plaats van fietsen" : "Ga eens hardlopen", href: CARDIO, why: "Dat deed je de laatste zes weken niet. Je belast er je kuiten en je conditie anders mee.", step: "Begin op de loopband: wissel een kwartier lang één minuut hardlopen af met één minuut wandelen.", done: (day) => day.runs.length ? "je ging hardlopen" : null });
   if (runs.length >= 3) {
     const far = runs.flatMap((a) => a.distanceM ? [a.distanceM] : []), speed = steady(runs);
     if (far.length >= 3 && Math.max(...far) <= median2(far) * 1.3) out.push({ key: "run_longer", title: "Maak één loopje langer", href: CARDIO, why: `Je loopjes zijn allemaal ongeveer ${km(median2(far))}.`, step: `Loop er één van ${km(Math.max(...far) * 1.1)} en doe die rustiger dan je andere.`, done: (day) => {
@@ -1236,6 +1236,13 @@ function tooMuch({ activities, today }) {
   const now = sum(7, 0), before = sum(35, 7) / 4, weeks = [1, 2, 3, 4].filter((w) => sum(w * 7 + 7, w * 7) > 0).length;
   return weeks >= 3 && now > before * 1.5 && now - before > 3e3 ? { key: "run_less", title: "Houd je volgende loop kort", href: CARDIO, why: `Je liep in zeven dagen ${km(now)}, tegenover gemiddeld ${km(before)} per week ervoor.`, step: "Loop de volgende keer hooguit de helft van je langste loop, in een rustig tempo." } : null;
 }
+var COMEBACK = 3;
+function runRest(d) {
+  const days2 = [...new Set(d.activities.filter((a) => a.category === "run" && a.date <= d.today && a.durationS >= CARDIO_MIN_S).map((a) => a.date))].sort(), last = days2.at(-1);
+  if (!last) return null;
+  const week = days2.filter((x) => x > addDays(last, -7)).length, before = days2.filter((x) => x > addDays(last, -35) && x <= addDays(last, -7)).length, sudden = week >= COMEBACK && before <= 1 || !!tooMuch(asOf(d, last));
+  return { from: addDays(last, sudden ? 3 : 2), sudden };
+}
 function asOf(d, date) {
   const cut = (x) => x.filter((y) => y.date <= date);
   return { ...d, today: date, activities: cut(d.activities), lifts: cut(d.lifts), tests: cut(d.tests), weights: cut(d.weights), recovery: cut(d.recovery), protein: cut(d.protein) };
@@ -1245,9 +1252,9 @@ function followed(d, date) {
   const before = asOf(d, addDays(date, -1)), on = (x) => x.filter((y) => y.date === date), acts = on(d.activities);
   const day = { lifts: on(d.lifts), runs: acts.filter((a) => a.category === "run"), rides: acts.filter((a) => a.category === "ride") };
   const much = !!tooMuch(asOf(d, date));
-  return [...strengthTips(before), ...cardioTips(before)].filter((t) => !much || !["run_more", "run_longer", "run_harder"].includes(t.key)).flatMap((t) => {
+  return [...strengthTips(before), ...cardioTips(before)].filter((t) => !much || !["run_longer", "run_harder"].includes(t.key)).flatMap((t) => {
     const what = t.done?.(day);
-    return what ? [{ key: `won:${t.key}`, title: `Goed bezig, ${what}`, why: `Dat was de tip "${t.title}".`, step: "Houd dit twee weken vast.", href: `/verslag?dag=${date}` }] : [];
+    return what ? [{ key: `won:${t.key}`, title: `Goed bezig, ${what}`, why: `Dat was de tip "${t.title}".`, step: "Het advies voor je volgende keer houdt hier al rekening mee.", href: `/verslag?dag=${date}` }] : [];
   }).map((t) => ({ ...t, title: upper(t.title) }));
 }
 function tipsFor(d, kind) {
@@ -1298,6 +1305,7 @@ function hardDone(d) {
   return week.some((a) => a.category === "run" && a.hrZones && a.hrZones.seconds[3] + a.hrZones.seconds[4] >= 300) ? "run" : null;
 }
 var LONG_RUN = 60;
+var SUDDEN_MAX = 40;
 var fatToGo = ({ aims, weights }) => {
   const now = weights.flatMap((w) => w.fat ?? []).at(-1);
   return aims.body.fat !== null && (now ?? Infinity) > aims.body.fat ? aims.body.fat : null;
@@ -1306,13 +1314,13 @@ function runPlan(d, signals = []) {
   const calm = signals.find(rest), first = calm ? calmTip(calm) : null, runs = d.activities.filter((a) => a.category === "run" && a.date <= d.today).sort((a, b) => b.startedAt.localeCompare(a.startedAt)), l = runs[0];
   const all = tipsFor(d, "run").filter((t) => t.key.startsWith("run_")), limit = d.easyHr ? d.easyHr - 1 : zoneShare(runs.slice(0, 5))?.easy ?? null, near = l && diffDays(d.today, l.date) < 42;
   const start = { key: "run_start", title: "Begin rustig", why: runs.length ? "Je laatste loop is een tijd geleden." : "Je hebt nog geen loop in Movara staan.", step: "Wissel een kwartier lang één minuut hardlopen af met één minuut wandelen.", href: CARDIO2 };
-  const fat = fatToGo(d), hard = hardDone(d), far = first ? { minutes: 30, longer: false } : nextMinutes(l, fat === null ? void 0 : LONG_RUN), easyAt = lastEasyPace(d.activities, d.today, d.easyHr);
+  const fat = fatToGo(d), hard = hardDone(d), legs = runRest(d), grown = nextMinutes(l, fat === null ? void 0 : LONG_RUN), far = first ? { minutes: 30, longer: false } : legs?.sudden ? { minutes: Math.min(SUDDEN_MAX, grown.longer ? grown.minutes - 5 : grown.minutes), longer: false } : grown, easyAt = lastEasyPace(d.activities, d.today, d.easyHr);
   const easy = { key: "run_easier", title: `Loop ${far.minutes} minuten rustig`, why: `${far.longer ? "Je hield je laatste loop goed vol, dus er kan vijf minuten bij. " : ""}${first ? "Je herstel vraagt om een lichte training. Korter mag ook." : all.find((t) => t.key === "run_easier")?.why ?? `${hard === "ride" ? "Je fietste deze week al stevig in de gym. " : hard === "run" ? "Je liep deze week al een keer stevig. " : ""}${fat === null ? "Rustig lopen is de basis van een betere conditie." : "Rustig lopen houd je langer vol."}`}${fat === null || first ? "" : ` Hoe langer je loopt, hoe meer je verbruikt, en dat helpt bij je doel van ${dec(fat)}% vet.`}`, step: limit ? `${easyAt ? `Loop rond ${clock(easyAt)} per kilometer. ` : ""}Blijf onder de ${limit + 1} slagen per minuut. Wandel gerust een stukje als je hartslag te hoog wordt.` : "Loop zo langzaam dat je hele zinnen kunt praten, ook als dat traag voelt.", href: CARDIO2 };
   const blocks = { key: "run_blocks", title: "Loop in korte blokken", why: "Je deed de blokken op de fiets de laatste 7 dagen niet. Zo pak je de stevige training van de week alsnog mee.", step: "Loop 10 minuten rustig in. Loop dan 6 keer 1 minuut hard, met steeds 2 minuten rustig ertussen. Hard is zo snel dat je nog maar een paar woorden kunt zeggen.", href: CARDIO2 };
-  const less = all.find((t) => t.key === "run_less"), today = less ?? (!near ? start : first || hard || fat !== null ? easy : blocks), later = first || less ? [] : all.filter((t) => !["run_easier", "run_start", "run_more", ...today === blocks || fat !== null ? ["run_harder"] : []].includes(t.key));
+  const less = all.find((t) => t.key === "run_less"), today = less ?? (!near ? start : first || hard || fat !== null ? easy : blocks), later = first || less ? [] : all.filter((t) => !["run_easier", "run_start", ...legs?.sudden ? ["run_longer", "run_harder"] : [], ...today === blocks || fat !== null ? ["run_harder"] : []].includes(t.key));
   const pace = l?.distanceM ? `${km(l.distanceM)}, ${clock(l.durationS / (l.distanceM / 1e3))} per kilometer` : l ? `${Math.round(l.durationS / 60)} minuten` : "";
   const shape = today.key === "run_start" ? runWalk() : today === blocks ? blockPlan(6, 10) : steadyPlan(less ? 20 : far.minutes), length = today.key === "run_start" ? "15 min" : today === blocks ? "30 min" : less ? "Kort" : `${far.minutes} min`;
-  return { first, today, later, shape, length, pace: easyAt, lastHr: l?.avgHr ?? null, last: l ? { date: l.date, text: `${pace}${l.avgHr ? `, hartslag gemiddeld ${l.avgHr}` : ""}` } : null, limit };
+  return { from: legs && legs.from > d.today ? legs.from : null, first, today, later, shape, length, pace: easyAt, lastHr: l?.avgHr ?? null, last: l ? { date: l.date, text: `${pace}${l.avgHr ? `, hartslag gemiddeld ${l.avgHr}` : ""}` } : null, limit };
 }
 
 // src/lib/domain/report.ts
@@ -1354,15 +1362,16 @@ function trainingReport(all, date) {
   const d = asOf(all, date), acts = d.activities.filter((a) => a.date === date && a.category !== "strength").sort((a, b) => b.durationS - a.durationS), lift = strength(d, date);
   const enough = acts.reduce((n2, a) => n2 + a.durationS, 0) >= CARDIO_MIN_S, parts = [...lift ? ["strength"] : [], ...enough ? ["cardio"] : []];
   if (!parts.length) return null;
-  const main = acts[0]?.category, kind = main === "run" || main === "ride" ? main : "other", won = followed(all, date).slice(0, 2);
-  const s = lift ? tipsFor(d, "strength") : [], c = enough ? kind === "run" ? [runPlan(d, analyse(d)).today] : tipsFor(d, kind).filter((t) => t.key !== "run_more" && t.key !== "run_start") : [], next = lift && enough ? [s[0], c[0]] : [...s, ...c].slice(0, 2);
-  return { date, title: lift && enough ? "Je krachttraining en cardio" : lift ? "Je krachttraining" : `Je ${acts.length === 1 && kind === "run" ? "loop" : acts.length === 1 && kind === "ride" ? "rit" : "cardio"}`, parts, results: [...lift ? [lift] : [], ...acts.map((a) => cardio(a, d))], won, next: next.filter((t) => !!t) };
+  const main = acts[0]?.category, kind = main === "run" || main === "ride" ? main : "other", yesterday = asOf(all, addDays(date, -1)), plan = (x) => runPlan(x, analyse(x)), told = plan(yesterday), run = plan(d), keys = (p) => [p.today, ...p.later].map((t) => t.key);
+  const won = followed(all, date).filter((t) => !t.key.startsWith("won:run_") || keys(told).includes(t.key.slice(4))).slice(0, 2);
+  const s = lift ? tipsFor(d, "strength") : [], c = enough ? kind === "run" ? [run.today] : tipsFor(d, kind).filter((t) => t.key !== "run_start" && (!t.key.startsWith("run_") || keys(run).includes(t.key))) : [], next = lift && enough ? [s[0], c[0]] : [...s, ...c].slice(0, 2);
+  return { date, title: lift && enough ? "Je krachttraining en cardio" : lift ? "Je krachttraining" : `Je ${acts.length === 1 && kind === "run" ? "loop" : acts.length === 1 && kind === "ride" ? "rit" : "cardio"}`, parts, results: [...lift ? [lift] : [], ...acts.map((a) => cardio(a, d))], won, next: next.filter((t) => !!t), runFrom: run.from };
 }
 function reportPush(r, part) {
   const rows2 = r.results.filter((x) => !part || x.part === part), first = rows2[0] ?? r.results[0];
   const next = part === "cardio" && r.next.find((t) => /^(run|ride)_/.test(t.key)) || r.next[0];
   const good = r.won[0]?.title ?? first.notes[0];
-  return { title: `Verslag van ${dateLong(r.date).split(" ")[0]}: ${first.label.toLowerCase()}`, body: [`${first.value}.`, good && `${good}.`, next && `Volgende keer: ${next.title[0].toLowerCase()}${next.title.slice(1)}.`].filter(Boolean).join("\n") };
+  return { title: `Verslag van ${dateLong(r.date).split(" ")[0]}: ${first.label.toLowerCase()}`, body: [`${first.value}.`, good && `${good}.`, next && `Volgende keer: ${next.title[0].toLowerCase()}${next.title.slice(1)}${next.key.startsWith("run_") && r.runFrom ? `, vanaf ${dateLong(r.runFrom).split(" ")[0]}` : ""}.`].filter(Boolean).join("\n") };
 }
 
 // src/lib/domain/inbox.ts

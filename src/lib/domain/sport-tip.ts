@@ -7,6 +7,7 @@ import { setsPerTraining } from "./aims";
 import { workSets } from "./strength";
 import { SAME, strengthTrends } from "./strength-tests";
 import type { ActivityRow, LiftSession, MuscleId } from "./types";
+import { CARDIO_MIN_S } from "./week-goal";
 
 /** Een tip over hoe je traint: zwaarder, lichter, langer, harder, rustiger of anders. Nooit over of je deze week nog moet. */
 export type SportTip = { key: string; title: string; why: string; step: string; href: string; /** De apparaten waar de tip over gaat, voor de plaatjes. */ machines?: string[] };
@@ -171,9 +172,8 @@ function cardioTips({ activities, today, aims }: CoachData): Rule[] {
 
   // Korte blokken na je kracht en daarnaast één rustige loop per week. Wie geen cardio als weekdoel heeft, krijgt hier geen tip over.
   if (aims.cardio && rides.length >= 3) out.push({ key: "ride_harder", title: "Fiets na je kracht in korte blokken", href: "/sportschool/training", why: `Je laatste ${rides.length} ritten duurden gemiddeld ${Math.round(rides.reduce((n, a) => n + minutes(a), 0) / rides.length)} minuten. Afwisselen in tempo is een sterkere prikkel voor je conditie.`, step: BLOCKS });
-  if (aims.cardio && runs.length < 6) out.push(runs.length
-    ? { key: "run_more", title: "Ga eens vaker hardlopen", href: CARDIO, why: `Je ging de laatste zes weken ${runs.length} keer hardlopen.`, step: "Maak er één rustige loop per week van. Samen met je blokken op de fiets is dat een goede basis voor een betere conditie.", done: (day) => (day.runs.length && diffDays(day.runs[0].date, last!.date) <= 10 ? "je liep twee keer in anderhalve week" : null) }
-    : { key: "run_start", title: rides.length ? "Ga eens hardlopen in plaats van fietsen" : "Ga eens hardlopen", href: CARDIO, why: "Dat deed je de laatste zes weken niet. Je belast er je kuiten en je conditie anders mee.", step: "Begin op de loopband: wissel een kwartier lang één minuut hardlopen af met één minuut wandelen.", done: (day) => (day.runs.length ? "je ging hardlopen" : null) });
+  // Hoe vaak je loopt is nooit een tip: dat botst met rust nemen.
+  if (aims.cardio && !runs.length) out.push({ key: "run_start", title: rides.length ? "Ga eens hardlopen in plaats van fietsen" : "Ga eens hardlopen", href: CARDIO, why: "Dat deed je de laatste zes weken niet. Je belast er je kuiten en je conditie anders mee.", step: "Begin op de loopband: wissel een kwartier lang één minuut hardlopen af met één minuut wandelen.", done: (day) => (day.runs.length ? "je ging hardlopen" : null) });
   if (runs.length >= 3) {
     const far = runs.flatMap((a) => (a.distanceM ? [a.distanceM] : [])), speed = steady(runs);
     if (far.length >= 3 && Math.max(...far) <= median(far) * 1.3) out.push({ key: "run_longer", title: "Maak één loopje langer", href: CARDIO, why: `Je loopjes zijn allemaal ongeveer ${km(median(far))}.`, step: `Loop er één van ${km(Math.max(...far) * 1.1)} en doe die rustiger dan je andere.`, done: (day) => { const m = Math.max(0, ...day.runs.map((a) => a.distanceM ?? 0)); return m >= Math.max(...far) * 1.05 ? `je liep ${km(m)}` : null; } });
@@ -214,6 +214,16 @@ function tooMuch({ activities, today }: CoachData): SportTip | null {
   return weeks >= 3 && now > before * 1.5 && now - before > 3000 ? { key: "run_less", title: "Houd je volgende loop kort", href: CARDIO, why: `Je liep in zeven dagen ${km(now)}, tegenover gemiddeld ${km(before)} per week ervoor.`, step: "Loop de volgende keer hooguit de helft van je langste loop, in een rustig tempo." } : null;
 }
 
+/** Zoveel loops in een week, met hooguit één in de vier weken ervoor, is ineens veel: pezen en kuiten wennen langzamer dan je conditie. */
+const COMEBACK = 3;
+/** Wanneer je weer kunt lopen, en of je ineens veel meer liep dan je gewend was. Elk scherm en elke melding haalt de rust hier vandaan. Null zonder loop. */
+export function runRest(d: CoachData): { from: string; sudden: boolean } | null {
+  const days = [...new Set(d.activities.filter((a) => a.category === "run" && a.date <= d.today && a.durationS >= CARDIO_MIN_S).map((a) => a.date))].sort(), last = days.at(-1);
+  if (!last) return null;
+  const week = days.filter((x) => x > addDays(last, -7)).length, before = days.filter((x) => x > addDays(last, -35) && x <= addDays(last, -7)).length, sudden = (week >= COMEBACK && before <= 1) || !!tooMuch(asOf(d, last));
+  return { from: addDays(last, sudden ? 3 : 2), sudden };
+}
+
 /** De laatste dag met een training of activiteit, tot en met vandaag. */
 export const lastDay = (d: CoachData) => [...d.activities, ...d.lifts.filter((l) => !l.loose)].reduce((m, x) => (x.date > m && x.date <= d.today ? x.date : m), "");
 /** De gegevens zoals ze aan het eind van die dag waren. */
@@ -226,9 +236,9 @@ const upper = (t: string) => t[0].toUpperCase() + t.slice(1);
 export function followed(d: CoachData, date: string): SportTip[] {
   const before = asOf(d, addDays(date, -1)), on = <T extends { date: string }>(x: T[]) => x.filter((y) => y.date === date), acts = on(d.activities);
   const day: Day = { lifts: on(d.lifts), runs: acts.filter((a) => a.category === "run"), rides: acts.filter((a) => a.category === "ride") };
-  // Ging je ineens veel meer lopen, dan is vaker of verder lopen juist geen compliment waard.
+  // Ging je ineens veel meer lopen, dan is verder of harder lopen juist geen compliment waard.
   const much = !!tooMuch(asOf(d, date));
-  return [...strengthTips(before), ...cardioTips(before)].filter((t) => !much || !["run_more", "run_longer", "run_harder"].includes(t.key)).flatMap((t) => { const what = t.done?.(day); return what ? [{ key: `won:${t.key}`, title: `Goed bezig, ${what}`, why: `Dat was de tip "${t.title}".`, step: "Houd dit twee weken vast.", href: `/verslag?dag=${date}` }] : []; })
+  return [...strengthTips(before), ...cardioTips(before)].filter((t) => !much || !["run_longer", "run_harder"].includes(t.key)).flatMap((t) => { const what = t.done?.(day); return what ? [{ key: `won:${t.key}`, title: `Goed bezig, ${what}`, why: `Dat was de tip "${t.title}".`, step: "Het advies voor je volgende keer houdt hier al rekening mee.", href: `/verslag?dag=${date}` }] : []; })
     .map((t) => ({ ...t, title: upper(t.title) }));
 }
 /** Waar je na een training op kunt letten: eerst wat bij die soort training hoort. */

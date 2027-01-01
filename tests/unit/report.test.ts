@@ -21,13 +21,14 @@ const steady = ["2026-12-04", "2026-12-11", "2026-12-18"].map((d) => lift("Press
 describe("een tip opvolgen", () => {
   it("zegt dat het gelukt is, maar alleen als je de tip echt opvolgde", () => {
     const d = data({ lifts: [...steady, lift("Press", "2026-12-26", 66, [10])] });
-    expect(followed(d, "2026-12-26")).toContainEqual({ key: "won:heavier", title: "Goed bezig, je ging op de press van 63 kg naar 66 kg", why: 'Dat was de tip "Zet de press wat zwaarder".', step: "Houd dit twee weken vast.", href: "/verslag?dag=2026-12-26" });
+    expect(followed(d, "2026-12-26")).toContainEqual({ key: "won:heavier", title: "Goed bezig, je ging op de press van 63 kg naar 66 kg", why: 'Dat was de tip "Zet de press wat zwaarder".', step: "Het advies voor je volgende keer houdt hier al rekening mee.", href: "/verslag?dag=2026-12-26" });
     expect(followed(data({ lifts: [...steady, lift("Press", "2026-12-26", 63, [12])] }), "2026-12-26").some((t) => t.key === "won:heavier")).toBe(false);
   });
-  it("ziet een tweede loop, maar prijst geen plotselinge toename", () => {
-    expect(followed(data({ activities: [run("2026-12-20"), run("2026-12-26")] }), "2026-12-26").map((t) => t.key)).toContain("won:run_more");
+  it("prijst nooit dat je vaker of ineens veel meer liep", () => {
+    const back = data({ activities: ["2026-12-20", "2026-12-23", "2026-12-26"].map((x) => run(x)) }), r = trainingReport(back, "2026-12-26")!;
+    expect(r.won).toEqual([]); expect(r.runFrom).toBe("2026-12-29"); expect(reportPush(r).body).toMatch(/Volgende keer: loop .*, vanaf dinsdag\.$/);
     const base = ["2026-11-26", "2026-12-03", "2026-12-10", "2026-12-17"].map((d) => run(d, { distanceM: 4000 }));
-    expect(followed(data({ activities: [...base, run("2026-12-24", { distanceM: 12_000 })] }), "2026-12-24").some((t) => /run_(more|longer)/.test(t.key))).toBe(false);
+    expect(followed(data({ activities: [...base, run("2026-12-24", { distanceM: 12_000 })] }), "2026-12-24").some((t) => /run_longer/.test(t.key))).toBe(false);
   });
 });
 

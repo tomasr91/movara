@@ -35,6 +35,10 @@ it("zegt het als je beter kunt wachten, en wanneer het wel kan", () => {
   expect(hold("run", [], [0])).toContain("Je liep vandaag al"); expect(hold("run", [], [1])).toContain("dus morgen is beter"); expect(hold("run", [0], [3])).toContain("frissere benen");
   // Vier dagen achter elkaar. Sets die je er thuis bij doet zijn geen training.
   expect(hold("gym", [2, 4], [1, 3])).toBe("Je sportte 4 dagen achter elkaar. Een rustdag levert je nu meer op, dus morgen is beter"); expect(hold("gym", [2], [3], 40, AIMS, [0, 1])).toBeNull();
+  // Drie loops in een week na een lange pauze: twee dagen rust, en intussen de gym.
+  expect(hold("run", [], [1, 4, 7])).toContain("vanaf woensdag 30 december is beter"); expect(hold("run", [], [2, 5, 8])).toContain("twee dagen rust"); expect(hold("run", [], [3, 6, 9])).toBeNull(); expect(next([3], [2, 5, 8]).key).toBe("gym");
+  // Wie al liep, hoeft na drie loops niet langer te wachten.
+  expect(hold("run", [], [2, 5, 8, 12, 19, 26])).toBeNull();
   const busy = { key: "load_total", confidence: "medium", observation: "Je was veel actiever dan je gewend bent." };
   expect(holdOff(input([2], [1]), "gym", [busy])).toBe("Je was veel actiever dan je gewend bent. Neem eerst een rustdag"); expect(holdOff(input([2], [3]), "gym", [busy])).toBeNull();
 });

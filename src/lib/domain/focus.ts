@@ -17,7 +17,7 @@ export function reply(id: AskId, d: CoachData): Reply | null {
     const { counted, muscles } = muscleAttention(d.activities, d.lifts, d.today, d.aims.focus).strength, all = muscles.filter((m) => m.value || growing(d.aims.focus).includes(m.id)), fine = all.filter((m) => m.level >= 1), less = all.filter((m) => m.level < 1).sort((a, b) => a.level - b.level);
     if (counted < 2) return null;
     const mean = all.reduce((n, m) => n + m.level, 0) / all.length;
-    return { verdict: !less.length ? "Ja" : mean >= 0.6 ? "Bijna" : "Nog niet", text: !less.length ? "Alle spieren die je traint krijgen genoeg sets." : `${fine.length ? `${up(and(fine.slice(0, 3).map((m) => low(m.id))))} wel. ` : ""}Het minst: ${and(less.slice(0, 2).map((m) => low(m.id)))}.` };
+    return { verdict: !less.length ? "Ja" : mean >= 0.6 ? "Bijna" : "Nog niet", text: !less.length ? "Gemiddeld over 4 weken krijgen alle spieren die je traint genoeg sets." : `${fine.length ? `${up(and(fine.slice(0, 3).map((m) => low(m.id))))} wel. ` : ""}Over 4 weken het minst: ${and(less.slice(0, 2).map((m) => low(m.id)))}.` };
   }
   // Je armen en schouders tellen mee zodra er een verschil te zien is.
   const { arms, machines } = strengthRows(d), mine = arms.flatMap((a) => a.trend ?? []), t = [...mine, ...machines].filter((x) => x.change !== null), fresh = mine.length > 0 && mine.every((x) => x.change === null), more = t.filter((x) => x.change! >= 0.03).length, less = t.filter((x) => x.change! <= -0.03).length;

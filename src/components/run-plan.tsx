@@ -2,7 +2,7 @@ import { Clock3, Gauge, HeartPulse, MessageCircle, Repeat } from "lucide-react";
 import { steadyPlan } from "@/lib/domain/blocks";
 import type { RunPlan } from "@/lib/domain/plan";
 import type { SportTip } from "@/lib/domain/sport-tip";
-import { clock } from "@/lib/format";
+import { clock, dateLong } from "@/lib/format";
 import { EasyLimit } from "./easy-limit";
 import { Explain, Facts, Timeline } from "./timeline";
 import { Card } from "./ui";
@@ -31,7 +31,7 @@ function runFacts(p: RunPlan) {
     : [{ icon: Clock3, value: p.length, label: "Duur" }, ...(p.limit !== null && !start ? [{ icon: HeartPulse, value: `< ${p.limit + 1}`, label: "Hartslag" }] : []), p.pace && !start ? { icon: Gauge, value: clock(p.pace), label: "Per kilometer" } : { icon: MessageCircle, value: "Praten lukt", label: "Tempo" }];
 }
 /** Bovenaan het verslag van een loop: één advies voor de volgende. */
-export const NextRun = ({ p }: { p: RunPlan }) => <Card data-testid="volgende-loop"><p className="text-sm text-fg-2">Je volgende loop</p><Head t={p.today} /><Facts items={runFacts(p)} /></Card>;
+export const NextRun = ({ p }: { p: RunPlan }) => <Card data-testid="volgende-loop"><p className="text-sm text-fg-2">Je volgende loop{p.from && `, vanaf ${dateLong(p.from)}`}</p><Head t={p.today} /><Facts items={runFacts(p)} /></Card>;
 
 /** Wisselt het tempo, dan staat de loop als tijdlijn. */
 const Shape = ({ p }: { p: RunPlan }) => p.today.key === "run_start" ? <div className="mb-4"><Timeline plan={p.shape} label="Tijdlijn van 15 minuten: steeds één minuut hardlopen en één minuut wandelen" legend={[{ kind: "easy", text: "Hardlopen, 1 min" }, { kind: "cool", text: "Wandelen, 1 min" }]} /></div>

@@ -24,9 +24,9 @@ describe("doelen", () => {
     const rows = ["2026-12-03", "2026-12-10", "2026-12-17", "2026-12-24"].map((d) => lift("quads", d, 8)), heavier = (maxReps: number) => tipsFor(data({ lifts: rows, aims: { ...AIMS, maxReps } }), "strength").some((t) => t.key === "heavier");
     expect(heavier(8)).toBe(true); expect(heavier(10)).toBe(false);
   });
-  it("zonder cardio als weekdoel geen tip om vaker te lopen", () => {
-    const run = { id: "a", typeId: "run", typeName: "run", icon: "run", category: "run", date: "2026-12-20", startedAt: "2026-12-20T10:00:00Z", durationS: 1800, distanceM: 5000 } as unknown as ActivityRow, keys = (cardio: number) => tipsFor(data({ activities: [run], aims: { ...AIMS, cardio } }), "run").map((t) => t.key);
-    expect(keys(2)).toContain("run_more"); expect(keys(0)).not.toContain("run_more");
+  it("zonder cardio als weekdoel geen tip om te gaan lopen", () => {
+    const ride = { id: "a", typeId: "ride", typeName: "ride", icon: "ride", category: "ride", date: "2026-12-20", startedAt: "2026-12-20T10:00:00Z", durationS: 1800, distanceM: 5000 } as unknown as ActivityRow, keys = (cardio: number) => tipsFor(data({ activities: [ride], aims: { ...AIMS, cardio } }), "run").map((t) => t.key);
+    expect(keys(2)).toContain("run_start"); expect(keys(0)).not.toContain("run_start");
   });
   it("de pushmelding leest dezelfde doelen, ook uit een ouder bestand", () => {
     expect(ownGoals(undefined)).toEqual({ goal: "muscle", easyHr: null, aims: AIMS });

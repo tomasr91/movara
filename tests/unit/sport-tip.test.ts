@@ -41,15 +41,15 @@ describe("sporttips over cardio", () => {
     expect(find({ activities }, "ride_harder")).toMatchObject({ why: expect.stringContaining("Je laatste 4 ritten duurden gemiddeld 14 minuten."), step: expect.stringContaining("zes keer één minuut 2 tot 4 standen zwaarder") });
     expect(find({ activities }, "run_start")?.title).toBe("Ga eens hardlopen in plaats van fietsen"); expect(find({ activities: activities.slice(2) }, "ride_harder")).toBeUndefined();
   });
-  it("zegt vaker, langer, rustiger en harder bij hardlopen", () => {
-    const keys = sportTips(data({ activities: days.map((d) => act("run", d, 30, 10)) })).map((t) => t.key); expect(keys.sort()).toEqual(["run_easier", "run_harder", "run_longer", "run_more"]);
+  it("zegt langer, rustiger en harder bij hardlopen", () => {
+    const keys = sportTips(data({ activities: days.map((d) => act("run", d, 30, 10)) })).map((t) => t.key); expect(keys.sort()).toEqual(["run_easier", "run_harder", "run_longer"]);
   });
 });
 describe("sporttips over herstel, opbouw en lichaam", () => {
   const lifts = [lift("Row", "2026-12-26", 60, [9])], days = (from: number, n: number, value: number, fat: number | null) => Array.from({ length: n }, (_, i) => ({ date: `2026-${from}-${String(4 + i * 2).padStart(2, "0")}`, value, fat }));
   it("zet ineens veel hardlopen vooraan", () => {
     const base = ["2026-11-26", "2026-12-03", "2026-12-10", "2026-12-17"].map((d) => act("run", d, 30, 10)), all = sportTips(data({ activities: [...base, act("run", "2026-12-24", 60, 10), act("run", "2026-12-27", 40, 10)] }));
-    expect(all[0]).toMatchObject({ key: "run_less" }); expect(all.some((t) => t.key === "run_more" || t.key === "run_longer")).toBe(false); expect(find({ activities: base }, "run_less")).toBeUndefined();
+    expect(all[0]).toMatchObject({ key: "run_less" }); expect(all.some((t) => t.key === "run_longer")).toBe(false); expect(find({ activities: base }, "run_less")).toBeUndefined();
   });
   it("vergelijkt vetpercentage alleen over weken", () => {
     const old = days(11, 6, 80, 18), now = [15, 18, 21, 24, 27].map((d) => ({ date: `2026-12-${d}`, value: 81.2, fat: 18.3 }));

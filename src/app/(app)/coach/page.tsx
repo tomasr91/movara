@@ -5,8 +5,10 @@ import { StrengthTrends } from "@/components/strength-trends";
 import { Card, Empty, LinkButton, PageHeader, Section } from "@/components/ui";
 import { strengthRows } from "@/lib/domain/arm-strength";
 import { ASK, reply, type AskId, type Reply } from "@/lib/domain/focus";
-import type { CoachData } from "@/lib/domain/insights";
-import { muscleAttention, muscleSources } from "@/lib/domain/muscle-attention";
+import { analyse, type CoachData } from "@/lib/domain/insights";
+import { muscleAttention, muscleSources, WEEK_DAYS } from "@/lib/domain/muscle-attention";
+import { gymPlan, runPlan } from "@/lib/domain/plan";
+import { contradicts } from "@/lib/domain/session-brief";
 import { aiAvailable } from "@/server/ai";
 import { getContext } from "@/server/context";
 import { coachData, coachNotes } from "@/server/queries";
@@ -17,7 +19,7 @@ export const metadata = { title: "Coach" };
 function Answer({ id, a, d }: { id: AskId; a: Reply; d: CoachData }) {
   const verdict = <><p data-testid="oordeel" className="display text-2xl">{a.verdict}</p><p className="mt-1 text-fg-2">{a.text}</p></>;
   let image: ReactNode = null;
-  if (id === "genoeg") image = <SetsPerMuscle data={muscleAttention(d.activities, d.lifts, d.today, d.aims.focus).strength} from={muscleSources(d.activities, d.lifts, d.today).strength} focus={d.aims.focus} />;
+  if (id === "genoeg") image = <SetsPerMuscle data={muscleAttention(d.activities, d.lifts, d.today, d.aims.focus).strength} week={muscleAttention(d.activities, d.lifts, d.today, d.aims.focus, WEEK_DAYS).strength} from={muscleSources(d.activities, d.lifts, d.today).strength} focus={d.aims.focus} />;
   return (
     <div className="mx-auto max-w-xl">
       <PageHeader back={{ href: "/coach", label: "Coach" }} title={ASK.find((x) => x.id === id)!.q} />
@@ -29,7 +31,9 @@ function Answer({ id, a, d }: { id: AskId; a: Reply; d: CoachData }) {
 
 /** Wat de coach opvalt in je gegevens. Daaronder vragen met een beeld als antwoord. */
 export default async function Coach({ searchParams }: { searchParams: Promise<{ vraag?: string }> }) {
-  const ctx = await getContext(), { vraag } = await searchParams, [d, notes] = await Promise.all([coachData(ctx), coachNotes(ctx.profileId, ctx.today)]);
+  const ctx = await getContext(), { vraag } = await searchParams, [d, found] = await Promise.all([coachData(ctx), coachNotes(ctx.profileId, ctx.today)]);
+  // Een bevinding met een ander advies dan het schema laten we weg.
+  const signals = analyse(d), plan = { machines: gymPlan(d, signals).machines, run: runPlan(d, signals) }, notes = found && { ...found, items: found.items.filter((n) => !contradicts(n.step, n.title, plan)) };
   const asks = ASK.flatMap((x) => { const a = reply(x.id, d); return a ? [{ ...x, a }] : []; }), picked = asks.find((x) => x.id === vraag), chat = aiAvailable(ctx);
   if (picked) return <Answer id={picked.id} a={picked.a} d={d} />;
   return (

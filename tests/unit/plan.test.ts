@@ -23,6 +23,10 @@ describe("overzicht voor de gym", () => {
     expect(m).toMatchObject({ move: "heavier", label: "Zwaarder, 8 keer", now: "6 tot 8 herhalingen met 77 kg", next: { value: "8 × 77 kg", was: "was 10 × 73 kg" } });
     expect(gymPlan(data({ lifts: [lift("leg-extension", d, 73, [14])] })).machines[0].now).toBe("10 herhalingen met 73 kg");
   });
+  it("zet je benen niet zwaarder als je vandaag of gisteren liep", () => {
+    const at = (day: string) => gymPlan(data({ lifts: [lift("leg-extension", d, 73, [10])], tests: still("leg-extension"), activities: [act("run", day, 30)] })).machines[0];
+    expect(at("2026-12-27")).toMatchObject({ move: "same", set: "10 × 73 kg", why: "Je liep gisteren, dus je benen zijn nog moe. Zwaarder komt de volgende keer." }); expect(at("2026-12-26").move).toBe("heavier");
+  });
   it("laat de onderrug eerst lichter gaan en daarna in kleine stappen omhoog", () => {
     const slug = "commit-back-extension", at = (...w: number[]) => gymPlan(data({ lifts: w.map((kg, i) => lift(slug, `2026-12-${String(26 - (w.length - 1 - i) * 4).padStart(2, "0")}`, kg, [10])), tests: still(slug) })).machines[0];
     expect(at(104, 104, 104)).toMatchObject({ move: "lighter", label: "Lichter", now: "10 herhalingen met 94 kg" });
@@ -100,6 +104,11 @@ describe("overzicht voor het hardlopen", () => {
   it("houdt de loop rustig en bewaart de rest", () => {
     const p = runPlan(data({ activities: [ride("2026-12-27"), ...["2026-12-26", "2026-12-23", "2026-12-19", "2026-12-15"].map((x) => act("run", x, 30, 10))] }));
     expect(p.today).toMatchObject({ key: "run_easier", title: "Loop 30 minuten rustig" }); expect(p.later.map((t) => t.key)).toContain("run_harder"); expect(p.later.map((t) => t.key)).not.toContain("run_easier"); expect(p.last).toEqual({ date: "2026-12-26", text: "5 km, 6:00 per kilometer" });
+  });
+  it("maakt de loop niet langer als je ineens veel meer liep, en zegt vanaf wanneer", () => {
+    const p = runPlan(data({ activities: ["2026-12-27", "2026-12-24", "2026-12-21"].map((x) => act("run", x, 55, 8)) })); expect(p).toMatchObject({ from: "2026-12-30", length: "30 min" });
+    const q = runPlan(data({ activities: [ride("2026-12-26"), ...["2026-12-27", "2026-12-24", "2026-12-21"].map((x) => act("run", x, 55, 8))] })); expect(q.length).toBe("40 min"); expect(q.later.map((t) => t.key)).not.toContain("run_longer");
+    expect(runPlan(data({ activities: [act("run", "2026-12-25", 30, 8)] })).from).toBeNull();
   });
   it("begint rustig zonder eerdere loop, en houdt het licht als je herstel daarom vraagt", () => {
     expect(runPlan(data({}))).toMatchObject({ today: { key: "run_start" }, length: "15 min", lastHr: null }); expect(runPlan({ ...data({}), easyHr: 145 }).limit).toBe(144); expect(runPlan(data({})).shape).toHaveLength(15);

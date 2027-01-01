@@ -15,7 +15,7 @@ const still = [["2026-08-23", 129], ["2026-09-25", 128], ["2026-10-20", 127], ["
 
 describe("vragen", () => {
   it("antwoordt met een oordeel en één zin", () => {
-    expect(reply("genoeg", data(trained))).toMatchObject({ verdict: "Bijna", text: expect.stringContaining("Het minst: schouders.") });
+    expect(reply("genoeg", data(trained))).toMatchObject({ verdict: "Bijna", text: expect.stringContaining("Over 4 weken het minst: schouders.") });
     expect(reply("sterker", data({ tests: still }))).toMatchObject({ verdict: expect.any(String) });
   });
   it("laat een vraag weg zonder gegevens", () => { for (const q of ["genoeg", "sterker"] as const) expect(reply(q, data({}))).toBeNull(); });

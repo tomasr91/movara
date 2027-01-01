@@ -1,5 +1,5 @@
 import type { Obj } from "./garmin-parse";
-import type { MachineAdvice } from "./plan";
+import type { MachineAdvice, RunPlan } from "./plan";
 import type { ActivityRow } from "./types";
 
 /** Wat je weet voordat je begint: de tips van Claude voor precies deze training, en een samenvatting van wat je gaat doen. */
@@ -28,6 +28,19 @@ export function toSessionTips(raw: unknown): SessionTip[] {
 export const lastSession = (acts: ActivityRow[], s: Session, today: string) => acts.filter((a) => a.date <= today && !a.loose && a.category === (s === "gym" ? "strength" : "run")).map((a) => a.date).sort().at(-1) ?? null;
 /** Alleen tips die over je eerstvolgende training gaan. */
 export const tipsForNext = (tips: SessionTip[], s: Session, acts: ActivityRow[], today: string) => tips.filter((t) => t.session === s && t.after === lastSession(acts, s, today));
+
+const kilos = (t: string) => [...t.matchAll(/(\d+(?:,\d+)?) kg/g)].map((m) => Number(m[1].replace(",", ".")));
+/**
+ * Spreekt een tekst van Claude het advies van de app tegen? Dan laat het scherm hem weg: er is één advies per onderwerp, en dat komt uit
+ * het plan. `ask` is wat je moet doen, daar telt elk gewicht. In `text` staan ook gewichten van eerder, dus daar telt alleen "naar 49 kg".
+ */
+export function contradicts(ask: string, text: string, { machines, run }: { machines: MachineAdvice[]; run: RunPlan }): boolean {
+  const named = (t: string) => machines.filter((m) => t.toLowerCase().includes(m.name.toLowerCase())), main = named(`${ask} ${text}`);
+  const off = (part: string, said: number[]) => { const about = named(part).length ? named(part) : named(ask).length ? named(ask) : main; return about.length > 0 && said.some((n) => !about.some((m) => kilos(m.set).includes(n))); };
+  if (off(ask, kilos(ask)) || text.split(/[.,;] /).some((x) => off(x, kilos((x.match(/naar \d+(?:,\d+)? kg/g) ?? []).join(" "))))) return true;
+  const pace = [...ask.matchAll(/\b(\d{1,2}):(\d\d)\b/g)].map((m) => Number(m[1]) * 60 + Number(m[2])), planned = Number(/^(\d+) min$/.exec(run.length)?.[1]), long = [...ask.matchAll(/(\d+) minuten/g)].map((m) => Number(m[1]));
+  return /\blo(?:op|pen)\b/i.test(ask) && ((run.pace !== null && pace.some((p) => p < run.pace! - 5)) || (planned > 0 && long.some((n) => n > planned)));
+}
 
 /** Het rondje zoals je het loopt: eerst alles, daarna per ronde alleen wat nog een keer moet. */
 export function gymRounds(machines: MachineAdvice[]): { title: string; rounds: MachineAdvice[][] } {

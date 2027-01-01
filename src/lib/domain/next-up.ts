@@ -1,7 +1,7 @@
-import { dec } from "@/lib/format";
+import { dateLong, dec } from "@/lib/format";
 import { addDays, diffDays } from "./dates";
 import type { CoachData } from "./insights";
-import { rest, tipsFor, type Signal } from "./sport-tip";
+import { rest, runRest, tipsFor, type Signal } from "./sport-tip";
 import { GOAL_LABEL } from "./types";
 import { CARDIO_MIN_S, type WeekGoal } from "./week-goal";
 
@@ -25,7 +25,8 @@ export function nextUp(d: CoachData, goal: WeekGoal): NextUp {
   const reason = (key: NextUp["key"]) => { const n = since(key === "gym" ? gym : run); return n === Infinity ? (key === "gym" ? "Je hebt nog geen krachttraining in Movara staan" : "Je hebt nog geen loop in Movara staan") : key === "gym" && n >= 2 ? `Je spieren hebben ${n} dagen rust gehad` : key === "gym" && since(run) === 0 ? "Je liep vandaag al" : `Je laatste ${key === "gym" ? "keer kracht was" : "loop was"} ${ago(n)}`; };
   const pick = (key: NextUp["key"], why = reason(key)): NextUp => ({ key, reason: why, helps: helps(key, d) });
   if (!gym.length && !run.length) return pick("gym");
-  if (tipsFor(d, "run").some((t) => t.key === "run_less")) return pick("gym", "Je liep de laatste tijd ineens veel meer, dus je benen kunnen rust gebruiken");
+  const legs = runRest(d);
+  if ((legs?.sudden && d.today < legs.from) || tipsFor(d, "run").some((t) => t.key === "run_less")) return pick("gym", "Je liep de laatste tijd ineens veel meer, dus je benen kunnen rust gebruiken");
   // Je spieren hebben na kracht een dag nodig, dus dan eerst lopen, ook als er nog een keer gym ontbreekt.
   if (since(gym) <= 1 && since(run) > 0) return pick("run", `Je was ${ago(since(gym))} in de gym, dus je spieren herstellen nog`);
   const noGym = week(gym) < goal.strength, noRun = week(run) < RUNS;
@@ -41,6 +42,8 @@ export function holdOff(d: CoachData, key: NextUp["key"], signals: Signal[] = []
   let streak = 0; for (let n = on(0) ? 0 : 1; on(n); n++) streak++;
   if (key === "gym" && on(0, "strength")) return "Je deed vandaag al kracht. Je spieren groeien juist in de rust erna, dus overmorgen is beter";
   if (key === "gym" && on(1, "strength")) return "Je was gisteren in de gym. Je spieren herstellen nog, dus morgen is beter";
+  const legs = key === "run" ? runRest(d) : null;
+  if (legs?.sudden && d.today < legs.from) return `Je liep in een week ineens veel meer dan je gewend was. Je kuiten en pezen hebben twee dagen rust nodig, dus vanaf ${dateLong(legs.from)} is beter`;
   if (key === "run" && (on(0, "run") || on(1, "run"))) return `Je liep ${on(0, "run") ? "vandaag al" : "gisteren"}. Je kuiten en pezen hebben een dag rust nodig, dus ${on(0, "run") ? "overmorgen" : "morgen"} is beter`;
   if (streak >= STREAK) return `Je sportte ${streak} dagen achter elkaar. Een rustdag levert je nu meer op, dus ${on(0) ? "overmorgen" : "morgen"} is beter`;
   if (key === "gym" && on(0, "run")) return "Je liep vandaag al. Je benen zijn nog moe, dus morgen is beter";

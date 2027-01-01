@@ -6,7 +6,10 @@ import { EnoughBar } from "./enough";
 import { SportIcon } from "./icons";
 import { MachineIcon } from "./machine-picture";
 
-type MuscleRow = { id: string; name: string; level: number; /** Sets per week, rechts naast de balk. */ value: string; /** Hoeveel er genoeg is, erachter. */ enough: number; /** Waar de balk van gemaakt is, in één regel. */ sum: string; sources: MuscleSource[] };
+type MuscleRow = { id: string; name: string; level: number; /** Sets per week, gemiddeld over vier weken. */ value: string; /** Hetzelfde voor de laatste zeven dagen. */ week: { level: number; value: string }; /** Hoeveel sets per week genoeg is. */ enough: number; /** Waar de balk van gemaakt is, in één regel. */ sum: string; sources: MuscleSource[] };
+/** Spier, laatste zeven dagen, gemiddelde en wat genoeg is. */
+export const MUSCLE_GRID = "grid grid-cols-[6.25rem_1fr_1fr_2.75rem] items-center gap-x-3";
+const Amount = ({ level, value, label }: { level: number; value: string; label: string }) => <span className="grid grid-cols-[2rem_1fr] items-center gap-1.5"><span className="figure text-right"><span className="sr-only">{label} </span>{value}</span><EnoughBar level={level} /></span>;
 const HOLD_MS = 300, MOVED = 10;
 /** Hoe zwaar iets meetelt. Bij cardio is dat een schatting, dus in woorden. */
 const share = (kind: MuscleSource["kind"], f: number) => kind === "strength" ? (f < 1 ? "telt half, werkt alleen mee" : null) : f >= 1 ? "werkt volop mee" : f >= 0.7 ? "werkt flink mee" : f >= 0.4 ? "werkt half mee" : "werkt een beetje mee";
@@ -23,8 +26,8 @@ export function MuscleRows({ rows }: { rows: MuscleRow[] }) {
     <>
       <ul>{rows.map((r) => <li key={r.id}>
         <button type="button" aria-haspopup="dialog" onClick={() => { stop(); setOpen(r); }} onPointerDown={(e) => down(e, r)} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onPointerLeave={stop} onContextMenu={(e) => e.preventDefault()}
-          className="-mx-2 grid min-h-10 w-[calc(100%+1rem)] select-none grid-cols-[6.5rem_1fr_4.75rem] items-center gap-x-3 rounded-[10px] px-2 py-1.5 text-left [-webkit-touch-callout:none] hover:bg-raised active:bg-raised">
-          <span className="font-medium">{r.name}</span><EnoughBar level={r.level} /><span className="figure whitespace-nowrap text-right">{r.value} <span className="text-sm text-fg-2">van {r.enough}</span><span className="sr-only"> sets</span></span>
+          className={`-mx-2 ${MUSCLE_GRID} min-h-9 w-[calc(100%+1rem)] select-none rounded-[10px] px-2 py-1.5 text-left [-webkit-touch-callout:none] hover:bg-raised active:bg-raised`}>
+          <span className="font-medium">{r.name}</span><Amount {...r.week} label="7 dagen" /><Amount level={r.level} value={r.value} label="gemiddeld" /><span className="figure text-right text-fg-2"><span className="sr-only">genoeg is </span>{r.enough}</span>
         </button></li>)}</ul>
       <Sheet open={open !== null} onOpenChange={(o) => !o && setOpen(null)} title={open?.name ?? ""} description={open?.sum}>
         <ul className="divide-y">{open?.sources.map((s) => { const note = share(s.kind, s.factor); return (
