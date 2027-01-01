@@ -4,11 +4,12 @@ import { easyHr, toActivity, toRest, type Obj } from "@/lib/domain/garmin-parse"
 import { lastSeen, parseCommit, parseTest, REST_MS } from "@/lib/domain/commit-parse";
 import { dayInZone, lastFetched } from "@/lib/domain/dates";
 import { toNotes } from "@/lib/domain/coach-notes";
+import { toReportNotes, type ReportNote } from "@/lib/domain/report-notes";
 import { toSessionTips, type SessionTip } from "@/lib/domain/session-brief";
 import { toWeights, type ScaleDay } from "@/lib/domain/scale-parse";
 import { importActivities, type IncomingActivity } from "@/server/activities";
 import { loadContext, sourceId } from "@/server/context";
-import { BRIEF } from "@/server/queries";
+import { BRIEF, REPORT } from "@/server/queries";
 import { rebuildRecords } from "@/server/records";
 import { importSessions, importTests } from "@/server/strength-import";
 import { stableId } from "@/lib/uuid";
@@ -138,16 +139,17 @@ async function askFetch(gh: ReturnType<typeof github>) {
   for (const s of [40, 80, 150]) setTimeout(() => { if (document.visibilityState === "visible" && navigator.onLine) void syncNow().catch(() => {}); }, s * 1000);
 }
 /** De bevindingen van de coach. Een nieuwe reeks vervangt de vorige. */
-const NOTES = "sync:coach:2";
+const NOTES = "sync:coach:3";
 async function saveNotes(bytes: Uint8Array): Promise<boolean> {
-  let n: ReturnType<typeof toNotes>, tips: SessionTip[];
-  try { const raw = JSON.parse(new TextDecoder().decode(bytes)); n = toNotes(raw); tips = toSessionTips(raw); } catch { return false; }
+  let n: ReturnType<typeof toNotes>, tips: SessionTip[], points: ReportNote[];
+  try { const raw = JSON.parse(new TextDecoder().decode(bytes)); n = toNotes(raw); tips = toSessionTips(raw); points = toReportNotes(raw); } catch { return false; }
   if (!n) return false;
   const { profileId } = await loadContext(false), t = s.coachInsights;
   await db.transaction(async (tx) => {
     await tx.delete(t).where(and(eq(t.profileId, profileId), eq(t.origin, "ai")));
     for (const [i, x] of n.items.entries()) await tx.insert(t).values({ id: stableId(`coach:${profileId}:${n.on}:${x.key}`), profileId, key: x.key, origin: "ai", tone: x.tone, priority: 100 - i, topic: x.topic, title: x.title, observation: x.observation, evidence: x.bars, cause: "", confidence: "medium", confidenceReason: x.measure, nextStep: x.step, generatedOn: n.on });
     for (const [i, x] of tips.entries()) await tx.insert(t).values({ id: stableId(`vooraf:${profileId}:${x.session}:${x.after}:${x.key}`), profileId, key: `${BRIEF}${x.session}:${x.key}`, origin: "ai", tone: "neutral", priority: 100 - i, topic: `${BRIEF}${x.session}`, title: x.title, observation: x.text, evidence: [], cause: "", confidence: "medium", confidenceReason: x.after, nextStep: "", generatedOn: n.on });
+    for (const [i, x] of points.entries()) await tx.insert(t).values({ id: stableId(`verslag:${profileId}:${x.date}:${x.key}`), profileId, key: `${REPORT}${x.date}:${x.key}`, origin: "ai", tone: "neutral", priority: -i, topic: `${REPORT}${x.date}`, title: x.title, observation: x.text, evidence: [], cause: "", confidence: "medium", confidenceReason: x.kind, nextStep: "", generatedOn: n.on });
   });
   return true;
 }

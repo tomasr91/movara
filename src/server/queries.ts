@@ -5,6 +5,7 @@ import { db, schema as s } from "@/db";
 import { toAims, toBodyAim } from "@/lib/domain/aims";
 import { trusted, withEasy } from "@/lib/domain/fitness";
 import { addDays } from "@/lib/domain/dates";
+import type { ReportNote } from "@/lib/domain/report-notes";
 import { NOTES_DAYS, type Note, type Notes } from "@/lib/domain/coach-notes";
 import type { SessionTip } from "@/lib/domain/session-brief";
 import type { CoachData } from "@/lib/domain/insights";
@@ -185,9 +186,15 @@ export const goals = cache(async (profileId: string) => {
 
 /** De laatste bevindingen van de coach (`coach-notes.ts`), zolang ze nog over nu gaan. */
 export const coachNotes = cache(async (profileId: string, today: string): Promise<Notes | null> => {
-  const list = await db.select().from(s.coachInsights).where(and(eq(s.coachInsights.profileId, profileId), eq(s.coachInsights.origin, "ai"), notLike(s.coachInsights.topic, `${BRIEF}%`), gt(s.coachInsights.generatedOn, addDays(today, -NOTES_DAYS)))).orderBy(desc(s.coachInsights.generatedOn), desc(s.coachInsights.priority)), on = list[0]?.generatedOn;
+  const list = await db.select().from(s.coachInsights).where(and(eq(s.coachInsights.profileId, profileId), eq(s.coachInsights.origin, "ai"), notLike(s.coachInsights.topic, `${BRIEF}%`), notLike(s.coachInsights.topic, `${REPORT}%`), gt(s.coachInsights.generatedOn, addDays(today, -NOTES_DAYS)))).orderBy(desc(s.coachInsights.generatedOn), desc(s.coachInsights.priority)), on = list[0]?.generatedOn;
   return on ? { on, items: list.filter((x) => x.generatedOn === on).map((x) => ({ key: x.key, tone: x.tone as Note["tone"], topic: x.topic, title: x.title, measure: x.confidenceReason, bars: x.evidence.map((e) => ({ label: e.label, value: e.value, n: e.n ?? 0 })), observation: x.observation, step: x.nextStep })) } : null;
 });
+
+/** Punten bij het verslag van één dag: de dag staat in `topic`, de soort in `confidence_reason`. */
+export const REPORT = "verslag:";
+export const reportNotes = cache(async (profileId: string, date: string): Promise<ReportNote[]> =>
+  (await db.select().from(s.coachInsights).where(and(eq(s.coachInsights.profileId, profileId), eq(s.coachInsights.origin, "ai"), eq(s.coachInsights.topic, `${REPORT}${date}`))).orderBy(desc(s.coachInsights.priority)))
+    .map((x) => ({ date, key: x.key, kind: x.confidenceReason as ReportNote["kind"], title: x.title, text: x.observation })));
 
 /** Tips van Claude voor één training staan tussen de bevindingen, met de soort in `topic` en de dag waarop ze rusten in `confidence_reason`. */
 export const BRIEF = "vooraf:";

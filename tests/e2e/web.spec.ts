@@ -115,6 +115,14 @@ test("bevindingen van de coach komen uit de repo", async () => {
   put("c2", [note("c", "Iets nieuws")]); await save(page); await page.goto("/#/"); await page.goto("/#/coach"); await expect(page.getByTestId("opvallend")).toHaveCount(1); await expect(page.getByTestId("opvallend")).toContainText("Iets nieuws");
 });
 
+test("punten van Claude staan in het verslag van die dag", async () => {
+  const point = (key: string, kind: string) => ({ key, kind, title: `Punt ${key}`, text: `Uitleg ${key}.` }), put = (sha: string, reports: unknown) => repo.set("inbox/coach.json", { sha, content: Buffer.from(JSON.stringify({ on: iso(0), items: [], reports })).toString("base64") }), day = String(Object.entries(saved().docs as Record<string, { row: { local_date: string } }>).filter(([k]) => k.startsWith("activities/")).map(([, v]) => v.row.local_date).sort().at(-1));
+  put("v1", { [day]: [point("a", "record"), point("b", "worse")], "2020-01-01": [point("c", "better")] }); await save(page); await page.goto("/#/"); await page.goto(`/#/verslag?dag=${day}`);
+  const points = page.getByTestId("verslagpunt"); await expect(points).toHaveCount(2); await expect(points.first().getByRole("img", { name: "Record" })).toBeVisible(); await expect(page.getByText("Uitleg a.")).toBeHidden(); await points.first().getByRole("heading").click(); await expect(page.getByText("Uitleg a.")).toBeVisible();
+  // Ze horen niet bij de bevindingen van de coach.
+  await page.goto("/#/coach"); await expect(page.getByText("Punt a")).toHaveCount(0);
+});
+
 test("Garmin uit de repo komt binnen, één keer", async () => {
   const raw = { at: new Date().toISOString(), activities: [{ activityId: 77, activityName: "Garminloop", startTimeGMT: `${iso(9)} 07:00:00`, duration: 1800, distance: 5000, activityType: { typeKey: "running" } }] };
   repo.set("inbox/garmin.json", { sha: "g1", content: Buffer.from(JSON.stringify(raw)).toString("base64") });

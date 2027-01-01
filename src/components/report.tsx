@@ -1,6 +1,7 @@
-import { ArrowDown, ArrowUp, CalendarDays, ChevronRight, CircleCheck, Dumbbell, Equal, HeartPulse, Medal, Repeat2, Route, Undo2, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarDays, ChevronDown, ChevronRight, CircleCheck, Dumbbell, Equal, Eye, HeartPulse, Medal, Repeat2, Route, TrendingDown, TrendingUp, Undo2, type LucideIcon } from "lucide-react";
 import type { Fact } from "@/lib/domain/fact";
 import type { CardioView, Effort, LiftRow, NextStep, StrengthView, Trend } from "@/lib/domain/report-view";
+import type { NoteKind, ReportNote } from "@/lib/domain/report-notes";
 import type { SportTip } from "@/lib/domain/sport-tip";
 import { cn } from "@/lib/cn";
 import { clock, duration, kg } from "@/lib/format";
@@ -8,7 +9,7 @@ import { ChartCard, PaceBars } from "./charts";
 import { Sheet } from "./client";
 import { SportIcon } from "./icons";
 import { MachineIcon, MachineMotion } from "./machine-picture";
-import { Card } from "./ui";
+import { Card, Rows } from "./ui";
 
 const TREND: Record<Trend, { color: string; text: string; label: string }> = {
   up: { color: "var(--good)", text: "text-good", label: "vooruit" }, same: { color: "var(--enough-none)", text: "text-fg-3", label: "gelijk" }, down: { color: "var(--enough-low)", text: "text-warn", label: "minder" }, new: { color: "var(--enough-none)", text: "text-fg-3", label: "nieuw" },
@@ -34,6 +35,16 @@ export function FactLine({ fact }: { fact: Fact }) {
   const Icon = FACT[fact.key];
   return <p data-testid="feitje" className="flex items-center gap-2.5 rounded-2xl border bg-card px-4 py-2.5 font-medium"><Icon aria-hidden className="size-[18px] shrink-0 text-accent-text" strokeWidth={2} />{fact.text}</p>;
 }
+
+const NOTE: Record<NoteKind, { Icon: LucideIcon; color: string; label: string }> = { record: { Icon: Medal, color: "text-accent-text", label: "Record" }, better: { Icon: TrendingUp, color: "text-good", label: "Beter" }, worse: { Icon: TrendingDown, color: "text-warn", label: "Minder" }, notable: { Icon: Eye, color: "text-fg-2", label: "Opvallend" } };
+/** Wat Claude opviel aan deze training, één regel per punt. De uitleg staat achter een tik. Claude schrijft dit na de training, zie docs/INTEGRATIES.md. */
+export const ReportNotes = ({ items }: { items: ReportNote[] }) => items.length > 0 && (
+  <section aria-label="Wat me opvalt"><h2 className="mb-2 text-sm font-medium text-fg-2">Wat me opvalt</h2><Rows>{items.map((x) => { const { Icon, color, label } = NOTE[x.kind]; return (
+    <details key={x.key} name="verslagpunt" data-testid="verslagpunt" className="group">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2.5 hover:bg-raised [&::-webkit-details-marker]:hidden"><Icon role="img" aria-label={label} strokeWidth={2} className={cn("size-[18px] shrink-0", color)} /><h3 className="min-w-0 flex-1 font-medium leading-snug">{x.title}</h3><ChevronDown aria-hidden strokeWidth={1.75} className="size-4 shrink-0 text-fg-3 group-open:rotate-180" /></summary>
+      <p className="px-4 pb-4 pl-[2.875rem] text-sm text-fg-2">{x.text}</p>
+    </details>); })}</Rows></section>
+);
 
 /** Een gelukte tip als klein vinkje. De tekst staat achter een tik. */
 function Won({ tips }: { tips: SportTip[] }) {
