@@ -21,11 +21,21 @@ jobs:
           COMMIT_EMAIL: ${{ secrets.COMMIT_EMAIL || secrets.COMMIT_U }}
           COMMIT_PASSWORD: ${{ secrets.COMMIT_PASSWORD || secrets.COMMIT_P }}
           DAGEN: ${{ inputs.dagen }}
-      - run: |
-          test -f inbox/commit.json || exit 0
+      - if: ${{ !cancelled() }}
+        id: tweede
+        run: node tweede.mjs
+      - if: ${{ !cancelled() && steps.tweede.outputs.map }}
+        working-directory: ${{ steps.tweede.outputs.map }}
+        run: node ../../commit.mjs
+        env:
+          COMMIT_EMAIL: ${{ secrets.COMMIT_EMAIL_2 }}
+          COMMIT_PASSWORD: ${{ secrets.COMMIT_PASSWORD_2 }}
+          DAGEN: ${{ inputs.dagen }}
+      - if: ${{ !cancelled() }}
+        run: |
           git config user.name "Movara"
           git config user.email "actions@users.noreply.github.com"
-          git add inbox
+          for d in inbox personen/*/inbox; do if test -d "$d"; then git add "$d"; fi; done
           git commit -m "COMMIT opgehaald" || exit 0
           # De app kan op hetzelfde moment bewaren, dan is een tweede poging nodig.
           for i in 1 2 3 4 5; do git pull --rebase -X theirs && git push && exit 0; sleep $((i * 2)); done

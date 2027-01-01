@@ -1,3 +1,4 @@
+import app from "$app/app.config";
 import { useEffect, useRef, useState } from "react";
 import { inputNum, parseNum } from "@/lib/format";
 import { saveSettings } from "@/server/actions/settings";
@@ -22,10 +23,10 @@ export function SettingsForm({ initial, aiMissing }: { initial: S; aiMissing: st
         <Field label="Naam">{(id) => <Input id={id} maxLength={60} autoComplete="given-name" value={v.name} onChange={(e) => set({ ...v, name: e.target.value })} onBlur={() => keep()} />}</Field>
         <div className="grid grid-cols-2 gap-3">{num("birthYear", "Geboortejaar", "")}{num("heightCm", "Lengte", "cm")}</div>
       </Card></Section>
-      <Section title="Voeding"><Card className="space-y-4">
+      {app.food && <Section title="Voeding"><Card className="space-y-4">
         <Switch label="Calorieën en macro's tonen" hint="Staat standaard uit om het rustig te houden" checked={v.trackCalories} onChange={(trackCalories) => flip({ trackCalories })} />
         {v.trackCalories && num("calorieGoal", "Caloriedoel, optioneel", "kcal")}
-      </Card></Section>
+      </Card></Section>}
       <Advanced><Section title="Training"><Card className="space-y-4">
         <div className="grid grid-cols-2 gap-3">{num("walkMinMinutes", "Wandeling telt vanaf", "min")}{num("walkMinKm", "of vanaf", "km", "0 telt alles mee")}</div>
         {num("longWalkKm", "Lange wandeling vanaf", "km", "Een geïmporteerde wandeling vanaf deze afstand wordt als lange wandeling opgeslagen.")}
@@ -33,7 +34,7 @@ export function SettingsForm({ initial, aiMissing }: { initial: S; aiMissing: st
       </Card></Section>
       <Section title="AI"><Card className="space-y-3">
         <Switch label="AI gebruiken" hint={aiMissing ?? "Voor vrije vragen aan de coach"} checked={v.aiEnabled} onChange={(aiEnabled) => flip({ aiEnabled })} />
-        <p className="text-sm text-fg-2">Bij een vrije vraag gaat een berekende samenvatting van je training, voeding, gewicht, doelen en herstel naar Anthropic. Bij het standaardmodel bewaart Anthropic die tot 30 dagen. Notities, namen van activiteiten en routes gaan niet mee.</p>
+        <p className="text-sm text-fg-2">Bij een vrije vraag gaat een berekende samenvatting van je training,{app.food && " voeding,"} gewicht, doelen en herstel naar Anthropic. Bij het standaardmodel bewaart Anthropic die tot 30 dagen. Notities, namen van activiteiten en routes gaan niet mee.</p>
       </Card></Section>
       <Section title="Tijdzone"><Card><Field label="Tijdzone">{(id) => <Input id={id} value={v.timezone} onChange={(e) => set({ ...v, timezone: e.target.value })} onBlur={() => keep()} />}</Field></Card></Section></Advanced>
     </form>

@@ -4,7 +4,8 @@
   "description": "Persoonlijk sport- en prestatieplatform",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "dev:twee": "APP=twee vite",
+    "build": "vite build && APP=twee vite build",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

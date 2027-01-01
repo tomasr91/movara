@@ -1,6 +1,8 @@
 import { DINNER } from "@/lib/domain/food-plan";
 import { eq, isNull } from "drizzle-orm";
 import { db, schema as s } from "@/db";
+import app from "$app/app.config";
+import { startGoal, startProfile } from "@/db/profile";
 import { addDays, dayInZone, isoWeekday, zonedToUtc } from "@/lib/domain/dates";
 import { round } from "@/lib/domain/strength";
 import { uuidv7 } from "@/lib/uuid";
@@ -26,8 +28,8 @@ export async function fillDemo() {
   const today = dayInZone(new Date(), TZ), rand = rng(20261), between = (a: number, b: number) => a + rand() * (b - a), pick = <T,>(x: T[]) => x[Math.floor(rand() * x.length)];
   await db.transaction(async (tx) => {
     for (const p of await tx.select({ id: s.userProfiles.id }).from(s.userProfiles).where(eq(s.userProfiles.isDemo, true))) await deleteProfile(tx, p.id);
-    const [{ id: profileId }] = await tx.insert(s.userProfiles).values({ isDemo: true, name: "Demo", birthYear: 1994, heightCm: 183, primaryGoal: "muscle" }).returning({ id: s.userProfiles.id });
-    await tx.insert(s.userSettings).values({ profileId });
+    const [{ id: profileId }] = await tx.insert(s.userProfiles).values({ isDemo: true, name: "Demo", birthYear: 1994, heightCm: 183, primaryGoal: startGoal }).returning({ id: s.userProfiles.id });
+    await startProfile(tx, profileId);
     const types = new Map((await tx.select().from(s.activityTypes).where(isNull(s.activityTypes.profileId))).map((t) => [t.slug, t.id]));
     const exs = new Map((await tx.select().from(s.exercises).where(isNull(s.exercises.profileId))).map((e) => [e.slug, e]));
     const foods = new Map((await tx.select().from(s.foods).where(isNull(s.foods.profileId))).map((f) => [f.slug!, f]));
@@ -72,14 +74,14 @@ export async function fillDemo() {
         }
       }
       const run = (km: number, base: number, title?: string) => {
-        const pace = base - 38 * t + between(-9, 9), full = Math.floor(km), hr = between(146, 158) - 5 * t;
+        const pace = base + app.demo.slower - 38 * t + between(-9, 9), full = Math.floor(km), hr = between(146, 158) - 5 * t;
         const splits = Array.from({ length: full }, (_, k) => ({ km: 1, seconds: Math.round(pace + between(-10, 10)), hr: Math.round(hr + k * 0.8) }));
         const rest = round(km - full, 2);
         if (rest > 0.1) splits.push({ km: rest, seconds: Math.round(pace * rest), hr: Math.round(hr + 5) });
         add(date, wd === 7 ? "09:45" : "07:10", "hardlopen", splits.reduce((x, y) => x + y.seconds, 0), { m: km * 1000, hr, up: between(8, 45), title, source: "file", vo2: round(44 + 4 * t + (i % 5) * 0.15, 1), splits });
       };
-      if (wd === 2 && rand() > 0.22 && !holiday) run(round(between(4.6, 6.4) + t * 1.4, 2), 366);
-      if (wd === 7 && rand() > 0.35 && !holiday) run(round(between(7.5, 10.5) + t * 3, 2), 378, "Lange duurloop");
+      if (wd === 2 && rand() > 0.22 && !holiday) run(round((between(4.6, 6.4) + t * 1.4) * app.demo.part, 2), 366);
+      if (wd === 7 && rand() > 0.35 && !holiday) run(round((between(7.5, 10.5) + t * 3) * app.demo.part, 2), 378, "Lange duurloop");
       if ((wd === 2 || wd === 4) && !holiday && i % 5) for (const time of ["08:10", "17:05"]) add(date, time, "woon-werk-elektrisch", 1560 + (i % 7) * 30, { m: 9400, counts: false });
       if (wd === 6) {
         const r = rand();
@@ -99,7 +101,7 @@ export async function fillDemo() {
 
     const weights: (typeof s.bodyWeights.$inferInsert)[] = [], logs: (typeof s.recoveryLogs.$inferInsert)[] = [], entries: (typeof s.mealEntries.$inferInsert)[] = [], goals: (typeof s.dailyNutrition.$inferInsert)[] = [], steps: (typeof s.dailyMovement.$inferInsert)[] = [];
     for (let i = DAYS; i >= 0; i--) {
-      const localDate = addDays(today, -i), t = 1 - i / DAYS, kg = 77.4 + 3.6 * Math.min(1, t * 1.12);
+      const localDate = addDays(today, -i), t = 1 - i / DAYS, kg = app.demo.weight[0] + app.demo.weight[1] * Math.min(1, t * 1.12);
       if (rand() < 0.55) {
         const weightKg = round(kg + between(-0.6, 0.6), 1), fatPct = i < 90 ? round(17.4 + Math.sin(i) * 0.7, 1) : null, leanKg = fatPct && round(weightKg * (1 - fatPct / 100), 2);
         weights.push({ profileId, localDate, weightKg, fatPct, leanKg, boneKg: leanKg && round(leanKg * 0.052, 2), waterKg: leanKg && round(leanKg * 0.7, 2), bmrKcal: leanKg && Math.round(370 + 21.6 * leanKg) });
@@ -123,6 +125,7 @@ export async function fillDemo() {
       }
     }
     await batch(weights, (r) => tx.insert(s.bodyWeights).values(r)); await batch(logs, (r) => tx.insert(s.recoveryLogs).values(r));
+    if (!app.food) entries.length = goals.length = 0;
     await batch(steps, (r) => tx.insert(s.dailyMovement).values(r)); await batch(entries, (r) => tx.insert(s.mealEntries).values(r)); await batch(goals, (r) => tx.insert(s.dailyNutrition).values(r));
     // Krachtmetingen zoals EGYM die elke vijf weken doet. De leg extension staat stil, zodat dat signaal te zien is.
     const tested = [["leg-press", 168, 231], ["lat-pulldown", 92, 113], ["chest-press-machine", 74, 83], ["seated-leg-curl", 71, 90], ["leg-extension", 118, 121]] as const;
@@ -135,7 +138,7 @@ export async function fillDemo() {
     const [meal] = await tx.insert(s.meals).values({ profileId, name: "Ontbijt met kwark" }).returning({ id: s.meals.id });
     await tx.insert(s.mealItems).values([["magere-kwark", 250], ["muesli", 45], ["blauwe-bessen", 75]].map(([slug, grams]) => ({ mealId: meal.id, foodId: foods.get(slug as string)!.id, grams: grams as number })));
     await tx.insert(s.activityGoals).values([{ profileId, category: "strength", metric: "count", period: "week", target: 3 }, { profileId, category: "run", metric: "count", period: "week", target: 2 }, { profileId, category: "walk", metric: "distance_km", period: "month", target: 40 }]);
-    await tx.insert(s.userGoals).values([{ profileId, kind: "lift_1rm", exerciseId: exs.get("back-squat")!.id, target: 130, startValue: 82 }, { profileId, kind: "body_weight", target: 82, startValue: 77.4 }, { profileId, kind: "run_pace", target: 315, distanceM: 5000, startValue: 370 }]);
+    await tx.insert(s.userGoals).values([{ profileId, kind: "lift_1rm", exerciseId: exs.get("back-squat")!.id, target: 130, startValue: 82 }, { profileId, kind: "body_weight", target: 82, startValue: 77.4 }]);
     await rebuildRecords(tx, profileId);
   }, { isolationLevel: "read committed" });
 }

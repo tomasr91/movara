@@ -1,14 +1,12 @@
 import { Activity, ChartNoAxesColumn, House, Settings } from "lucide-react";
 import Link from "~/link";
+import app from "$app/app.config";
 import { usePathname } from "~/navigation";
 import { cn } from "@/lib/cn";
 import { DemoBar } from "./demo-bar";
 import { Logo } from "./icons";
 
-const ITEMS = [
-  { href: "/", label: "Home", icon: House }, { href: "/activiteiten", label: "Activiteiten", icon: Activity },
-  { href: "/analyse", label: "Analyse", icon: ChartNoAxesColumn },
-];
+const ICON = { home: House, activity: Activity, chart: ChartNoAxesColumn }, ITEMS = app.nav.map((i) => ({ ...i, icon: ICON[i.icon] }));
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`) || (href === "/activiteiten" && path.startsWith("/training")) || (href === "/analyse" && path.startsWith("/coach")));
 
 export function Shell({ isDemo, children }: { isDemo: boolean; children: React.ReactNode }) {
@@ -17,7 +15,7 @@ export function Shell({ isDemo, children }: { isDemo: boolean; children: React.R
     <div className="lg:pl-60">
       <a href="#inhoud" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-fg focus:px-3 focus:py-2 focus:text-bg">Naar inhoud</a>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r bg-bg px-3 py-5 lg:flex">
-        <Link href="/" className="mb-6 px-3" aria-label="Movara, naar Home"><Logo /></Link>
+        <Link href="/" className="mb-6 px-3" aria-label={`${app.name}, naar Home`}><Logo /></Link>
         <nav aria-label="Hoofdmenu" className="space-y-0.5">{ITEMS.map((i) => <SideLink key={i.href} {...i} active={isActive(path, i.href)} />)}</nav>
         <nav aria-label="Beheer" className="mt-auto space-y-0.5"><SideLink href="/instellingen" label="Instellingen" icon={Settings} active={path.startsWith("/instellingen")} /></nav>
       </aside>

@@ -1,3 +1,5 @@
+import app from "$app/app.config";
+import { navLabel } from "@/app-config";
 import type { ReactNode } from "react";
 import { CoachNotes } from "@/components/coach-notes";
 import { SetsPerMuscle } from "@/components/muscle-attention";
@@ -38,7 +40,7 @@ export default async function Coach({ searchParams }: { searchParams: Promise<{ 
   if (picked) return <Answer id={picked.id} a={picked.a} d={d} />;
   return (
     <div className="mx-auto max-w-xl">
-      <PageHeader back={{ href: "/analyse", label: "Analyse" }} title="Coach" />
+      <PageHeader back={{ href: "/analyse", label: navLabel(app, "/analyse") }} title="Coach" />
       {notes && notes.items.length > 0 ? <CoachNotes notes={notes} /> : !asks.length && <Empty title="Nog niets opgevallen" text="Na een paar trainingen staat hier wat er in je gegevens opvalt." />}
       {(asks.length > 0 || chat) && <Section title="Vraag de coach"><div className="flex flex-wrap gap-2">{asks.map((x) => <LinkButton key={x.id} href={`/coach?vraag=${x.id}`}>{x.q}</LinkButton>)}{chat && <LinkButton href="/coach/chat">Eigen vraag</LinkButton>}</div></Section>}
     </div>

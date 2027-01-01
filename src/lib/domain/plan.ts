@@ -7,6 +7,7 @@ import { BLOCKS, calmTip, fit, heavier, judge, rest, runRest, tipsFor, type Sign
 import { lastEasyPace, nextMinutes } from "./run-analysis";
 import type { LooseExercise } from "./loose-sets";
 import { muscleNames, setsPerTraining } from "./aims";
+import { racePlan } from "./race-plan";
 import { workSets } from "./strength";
 import type { LiftSession, MuscleId } from "./types";
 import { CARDIO_MIN_S } from "./week-goal";
@@ -144,6 +145,7 @@ const fatToGo = ({ aims, weights }: CoachData) => { const now = weights.flatMap(
 
 /** Eén advies voor de loop van vandaag. Met een vetdoel waar je nog niet bent is dat altijd rustig en steeds iets langer; de blokken doe je op de fiets. De andere tips passen daar vaak niet bij, zoals rustiger en harder, en zijn voor een andere keer. */
 export function runPlan(d: CoachData, signals: Signal[] = []): RunPlan {
+  if (d.aims.race) return racePlan(d, d.aims.race, signals);
   const calm = signals.find(rest), first = calm ? calmTip(calm) : null, runs = d.activities.filter((a) => a.category === "run" && a.date <= d.today).sort((a, b) => b.startedAt.localeCompare(a.startedAt)), l = runs[0];
   const all = tipsFor(d, "run").filter((t) => t.key.startsWith("run_")), limit = d.easyHr ? d.easyHr - 1 : zoneShare(runs.slice(0, 5))?.easy ?? null, near = l && diffDays(d.today, l.date) < 42;
   const start: SportTip = { key: "run_start", title: "Begin rustig", why: runs.length ? "Je laatste loop is een tijd geleden." : "Je hebt nog geen loop in Movara staan.", step: "Wissel een kwartier lang één minuut hardlopen af met één minuut wandelen.", href: CARDIO };

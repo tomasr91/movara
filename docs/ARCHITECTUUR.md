@@ -4,6 +4,7 @@ TypeScript, React, Tailwind, Recharts en Vite. De database is PostgreSQL in WebA
 
 ```
 src/app/(app)    schermen; de map is het adres
+apps/twee       tweede app met eigen schermen, zie APPS.md
 src/components   interface
 src/lib/domain   rekenregels, zonder database of React, met unittests
 src/server       queries, acties en AI (de naam is van eerder, alles draait in de browser)
@@ -13,11 +14,11 @@ data-repo        bestanden voor de privé-repo: ophalen en meldingen
 android          hulpapp voor de weegschaal
 ```
 
-In de code verwijst `@/` naar `src` en `~/` naar `web`. Schermen zijn async functies die direct uit de database lezen. Wijzigingen lopen via acties, die invoer met zod controleren en het profiel uit `getContext` halen.
+In de code verwijst `@/` naar `src` `~/` naar `web` en `$app/` naar de map van de app die gebouwd wordt. Schermen zijn async functies die direct uit de database lezen. Wijzigingen lopen via acties, die invoer met zod controleren en het profiel uit `getContext` halen.
 
 ## Keuzes die afwijken van het voorstel
 
-**Geen server.** Movara heeft één gebruiker, en de gegevens horen op het eigen toestel en in een eigen privé-repo. Een versie met server is op 1 januari 2027 weggehaald omdat niemand hem gebruikte; hij staat nog in commit 7269971. Elke tabel heeft een `profile_id`, zodat de demo apart blijft.
+**Geen server.** Elke app heeft één gebruiker, en de gegevens horen op het eigen toestel en in een eigen privé-repo. Een versie met server is op 1 januari 2027 weggehaald omdat niemand hem gebruikte; hij staat nog in commit 7269971. Elke tabel heeft een `profile_id`, zodat de demo apart blijft.
 
 **Geen foto's meer.** Voortgangsfoto's en het herkennen van eten op een foto zijn weg op verzoek van de eigenaar; de schermen staan in commit 8100138. De tabel `progress_photos` en het bewaren ervan (`web/store.ts`, `web/sync.ts`) blijven, zodat eerder gemaakte foto's niet verdwijnen.
 

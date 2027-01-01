@@ -1,3 +1,4 @@
+import app from "$app/app.config";
 import { justStarted } from "~/started";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Dumbbell, Settings } from "lucide-react";
 import Link from "~/link";
@@ -40,8 +41,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       {!fresh && <nav aria-label="Waar op letten" className="mb-4 grid grid-cols-2 gap-2">{([["gym", "/sportschool", "Gym", <Dumbbell key="i" strokeWidth={1.75} />], ["run", "/hardlopen", "Hardlopen", <Runner key="i" />]] as const).map(([key, to, name, icon]) => { const first = now && key === next.key; return (
         <LinkButton key={to} href={busy[key] ? `${to}/training` : to} size="lg" aria-label={first ? `${name}, aangeraden voor je volgende keer` : undefined} className={`relative h-16 flex-col gap-1 px-1 text-sm ${first ? "border-accent" : ""}`}>{icon}{name}{first && <span className="absolute -top-2.5 rounded-full bg-accent px-2 text-2xs font-semibold leading-4 text-accent-fg">Volgende</span>}</LinkButton>); })}</nav>}
 
-      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-        <FoodDay date={date} entries={entries} foods={foods} meals={meals} quick={quickFoods(ctx.settings.quickFoods, foods)} kcal={cals}>
+      <div className={app.food ? "grid gap-4 lg:grid-cols-2 lg:items-start" : ""}>
+        {app.food && <FoodDay date={date} entries={entries} foods={foods} meals={meals} quick={quickFoods(ctx.settings.quickFoods, foods)} kcal={cals}>
           <div className="-mx-2 -mt-2 mb-2 flex items-center justify-between">
             <LinkButton href={href(addDays(date, -1))} variant="ghost" size="icon" aria-label="Vorige dag" scroll={false}><ChevronLeft /></LinkButton>
             <h2 className="font-semibold first-letter:uppercase">{date >= addDays(today, -1) ? dateRelative(date, today) : dateLong(date)}</h2>
@@ -50,7 +51,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           <div className="mb-3 flex items-end justify-between"><div><span className="figure text-[2.5rem] leading-none" data-testid="eiwit">{int(protein)}</span><Link href="/instellingen/doelen" className="ml-1.5 text-fg-2 underline decoration-line-strong underline-offset-4">van {goal} tot {top} g eiwit</Link></div>{protein >= goal && <p className="text-sm text-fg-2">Doel gehaald</p>}</div>
           <ProteinBar value={protein} from={goal} to={top} />
           {cals && <div className="mb-4 border-t pt-3"><KeyValues rows={[{ label: "Energie", value: `${int(sum("kcal"))}${cg ? ` van ${int(cg)}` : ""} kcal` }, { label: "Koolhydraten", value: `${dec(sum("carbs"), 0)} g` }, { label: "Vet", value: `${dec(sum("fat"), 0)} g` }]} />{entries.some((e) => e.kcal === null) && <p className="mt-2 text-2xs text-fg-3">Niet van alle producten zijn deze waarden bekend.</p>}</div>}
-        </FoodDay>
+        </FoodDay>}
         <Card className={green ? "pb-0 sm:pb-0" : ""}>
           <div className="mb-2 flex items-start justify-between"><h2 className="font-semibold">Afgelopen 7 dagen</h2><More href="/analyse">Meer</More></div>
           <div className={green ? "mb-2" : "mb-4"}><WeekGoal done={lastWeek(acts, today)} goal={ctx.weekGoal} /></div>

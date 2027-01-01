@@ -53,7 +53,12 @@ function toBodyAim(goals) {
   };
   return { muscle: of("muscle"), fat: of("fat") };
 }
-var AIMS = { focus: ["shoulders", "biceps", "triceps"], strength: 2, cardio: 1, minutes: 60, maxReps: 10, body: { muscle: null, fat: null } };
+var RACE_KIND = "run_pace";
+function toRace(goals) {
+  const g = goals.find((x) => x.kind === RACE_KIND), m = g?.distanceM ?? g?.distance_m;
+  return typeof g?.target === "number" && typeof m === "number" && m > 0 ? { km: m / 1e3, pace: g.target } : null;
+}
+var AIMS = { focus: ["shoulders", "biceps", "triceps"], strength: 2, cardio: 1, minutes: 60, maxReps: 10, body: { muscle: null, fat: null }, race: null };
 var ENOUGH_SETS = 4;
 var KEEP_SETS = 2;
 var HELPS = { shoulders: "chest", triceps: "chest", biceps: "back" };
@@ -66,7 +71,7 @@ function muscleNames(muscles2) {
   return and([...arms ? ["armen"] : [], ...muscles2.filter((m) => !arms || m !== "biceps" && m !== "triceps").map((m) => MUSCLE_LABEL[m].toLowerCase())]);
 }
 var enoughText = (focus) => growing(focus).length === MUSCLE_IDS.length ? `${ENOUGH_SETS} sets voor elke spier` : `${ENOUGH_SETS} sets voor je ${muscleNames(growing(focus))} en ${KEEP_SETS} voor de rest`;
-var toAims = (x, body = AIMS.body) => ({ focus: x.focusMuscles ? MUSCLE_IDS.filter((m) => x.focusMuscles.includes(m)) : AIMS.focus, strength: x.weekStrength, cardio: x.weekCardio, minutes: x.weekMinutes, maxReps: x.maxReps, body });
+var toAims = (x, body = AIMS.body, race2 = null) => ({ focus: x.focusMuscles ? MUSCLE_IDS.filter((m) => x.focusMuscles.includes(m)) : AIMS.focus, strength: x.weekStrength, cardio: x.weekCardio, minutes: x.weekMinutes, maxReps: x.maxReps, body, race: race2 });
 
 // src/db/reference/activity-types.ts
 var ACTIVITY_TYPES = [
@@ -521,6 +526,25 @@ function weightVerdict(goal, weight2, perWeek) {
   return r < band[0] ? "below" : r > band[1] ? "above" : "ok";
 }
 
+// src/lib/domain/race.ts
+var WINDOW = 42;
+var RIEGEL = 1.06;
+var MIN_KM = 3;
+var FULL = 0.99;
+var kmh = (pace2) => 3600 / pace2;
+var paceAt = (run, km2) => run.km >= km2 * FULL ? run.pace : run.pace * (km2 / run.km) ** (RIEGEL - 1);
+var raceRuns = (rows2, today) => trusted(rows2).filter((a) => a.category === "run" && a.date <= today && !!a.distanceM && a.durationS > 0).sort((a, b) => a.startedAt.localeCompare(b.startedAt)).map((a) => ({ id: a.id, date: a.date, km: a.distanceM / 1e3, pace: a.durationS / (a.distanceM / 1e3) }));
+function raceView(rows2, today, aim) {
+  const all = raceRuns(rows2, today), near = all.filter((r) => r.date > addDays(today, -WINDOW));
+  const best2 = near.filter((r) => r.km >= MIN_KM).sort((a, b) => paceAt(a, aim.km) - paceAt(b, aim.km))[0];
+  return {
+    aim,
+    longest: near.reduce((m, r) => !m || r.km > m.km ? r : m, null),
+    speed: best2 ? { pace: paceAt(best2, aim.km), from: best2, rough: best2.km < aim.km / 2 } : null,
+    reached: all.find((r) => r.km >= aim.km * FULL && Math.round(r.pace) <= Math.round(aim.pace))?.date ?? null
+  };
+}
+
 // src/lib/domain/strength.ts
 var E1RM_MAX_REPS = 12;
 var SECONDARY_SET_FACTOR = 0.5;
@@ -606,7 +630,7 @@ function weeklyMuscleSets(sessions, today, weeks = 4) {
 var BACK = 91;
 var MIN_GAP = 28;
 var RECENT = 70;
-var WINDOW = 182;
+var WINDOW2 = 182;
 var STALL_DAYS = 56;
 var SAME = 0.03;
 var days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
@@ -618,7 +642,7 @@ function strengthTrends(tests, today) {
     const points = h.map((t) => ({ date: t.date, value: t.kg })), last = points.at(-1);
     if (last.date < addDays(today, -RECENT)) continue;
     const old = points.filter((p) => p.date <= addDays(today, -BACK)).at(-1) ?? points[0], from = days(old.date, last.date) >= MIN_GAP ? old : null;
-    let best2 = points.find((p) => p.date >= addDays(today, -WINDOW));
+    let best2 = points.find((p) => p.date >= addDays(today, -WINDOW2));
     for (const p of points) if (p.date > best2.date && p.value > best2.value) best2 = p;
     const since = points.filter((p) => p.date > best2.date).length, stalled = since >= 2 && days(best2.date, today) >= STALL_DAYS;
     out.push({ id, slug: h[0].exerciseSlug, name: h[0].exerciseName.replace(/ \(machine\)$/, ""), points, now: last.value, date: last.date, from, change: from && last.value / from.value - 1, best: best2, stalledWeeks: stalled ? Math.floor(days(best2.date, today) / 7) : null });
@@ -793,6 +817,7 @@ function weight(d) {
     confidenceReason: `Gebaseerd op ${s.n} wegingen in ${s.days} dagen. Vocht en maaginhoud geven dagelijks ruis.`,
     metric: "weight_slope"
   };
+  if (v === "ok" && d.food === false) return { ...base, key: "weight_ok", tone: "positive", priority: 40, title: "Je gewicht gaat de goede kant op", observation: `Je gewicht beweegt met ${change}.`, cause: "Je verbruikt ongeveer wat bij je doel past.", nextStep: "Ga zo door en kijk over vier weken opnieuw." };
   if (v === "ok") return {
     ...base,
     key: "weight_ok",
@@ -804,6 +829,7 @@ function weight(d) {
     nextStep: "Houd je voeding zoals hij is en kijk over vier weken opnieuw."
   };
   const flat = Math.abs(s.perWeek) < cur * 1e-3, less = v === "above";
+  const active = d.food === false && { cause: less ? "Je verbruikt op dit moment niet meer dan je binnenkrijgt." : "Je verbruikt veel meer dan je binnenkrijgt. Dan verlies je mogelijk ook spier.", nextStep: less ? "Maak je rustige loop steeds iets langer, of wandel er twee keer per week een half uur bij. Kijk over drie weken opnieuw." : "Eet rond je trainingen iets meer en kijk over twee weken opnieuw." };
   return {
     ...base,
     key: `weight_${v}`,
@@ -812,7 +838,8 @@ function weight(d) {
     title: flat ? "Je gewicht beweegt niet" : less ? "Je gewicht stijgt sneller dan bij je doel past" : "Je gewicht daalt sneller dan bij je doel past",
     observation: `Je doel is ${GOAL_LABEL[d.goal].toLowerCase()}, maar je gewicht verandert met ${change}.`,
     cause: less ? "Je eet waarschijnlijk meer energie dan dit doel vraagt." : "Je eet waarschijnlijk minder energie dan dit doel vraagt.",
-    nextStep: less ? "Eet ongeveer 200 kcal per dag minder, met hetzelfde eiwit, en beoordeel na drie weken." : "Eet ongeveer 200 kcal per dag extra, vooral rond je training, en beoordeel na drie weken."
+    nextStep: less ? "Eet ongeveer 200 kcal per dag minder, met hetzelfde eiwit, en beoordeel na drie weken." : "Eet ongeveer 200 kcal per dag extra, vooral rond je training, en beoordeel na drie weken.",
+    ...active
   };
 }
 function loadSpike(d) {
@@ -982,8 +1009,32 @@ function thisWeek(d) {
     metric: "strength_per_week"
   };
 }
+function race(d) {
+  const aim = d.aims.race;
+  if (!aim) return [];
+  const now = raceView(d.activities, d.today, aim), old = raceView(d.activities, addDays(d.today, -28), aim), name2 = `${n1(aim.km)} km`, base = { topic: "conditie", metric: null, confidence: "medium" };
+  if (now.reached) return [{ ...base, key: "race_done", tone: "positive", priority: 90, title: `Je doel is gehaald: ${name2} op ${n1(kmh(aim.pace))} km/u`, observation: "Je liep de hele afstand in je doeltempo of sneller.", evidence: [], cause: "Je bouwde afstand en tempo op.", confidence: "high", confidenceReason: "Dit is gemeten.", nextStep: "Kies bij Instellingen, Doelen een nieuwe afstand of een hoger tempo." }];
+  const out = [];
+  if (now.speed && old.speed && !now.speed.rough) {
+    const gain = Math.round((old.speed.pace - now.speed.pace) * aim.km), time2 = (p) => clock(p * aim.km), up = gain > 0;
+    if (Math.abs(gain) >= old.speed.pace * aim.km * 0.01) out.push({
+      ...base,
+      key: up ? "race_faster" : "race_slower",
+      tone: up ? "positive" : "attention",
+      priority: up ? 45 : 57,
+      title: `Je ${name2} is naar schatting ${clock(Math.abs(gain))} ${up ? "sneller" : "langzamer"}`,
+      observation: `Je loopt ${name2} nu naar schatting in ${time2(now.speed.pace)}. Vier weken geleden was dat ${time2(old.speed.pace)}.`,
+      evidence: [{ label: "Nu", value: time2(now.speed.pace) }, { label: "Vier weken geleden", value: time2(old.speed.pace) }, { label: "Doel", value: time2(aim.pace) }],
+      cause: up ? "Je liep de laatste weken sneller of verder." : "Je snelste loop is langer dan zes weken geleden. Liep je vooral rustig, dan zegt dit weinig.",
+      confidenceReason: "Een schatting uit je snelste loop van zes weken.",
+      nextStep: up ? "Houd je rustige loops rustig, dan blijf je dit volhouden." : "Loop een keer een stuk in je doeltempo als het schema dat vraagt."
+    });
+  }
+  if (now.longest && old.longest && now.longest.km - old.longest.km >= 0.5) out.push({ ...base, key: "race_further", tone: "positive", priority: 42, title: `Je loopt ${n1(now.longest.km - old.longest.km)} km verder dan vier weken geleden`, observation: `Je verste loop ging van ${n1(old.longest.km)} naar ${n1(now.longest.km)} km.`, evidence: [{ label: "Verste loop", value: `${n1(now.longest.km)} km` }, { label: "Doel", value: name2 }], cause: "Je maakte je loops stap voor stap langer.", confidence: "high", confidenceReason: "Dit is gemeten.", nextStep: "Maak je rustige loop steeds vijf minuten langer." });
+  return out;
+}
 function analyse(d) {
-  return [testStall(d), testGain(d), ...stalls(d), protein(d), muscles(d), weight(d), loadSpike(d), recovery(d), strengthFrequency(d), runVersusStrength(d), improving(d), runMonth(d), thisWeek(d)].filter((x) => x !== null).sort((a, b) => b.priority - a.priority);
+  return [testStall(d), testGain(d), ...stalls(d), protein(d), muscles(d), weight(d), loadSpike(d), recovery(d), strengthFrequency(d), runVersusStrength(d), improving(d), runMonth(d), thisWeek(d), ...race(d)].filter((x) => x !== null).sort((a, b) => b.priority - a.priority);
 }
 
 // src/lib/domain/blocks.ts
@@ -1002,6 +1053,7 @@ function blockPlan(count, warm = 5) {
 }
 var steadyPlan = (minutes2) => [{ kind: "easy", from: 0, to: minutes2 * 60, block: null }];
 var runWalk = () => Array.from({ length: 15 }, (_, i) => ({ kind: i % 2 ? "cool" : "easy", from: i * 60, to: (i + 1) * 60, block: null }));
+var planLength = (plan) => plan.at(-1).to;
 
 // src/lib/domain/sport-tip.ts
 var STRENGTH = "/analyse?deel=kracht";
@@ -1296,6 +1348,58 @@ function nextMinutes(last, most = 45) {
   return { minutes: longer ? base + 5 : base, longer };
 }
 
+// src/lib/domain/race-plan.ts
+var HREF = "/analyse?deel=cardio";
+var SUDDEN_MAX = 40;
+var BASE_RUNS = 4;
+var NEARLY = 0.97;
+function paceBlocks(n2, pace2) {
+  const out = [], add = (kind, minutes2, block) => {
+    const from = out.at(-1)?.to ?? 0;
+    out.push({ kind, from, to: from + minutes2 * 60, block });
+  };
+  add("warm", 10, null);
+  for (let i = 1; i <= n2; i++) {
+    add("hard", Math.max(1, Math.round(pace2 / 60)), i);
+    if (i < n2) add("easy", 2, i);
+  }
+  add("cool", 5, null);
+  return out;
+}
+var firm = (a, aim) => (a.splits ?? []).filter((s) => s.km >= 0.99 && s.seconds / s.km <= aim.pace * 1.03).length >= 2 || !!a.hrZones && a.hrZones.seconds[3] + a.hrZones.seconds[4] >= 300;
+function racePlan(d, aim, signals = []) {
+  const calm = signals.find(rest), first = calm ? calmTip(calm) : null, legs = runRest(d), tips = tipsFor(d, "run"), less = tips.find((t) => t.key === "run_less");
+  const runs = d.activities.filter((a) => a.category === "run" && a.date <= d.today).sort((a, b) => b.startedAt.localeCompare(a.startedAt)), l = runs[0], near = !!l && diffDays(d.today, l.date) < 42;
+  const v = raceView(d.activities, d.today, aim), easyAt = lastEasyPace(d.activities, d.today, d.easyHr), limit = d.easyHr ? d.easyHr - 1 : zoneShare(runs.slice(0, 5))?.easy ?? null;
+  const long = runs.filter((a) => a.date > addDays(d.today, -21) && !firm(a, aim)).sort((a, b) => b.durationS - a.durationS)[0] ?? l, most = Math.min(90, Math.max(45, Math.ceil(aim.km * (easyAt ?? aim.pace * 1.2) / 300) * 5));
+  const grown = nextMinutes(long, most), far = first ? { minutes: 30, longer: false } : less ? { minutes: 20, longer: false } : legs?.sudden ? { minutes: Math.min(SUDDEN_MAX, grown.longer ? grown.minutes - 5 : grown.minutes), longer: false } : grown;
+  const month = new Set(runs.filter((a) => a.date > addDays(d.today, -28)).map((a) => a.date)).size, goal = `${dec(aim.km)} km op ${dec(kmh(aim.pace))} km/u`, blocked = !!first || !!less || !!legs?.sudden;
+  const share = v.longest ? v.longest.km / aim.km : 0, quick = v.speed ? aim.pace / v.speed.pace : 0, base = month >= BASE_RUNS && share >= 0.5, recent = runs.some((a) => a.date > addDays(d.today, -7) && firm(a, aim));
+  const calmly = limit ? `${easyAt ? `Loop rond ${clock(easyAt)} per kilometer. ` : ""}Blijf onder de ${limit + 1} slagen per minuut. Wandel gerust een stukje als je hartslag te hoog wordt.` : "Loop zo langzaam dat je hele zinnen kunt praten, ook als dat traag voelt.";
+  let today, shape, pace2 = easyAt;
+  if (less) {
+    today = less;
+    shape = steadyPlan(far.minutes);
+  } else if (!near) {
+    today = { key: "run_start", title: "Begin rustig", why: runs.length ? "Je laatste loop is een tijd geleden." : `Dit is de eerste stap naar ${goal}.`, step: "Wissel een kwartier lang één minuut hardlopen af met één minuut wandelen.", href: HREF };
+    shape = runWalk();
+  } else if (!blocked && !v.reached && base && !recent && share >= NEARLY && quick >= NEARLY) {
+    today = { key: "run_goal", title: `Probeer ${goal}`, why: `Je liep al ${km(v.longest.km * 1e3)}, en naar schatting haal je nu ${dec(kmh(v.speed.pace))} km/u op ${dec(aim.km)} km.`, step: `Loop de eerste twee kilometer iets rustiger dan ${clock(aim.pace)} en ga daarna naar dat tempo. Kies een dag waarop je uitgerust bent.`, href: HREF };
+    shape = steadyPlan(Math.round(aim.km * aim.pace / 60));
+    pace2 = aim.pace;
+  } else if (!blocked && base && !recent && !firm(l, aim) && quick < 1) {
+    const n2 = Math.min(4, Math.max(2, Math.round(v.longest.km / 2.5)));
+    today = { key: "run_pace", title: `Loop ${n2} keer 1 kilometer in je doeltempo`, why: `Je kunt al ${km(v.longest.km * 1e3)} lopen. Nu went je lichaam aan ${dec(kmh(aim.pace))} km/u, in stukken die je goed aankunt.`, step: `Loop 10 minuten rustig in. Loop dan ${n2} keer 1 kilometer in ${clock(aim.pace)}, met steeds 2 minuten heel rustig ertussen. Loop 5 minuten uit.`, href: HREF };
+    shape = paceBlocks(n2, aim.pace);
+    pace2 = aim.pace;
+  } else {
+    today = { key: "run_easier", title: `Loop ${far.minutes} minuten rustig`, why: first ? "Je herstel vraagt om een lichte training. Korter mag ook." : `${far.longer ? "Je hield je langste loop goed vol, dus er kan vijf minuten bij. " : ""}${share < 1 ? `Met rustige loops die steeds iets langer worden kom je aan ${dec(aim.km)} km.` : "Rustige loops houden je afstand vast en kosten weinig herstel."}`, step: calmly, href: HREF };
+    shape = steadyPlan(far.minutes);
+  }
+  const later = blocked ? [] : tips.filter((t) => t.key === "run_even");
+  return { from: legs && legs.from > d.today ? legs.from : null, first, today, later, shape, length: `${Math.round(planLength(shape) / 60)} min`, pace: pace2, lastHr: l?.avgHr ?? null, limit, last: l ? { date: l.date, text: l.distanceM ? `${km(l.distanceM)}, ${clock(l.durationS / (l.distanceM / 1e3))} per kilometer` : `${Math.round(l.durationS / 60)} minuten` } : null };
+}
+
 // src/lib/domain/plan.ts
 var MOVE_LABEL = { lighter: "Lichter", heavier: "Zwaarder", more_sets: "Extra set", same: "Zo laten" };
 var CARDIO2 = "/analyse?deel=cardio";
@@ -1389,16 +1493,17 @@ function hardDone(d) {
   return week.some((a) => a.category === "run" && a.hrZones && a.hrZones.seconds[3] + a.hrZones.seconds[4] >= 300) ? "run" : null;
 }
 var LONG_RUN = 60;
-var SUDDEN_MAX = 40;
+var SUDDEN_MAX2 = 40;
 var fatToGo = ({ aims, weights }) => {
   const now = weights.flatMap((w) => w.fat ?? []).at(-1);
   return aims.body.fat !== null && (now ?? Infinity) > aims.body.fat ? aims.body.fat : null;
 };
 function runPlan(d, signals = []) {
+  if (d.aims.race) return racePlan(d, d.aims.race, signals);
   const calm = signals.find(rest), first = calm ? calmTip(calm) : null, runs = d.activities.filter((a) => a.category === "run" && a.date <= d.today).sort((a, b) => b.startedAt.localeCompare(a.startedAt)), l = runs[0];
   const all = tipsFor(d, "run").filter((t) => t.key.startsWith("run_")), limit = d.easyHr ? d.easyHr - 1 : zoneShare(runs.slice(0, 5))?.easy ?? null, near = l && diffDays(d.today, l.date) < 42;
   const start = { key: "run_start", title: "Begin rustig", why: runs.length ? "Je laatste loop is een tijd geleden." : "Je hebt nog geen loop in Movara staan.", step: "Wissel een kwartier lang één minuut hardlopen af met één minuut wandelen.", href: CARDIO2 };
-  const fat = fatToGo(d), hard = hardDone(d), legs = runRest(d), grown = nextMinutes(l, fat === null ? void 0 : LONG_RUN), far = first ? { minutes: 30, longer: false } : legs?.sudden ? { minutes: Math.min(SUDDEN_MAX, grown.longer ? grown.minutes - 5 : grown.minutes), longer: false } : grown, easyAt = lastEasyPace(d.activities, d.today, d.easyHr);
+  const fat = fatToGo(d), hard = hardDone(d), legs = runRest(d), grown = nextMinutes(l, fat === null ? void 0 : LONG_RUN), far = first ? { minutes: 30, longer: false } : legs?.sudden ? { minutes: Math.min(SUDDEN_MAX2, grown.longer ? grown.minutes - 5 : grown.minutes), longer: false } : grown, easyAt = lastEasyPace(d.activities, d.today, d.easyHr);
   const easy = { key: "run_easier", title: `Loop ${far.minutes} minuten rustig`, why: `${far.longer ? "Je hield je laatste loop goed vol, dus er kan vijf minuten bij. " : ""}${first ? "Je herstel vraagt om een lichte training. Korter mag ook." : all.find((t) => t.key === "run_easier")?.why ?? `${hard === "ride" ? "Je fietste deze week al stevig in de gym. " : hard === "run" ? "Je liep deze week al een keer stevig. " : ""}${fat === null ? "Rustig lopen is de basis van een betere conditie." : "Rustig lopen houd je langer vol."}`}${fat === null || first ? "" : ` Hoe langer je loopt, hoe meer je verbruikt, en dat helpt bij je doel van ${dec(fat)}% vet.`}`, step: limit ? `${easyAt ? `Loop rond ${clock(easyAt)} per kilometer. ` : ""}Blijf onder de ${limit + 1} slagen per minuut. Wandel gerust een stukje als je hartslag te hoog wordt.` : "Loop zo langzaam dat je hele zinnen kunt praten, ook als dat traag voelt.", href: CARDIO2 };
   const blocks = { key: "run_blocks", title: "Loop in korte blokken", why: "Je deed de blokken op de fiets de laatste 7 dagen niet. Zo pak je de stevige training van de week alsnog mee.", step: "Loop 10 minuten rustig in. Loop dan 6 keer 1 minuut hard, met steeds 2 minuten rustig ertussen. Hard is zo snel dat je nog maar een paar woorden kunt zeggen.", href: CARDIO2 };
   const less = all.find((t) => t.key === "run_less"), today = less ?? (!near ? start : first || hard || fat !== null ? easy : blocks), later = first || less ? [] : all.filter((t) => !["run_easier", "run_start", ...legs?.sudden ? ["run_longer", "run_harder"] : [], ...today === blocks || fat !== null ? ["run_harder"] : []].includes(t.key));
@@ -1479,9 +1584,11 @@ function toNotes(raw) {
 
 // src/lib/domain/next-up.ts
 var RUNS = 1;
+var runsOf = (d, goal) => d.aims.race ? Math.max(RUNS, goal.cardio) : RUNS;
 var ago = (n2) => n2 === 0 ? "vandaag" : n2 === 1 ? "gisteren" : `${n2} dagen geleden`;
 function helps(key, { aims, goal }) {
   if (key === "gym") return `Kracht brengt je dichter bij ${aims.body.muscle !== null ? `${dec(aims.body.muscle)} kg spier` : `je doel, ${GOAL_LABEL[goal].toLowerCase()}`}`;
+  if (aims.race) return `Hardlopen brengt je dichter bij ${dec(aims.race.km)} km op ${dec(kmh(aims.race.pace))} km/u`;
   return `Hardlopen brengt je dichter bij ${aims.body.fat !== null ? `${dec(aims.body.fat)}% vet` : "een betere conditie"}`;
 }
 function nextUp(d, goal) {
@@ -1496,7 +1603,7 @@ function nextUp(d, goal) {
   const legs = runRest(d);
   if (legs?.sudden && d.today < legs.from || tipsFor(d, "run").some((t) => t.key === "run_less")) return pick("gym", "Je liep de laatste tijd ineens veel meer, dus je benen kunnen rust gebruiken");
   if (since(gym) <= 1 && since(run) > 0) return pick("run", `Je was ${ago(since(gym))} in de gym, dus je spieren herstellen nog`);
-  const noGym = week(gym) < goal.strength, noRun = week(run) < RUNS;
+  const noGym = week(gym) < goal.strength, noRun = week(run) < runsOf(d, goal);
   if (noGym !== noRun) return pick(noGym ? "gym" : "run");
   return pick(since(run) > since(gym) ? "run" : "gym");
 }
@@ -1603,7 +1710,7 @@ function exercise(m) {
 function ownGoals(docs) {
   const all = (table) => Object.entries(docs ?? {}).flatMap(([k, v]) => k.startsWith(`${table}/`) && v.row ? [v.row] : []), row = (table) => all(table)[0], n2 = (v, or) => typeof v === "number" ? v : or;
   const s = row("user_settings") ?? {}, live = all("user_goals").filter((r) => !r.archived_at), goal = GOALS.find((g) => g === row("user_profiles")?.primary_goal) ?? "muscle";
-  return { goal, easyHr: typeof s.easy_hr === "number" ? s.easy_hr : null, aims: toAims({ focusMuscles: Array.isArray(s.focus_muscles) ? s.focus_muscles.map(String) : null, weekStrength: n2(s.week_strength, AIMS.strength), weekCardio: n2(s.week_cardio, AIMS.cardio), weekMinutes: n2(s.week_minutes, AIMS.minutes), maxReps: n2(s.max_reps, AIMS.maxReps) }, toBodyAim(live)) };
+  return { goal, easyHr: typeof s.easy_hr === "number" ? s.easy_hr : null, aims: toAims({ focusMuscles: Array.isArray(s.focus_muscles) ? s.focus_muscles.map(String) : null, weekStrength: n2(s.week_strength, AIMS.strength), weekCardio: n2(s.week_cardio, AIMS.cardio), weekMinutes: n2(s.week_minutes, AIMS.minutes), maxReps: n2(s.max_reps, AIMS.maxReps) }, toBodyAim(live), toRace(live)) };
 }
 function fromInbox(garmin, commit, tz, now = /* @__PURE__ */ new Date(), { goal, easyHr: easyUnder2, aims } = ownGoals(void 0)) {
   const easy = easyHr(rows(garmin?.zones)), parsed = rows(commit?.workouts).map(parseCommit), sessions = parsed.flatMap((x) => x.session ? [x.session] : []);

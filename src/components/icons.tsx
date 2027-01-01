@@ -1,13 +1,14 @@
 import { Activity, Backpack, Bike, Dumbbell, Flower2, Footprints, House, Mountain, Users, Volleyball, Waves, type LucideIcon } from "lucide-react";
+import app from "$app/app.config";
 import type { Place } from "@/lib/domain/activity-stats";
 import type { Category } from "@/lib/domain/types";
 import { cn } from "@/lib/cn";
 
-/** Beeldmerk: twee baanbochten die samen een stijgende M vormen. */
+/** Beeldmerk van deze app. */
 export function Mark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="4.5" className={className} aria-hidden>
-      <path d="M5.25 28V18.5a5.25 5.25 0 0 1 10.5 0V28M15.75 18.5V9.75a5.5 5.5 0 0 1 11 0V28" />
+      <path d={app.mark} />
     </svg>
   );
 }
@@ -15,7 +16,7 @@ export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2 text-fg", className)}>
       <Mark className="size-6 text-accent" />
-      <span className="display text-lg leading-none">Movara</span>
+      <span className="display text-lg leading-none">{app.short}</span>
     </span>
   );
 }

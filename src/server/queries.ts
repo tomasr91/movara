@@ -2,7 +2,8 @@ import { and, asc, desc, eq, gt, isNull, like, not, notLike, or, sql } from "dri
 import { QueryBuilder } from "drizzle-orm/pg-core";
 import { cache } from "react";
 import { db, schema as s } from "@/db";
-import { toAims, toBodyAim } from "@/lib/domain/aims";
+import app from "$app/app.config";
+import { toAims, toBodyAim, toRace } from "@/lib/domain/aims";
 import { trusted, withEasy } from "@/lib/domain/fitness";
 import { addDays } from "@/lib/domain/dates";
 import type { ReportNote } from "@/lib/domain/report-notes";
@@ -141,7 +142,7 @@ const strengthTests = cache(async (profileId: string): Promise<StrengthTest[]> =
 export const coachData = cache(async (ctx: Ctx): Promise<CoachData> => {
   const [activities, l, protein, weights, recovery, tests, g] = await Promise.all([sportActivities(ctx.profileId), lifts(ctx.profileId), nutritionDays(ctx), weightPoints(ctx.profileId), recoveryLogs(ctx.profileId), strengthTests(ctx.profileId), goals(ctx.profileId)]);
   return {
-    today: ctx.today, goal: ctx.goal, aims: toAims(ctx.settings, toBodyAim(g.outcome)), easyHr: ctx.settings.easyHr, activities: withEasy(trusted(activities), ctx.settings.easyHr), lifts: l, tests, protein: protein.map((p) => ({ date: p.date, grams: p.protein, goal: p.goal })), proteinGoal: ctx.protein.grams,
+    today: ctx.today, goal: ctx.goal, aims: toAims(ctx.settings, toBodyAim(g.outcome), toRace(g.outcome)), food: app.food, easyHr: ctx.settings.easyHr, activities: withEasy(trusted(activities), ctx.settings.easyHr), lifts: l, tests, protein: protein.map((p) => ({ date: p.date, grams: p.protein, goal: p.goal })), proteinGoal: ctx.protein.grams,
     weights: weights.map((w) => ({ date: w.date, value: w.value, fat: w.fat, muscle: muscleKg(w) })), recovery,
   };
 });

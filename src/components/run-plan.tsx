@@ -26,7 +26,9 @@ function HeartBar({ limit, last, own }: { limit: number; last: number | null; ow
 }
 /** De loop in drie kerngetallen. Weet Movara je rustige tempo, dan staat dat erbij. */
 function runFacts(p: RunPlan) {
-  const start = p.today.key === "run_start";
+  const start = p.today.key === "run_start", hard = p.shape.filter((s) => s.kind === "hard").length;
+  if (p.today.key === "run_pace") return [{ icon: Clock3, value: p.length, label: "Duur" }, { icon: Repeat, value: `${hard}× 1 km`, label: "In je doeltempo" }, { icon: Gauge, value: clock(p.pace ?? 0), label: "Per kilometer" }];
+  if (p.today.key === "run_goal") return [{ icon: Clock3, value: p.length, label: "Duur" }, { icon: Gauge, value: clock(p.pace ?? 0), label: "Per kilometer" }];
   return p.today.key === "run_blocks" ? [{ icon: Clock3, value: p.length, label: "Duur" }, { icon: Repeat, value: "6× 1 min", label: "Hard" }, { icon: MessageCircle, value: "Paar woorden", label: "Tempo hard" }]
     : [{ icon: Clock3, value: p.length, label: "Duur" }, ...(p.limit !== null && !start ? [{ icon: HeartPulse, value: `< ${p.limit + 1}`, label: "Hartslag" }] : []), p.pace && !start ? { icon: Gauge, value: clock(p.pace), label: "Per kilometer" } : { icon: MessageCircle, value: "Praten lukt", label: "Tempo" }];
 }
@@ -35,17 +37,18 @@ export const NextRun = ({ p }: { p: RunPlan }) => <Card data-testid="volgende-lo
 
 /** Wisselt het tempo, dan staat de loop als tijdlijn. */
 const Shape = ({ p }: { p: RunPlan }) => p.today.key === "run_start" ? <div className="mb-4"><Timeline plan={p.shape} label="Tijdlijn van 15 minuten: steeds één minuut hardlopen en één minuut wandelen" legend={[{ kind: "easy", text: "Hardlopen, 1 min" }, { kind: "cool", text: "Wandelen, 1 min" }]} /></div>
-  : p.today.key === "run_blocks" ? <div className="mb-4"><Timeline plan={p.shape} label="Tijdlijn van 30 minuten: 10 minuten inlopen, dan 6 keer 1 minuut hard met 2 minuten rustig ertussen" legend={[{ kind: "hard", text: "Hard, 1 min" }, { kind: "easy", text: "Rustig, 2 min" }, { kind: "warm", text: "In- en uitlopen" }]} /></div> : null;
+  : p.today.key === "run_blocks" ? <div className="mb-4"><Timeline plan={p.shape} label="Tijdlijn van 30 minuten: 10 minuten inlopen, dan 6 keer 1 minuut hard met 2 minuten rustig ertussen" legend={[{ kind: "hard", text: "Hard, 1 min" }, { kind: "easy", text: "Rustig, 2 min" }, { kind: "warm", text: "In- en uitlopen" }]} /></div>
+  : p.today.key === "run_pace" ? <div className="mb-4"><Timeline plan={p.shape} label={`Tijdlijn van ${p.length}: inlopen, dan kilometers in je doeltempo met 2 minuten rustig ertussen`} legend={[{ kind: "hard", text: "Doeltempo, 1 km" }, { kind: "easy", text: "Rustig, 2 min" }, { kind: "warm", text: "In- en uitlopen" }]} /></div> : null;
 
 /** De loop vooraf: wat en hoe lang. De uitleg en je hartslagbalk staan op het scherm voor tijdens de loop. */
 export const RunSummary = ({ p }: { p: RunPlan }) => <Card data-testid="samenvatting"><h3 className="mb-3 text-lg font-semibold leading-snug">{p.today.title}</h3><Shape p={p} /><Facts items={runFacts(p)} /></Card>;
 
 /** De loop van vandaag in beeld. */
 export function RunToday({ p, own }: { p: RunPlan; /** Je stelde de grens zelf in. */ own: boolean }) {
-  const start = p.today.key === "run_start", blocks = p.today.key === "run_blocks";
+  const start = p.today.key === "run_start", blocks = ["run_blocks", "run_pace", "run_goal"].includes(p.today.key);
   return (
     <Card data-testid="loop"><Head t={p.today} />
-      <Shape p={p} />{blocks && p.limit !== null && <div className="-mt-3 mb-4 text-sm"><EasyLimit limit={p.limit + 1} own={own} /></div>}
+      <Shape p={p} />{p.today.key === "run_blocks" && p.limit !== null && <div className="-mt-3 mb-4 text-sm"><EasyLimit limit={p.limit + 1} own={own} /></div>}
       {!start && !blocks && p.limit !== null && <div className="mb-4"><HeartBar limit={p.limit} last={p.lastHr} own={own} /></div>}
       <Facts items={runFacts(p)} />
     </Card>

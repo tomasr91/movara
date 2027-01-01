@@ -1,5 +1,6 @@
 // Maakt een kort verslag van elke nieuwe training en stuurt dat als melding. Doet niets zolang meldingen in Movara uit staan.
 import { execFileSync } from "node:child_process";
+import path from "node:path";
 import { appendFile, readFile, rm, writeFile } from "node:fs/promises";
 import { vorige } from "./bewaar.mjs";
 import { addDays, fromInbox, newReports, ownGoals, stillBusy } from "./verslag.mjs";
@@ -10,7 +11,8 @@ const lees = (f) => readFile(f, "utf8").then(JSON.parse).catch(() => null);
 const git = (...a) => execFileSync("git", a, { stdio: "ignore" });
 function vastleggen(tekst) {
   if (TEST) return;
-  git("add", "-A", "inbox", "meldingen");
+  // Draait ook in de map van een tweede persoon, waar een van beide nog kan ontbreken.
+  for (const map of ["inbox", "meldingen"]) try { git("add", "-A", map); } catch { /* bestaat nog niet */ }
   try { git("diff", "--cached", "--quiet"); return; } catch { /* er is iets veranderd */ }
   git("commit", "-m", tekst);
   // De app kan op hetzelfde moment bewaren, dan is een tweede poging nodig.
@@ -55,7 +57,7 @@ while (door && rest > 0) {
   if (TEST) break;
   await new Promise((ok) => setTimeout(ok, rest + 5000));
   git("pull", "--rebase");
-  try { execFileSync("node", ["commit.mjs"], { stdio: "inherit" }); } catch { console.log("Opnieuw ophalen lukte niet, het verslag gaat uit van wat er al was."); }
+  try { execFileSync("node", [path.join(import.meta.dirname, "commit.mjs")], { stdio: "inherit" }); } catch { console.log("Opnieuw ophalen lukte niet, het verslag gaat uit van wat er al was."); }
   vastleggen("Nieuwe gegevens opgehaald");
   commit = await vorige("commit"); rest = Date.now() < EINDE ? stillBusy(commit) : 0;
   if (rest === 0) door = await meld(commit, false);

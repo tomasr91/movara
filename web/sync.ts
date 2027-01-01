@@ -126,8 +126,6 @@ const FILES = { garmin: "garmin.json", commit: "commit.json", health_connect: "w
 const ASK = "ophalen/verzoek.json", ASK_MS = 30 * 60_000, ASK_BUSY_MS = 10 * 60_000, BUSY = "sync:bezig";
 /** Vraagt de repo om nieuwe gegevens, hooguit één keer per half uur over alle toestellen samen, en vaker als je bij de vorige keer nog aan het trainen kon zijn. Het schema van GitHub loopt vaak uren achter. */
 async function askFetch(gh: ReturnType<typeof github>) {
-  // De workflow haalt alleen op voor de hoofdmap.
-  if (folderOf(config()?.repo ?? "")) return;
   const busy = Number(await getMeta(BUSY)), fresh = (t: string | null | undefined) => !!t && Date.now() - Date.parse(t) < (Date.parse(t) < busy ? ASK_BUSY_MS : ASK_MS);
   if (fresh(await getMeta("sync:gevraagd")) || !(await gh.list("inbox")).length) return;
   const old = await gh.read(ASK), at = old && String((JSON.parse(new TextDecoder().decode(old.bytes)) as { at?: string }).at);

@@ -80,8 +80,8 @@ test("een tweede persoon in dezelfde repo houdt alles in een eigen map", async (
   await p.goto("/#/instellingen/gegevens"); await p.getByLabel("Repo").fill("ik/movara-data/anna"); await p.getByLabel("Sleutel").fill(TOKEN); await p.getByRole("button", { name: "Koppelen" }).click(); await expect(p.getByText("Gekoppeld", { exact: true })).toBeVisible();
   await expect.poll(() => repo.has(file)).toBe(true); const hers = Buffer.from(repo.get(file)!.content, "base64").toString(); expect(hers).toContain("61.3"); expect(hers).not.toContain("activities/");
   expect(repo.get("data/movara.json")!.content).toBe(main); expect([...repo.keys()].filter((k) => !k.startsWith("personen/")).length).toBe(had);
-  // De workflow haalt Garmin en COMMIT alleen op voor de hoofdmap.
-  await p.goto("/#/instellingen/integraties"); await expect(p.getByText("1 dag met een meting")).toBeVisible(); await expect(p.getByRole("heading", { name: "Garmin Connect" })).toHaveCount(0);
+  // Een eigen map heeft eigen geheimen.
+  await p.goto("/#/instellingen/integraties"); await expect(p.getByText("1 dag met een meting")).toBeVisible(); for (const name of ["GARMIN_PERSONAL_API_KEY_2", "COMMIT_EMAIL_2", "COMMIT_PASSWORD_2"]) await expect(p.getByText(name)).toBeVisible();
   await c.close(); for (const k of [...repo.keys()]) if (k.startsWith("personen/")) repo.delete(k);
 });
 
