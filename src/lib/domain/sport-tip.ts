@@ -57,7 +57,9 @@ const moved = (t: Top, now: Top) => `je ging op de ${t.name} van ${kg(t.weight)}
 /** Per apparaat van de laatste vier weken wat eraan opvalt. De tips noemen het belangrijkste, het overzicht voor de gym alles. */
 export function judge({ lifts, tests, today, aims: { focus, maxReps } }: CoachData) {
   const recent = lifts.filter((l) => l.date > addDays(today, -28) && l.date <= today && workSets(l).length), by = new Map<string, Top[]>();
-  for (const t of lifts.filter((l) => l.date > addDays(today, -70) && l.date <= today).map((l) => top(l, maxReps))) if (t) (by.get(t.slug) ?? by.set(t.slug, []).get(t.slug)!).push(t);
+  // Deed je op een oefening ooit een gewicht dat niet op de stap past, dan telt dat apparaat per kilo, zoals bij EGYM. Anders werd 15 kg meteen 20.
+  const perKilo = new Set(lifts.filter((l) => l.incrementKg > 0 && workSets(l).some((s) => !Number.isInteger(s.weightKg / l.incrementKg))).map((l) => l.exerciseSlug));
+  for (const t of lifts.filter((l) => l.date > addDays(today, -70) && l.date <= today).map((l) => top(perKilo.has(l.exerciseSlug) ? { ...l, incrementKg: 1 } : l, maxReps))) if (t) (by.get(t.slug) ?? by.set(t.slug, []).get(t.slug)!).push(t);
   const all = [...by.values()].map((h) => h.sort((a, b) => a.date.localeCompare(b.date))).filter((h) => h.at(-1)!.date > addDays(today, -28));
 
   // Te zwaar: duidelijk minder herhalingen dan op de andere oefeningen van dezelfde dag, al vanaf de eerste set. Met een schema verschilt dat aantal met opzet.

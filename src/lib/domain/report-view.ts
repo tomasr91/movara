@@ -56,7 +56,8 @@ function cardio(raw: ActivityRow, d: CoachData): CardioView {
   if (a.distanceM && run) { const diff = old ? Math.round(pace(old) - pace(a)) : 0; stats.push({ label: "Per kilometer", value: clock(pace(a)), ...(Math.abs(diff) >= 5 && { delta: `${clock(Math.abs(diff))} ${diff > 0 ? "sneller" : "rustiger"}`, better: diff > 0 }) }); }
   else if (a.distanceM && ["ride", "walk"].includes(a.category)) stats.push({ label: "Snelheid", value: `${dec(speed(a))} km/u` });
   if (a.avgHr) stats.push({ label: "Hartslag", value: String(a.avgHr) });
-  if (a.vo2max) { const last = d.activities.filter((x) => x.vo2max && x.startedAt < a.startedAt).sort((x, y) => y.startedAt.localeCompare(x.startedAt))[0], diff = last ? Math.round((a.vo2max - last.vo2max!) * 10) / 10 : 0; stats.push({ label: "VO2 max", value: dec(a.vo2max), ...(diff && { delta: signed(diff), better: diff > 0 }) }); }
+  // Net als bij Conditie: pas na genoeg loops met goede gps, anders staat hier een cijfer dat Analyse nog niet vertrouwt.
+  if (a.vo2max && fitnessRuns(d.activities, a.date).enough) { const last = d.activities.filter((x) => x.vo2max && x.startedAt < a.startedAt).sort((x, y) => y.startedAt.localeCompare(x.startedAt))[0], diff = last ? Math.round((a.vo2max - last.vo2max!) * 10) / 10 : 0; stats.push({ label: "VO2 max", value: dec(a.vo2max), ...(diff && { delta: signed(diff), better: diff > 0 }) }); }
   const full = (a.splits ?? []).filter((s) => s.km >= 0.99).map((s) => s.seconds / s.km);
   return { id: a.id, verdict, category: a.category, icon: a.icon, seconds: a.durationS, effort, stats: stats.slice(0, 4), splits: run && full.length >= 3 ? full.map((p, i) => ({ km: i + 1, pace: p })) : [], gpsOff: !!raw.gpsOff, analysis: run ? runAnalysis(a, d.activities, fitnessRuns(d.activities, a.date).count, d.aims.minutes, d.easyHr) : null };
 }

@@ -49,9 +49,13 @@ const HELPS: Partial<Record<MuscleId, MuscleId>> = { shoulders: "chest", triceps
 export const HELPED = Object.keys(HELPS) as MuscleId[];
 /** De spieren die moeten groeien: je nadruk, en wat daarbij hoort. Zonder nadruk alle grote spieren. */
 export const growing = (focus: MuscleId[]): MuscleId[] => (focus.length ? [...new Set([...focus, ...focus.flatMap((m) => HELPS[m] ?? [])])] : MUSCLE_IDS.filter((m) => !HELPED.includes(m)));
-export const enoughSets = (m: MuscleId, focus: MuscleId[]) => (growing(focus).includes(m) ? ENOUGH_SETS : KEEP_SETS);
+/**
+ * Sets per week waarbij een spier genoeg kreeg. Zonder nadruk hoort dat bij hoe vaak je naar de gym wilt: ga je één keer per week,
+ * dan is één vol rondje van twee genoeg. Anders haal je je weekdoel en blijft het spierfiguur toch oranje.
+ */
+export const enoughSets = (m: MuscleId, { focus, strength }: Pick<Aims, "focus" | "strength">) => (growing(focus).includes(m) ? ENOUGH_SETS : KEEP_SETS) / (!focus.length && strength <= 1 ? 2 : 1);
 /** Sets per training, met twee trainingen per week. Een oefening telt voor zijn eerste spier. */
-export const setsPerTraining = (primary: MuscleId[], focus: MuscleId[]): 1 | 2 => (primary.length && enoughSets(primary[0], focus) === ENOUGH_SETS ? 2 : 1);
+export const setsPerTraining = (primary: MuscleId[], focus: MuscleId[]): 1 | 2 => (primary.length && growing(focus).includes(primary[0]) ? 2 : 1);
 
 const and = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} en ${xs.at(-1)}`);
 /** In woorden: "armen en schouders". Biceps en triceps samen zijn je armen. */
@@ -60,7 +64,7 @@ export function muscleNames(muscles: MuscleId[]): string {
   return and([...(arms ? ["armen"] : []), ...muscles.filter((m) => !arms || (m !== "biceps" && m !== "triceps")).map((m) => MUSCLE_LABEL[m].toLowerCase())]);
 }
 /** In woorden, voor onder een cijfer of in een antwoord. */
-export const enoughText = (focus: MuscleId[]) => (!focus.length ? `${ENOUGH_SETS} sets voor elke grote spier en ${KEEP_SETS} voor je ${muscleNames(HELPED)}` : `${ENOUGH_SETS} sets voor je ${muscleNames(growing(focus))} en ${KEEP_SETS} voor de rest`);
+export const enoughText = ({ focus, strength }: Pick<Aims, "focus" | "strength">) => (!focus.length ? `${enoughSets("chest", { focus, strength })} sets voor elke grote spier en ${enoughSets("biceps", { focus, strength })} voor je ${muscleNames(HELPED)}` : `${ENOUGH_SETS} sets voor je ${muscleNames(growing(focus))} en ${KEEP_SETS} voor de rest`);
 
 /** Wat er van je doelen in je instellingen staat, in de schrijfwijze van de database. */
 type AimSettings = { focusMuscles: string[] | null; weekStrength: number; weekCardio: number; weekMinutes: number; maxReps: number };

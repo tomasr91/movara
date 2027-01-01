@@ -23,7 +23,7 @@ export const metadata = { title: "Coach" };
 function Answer({ id, a, d }: { id: AskId; a: Reply; d: CoachData }) {
   const verdict = <><p data-testid="oordeel" className="display text-2xl">{a.verdict}</p><p className="mt-1 text-fg-2">{a.text}</p></>;
   let image: ReactNode = null;
-  if (id === "genoeg") image = !d.aims.focus.length ? <GymWeeks {...gymVisits(d.activities, d.aims.strength, d.today)} className="border-0 bg-transparent p-0 shadow-none" title="Keer gym per week" /> : <SetsPerMuscle data={muscleAttention(d.activities, d.lifts, d.today, d.aims.focus).strength} week={muscleAttention(d.activities, d.lifts, d.today, d.aims.focus, WEEK_DAYS).strength} from={muscleSources(d.activities, d.lifts, d.today).strength} focus={d.aims.focus} />;
+  if (id === "genoeg") image = !d.aims.focus.length ? <GymWeeks {...gymVisits(d.activities, d.aims.strength, d.today)} className="border-0 bg-transparent p-0 shadow-none" title="Keer gym per week" /> : <SetsPerMuscle data={muscleAttention(d.activities, d.lifts, d.today, d.aims).strength} week={muscleAttention(d.activities, d.lifts, d.today, d.aims, WEEK_DAYS).strength} from={muscleSources(d.activities, d.lifts, d.today).strength} focus={d.aims.focus} />;
   return (
     <div className="mx-auto max-w-xl">
       <PageHeader back={{ href: "/coach", label: "Coach" }} title={ASK.find((x) => x.id === id)!.q} />
