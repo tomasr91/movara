@@ -1,4 +1,4 @@
-import { FoodPatternCard } from "@/components/food-need";
+import { FoodPatternCard } from "@/components/food-pattern";
 import { ChartCard, SimpleBars } from "@/components/charts";
 import { Empty } from "@/components/ui";
 import { foodPatterns } from "@/lib/domain/food-patterns";

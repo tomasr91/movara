@@ -13,7 +13,7 @@ export function flows(o: { page: () => Page }) {
   const basis = () => {
     test("lege app toont een begin, geen cijfers", async () => {
       await go("/"); await expect(page.getByText("Begin met je eerste gegevens")).toBeVisible();
-      for (const p of ["/voeding", "/activiteiten", "/instellingen/voeding", "/analyse", "/lichaam", "/coach", "/coach/chat", "/doelen", "/instellingen", "/instellingen/doelen", "/instellingen/integraties", "/instellingen/gegevens"]) {
+      for (const p of ["/activiteiten", "/instellingen/voeding", "/analyse", "/lichaam", "/coach", "/coach/chat", "/doelen", "/instellingen", "/instellingen/doelen", "/instellingen/integraties", "/instellingen/gegevens"]) {
         await go(p); await expect(page.locator("main h1").first()).toBeVisible(); await expect(page.getByText(/^(Niet gevonden|Deze pagina laadt niet)$/), p).toHaveCount(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${p} loopt buiten beeld`).toBeLessThanOrEqual(0);
       }
@@ -165,7 +165,7 @@ export function flows(o: { page: () => Page }) {
     test("weekdoel op Home, zonder tip", async () => {
       // Twee krachttrainingen vandaag zijn samen één keer. De rit van gisteren en de loop van vandaag zijn twee keer cardio.
       await go("/"); await expect(page.getByRole("button", { name: "Weekdoel aanpassen. Kracht 1 van 2, Cardio 2 van 1" })).toBeVisible(); await expect(page.getByText(/tip gelukt|vraag de coach/i)).toHaveCount(0); await expect(page.getByRole("link", { name: /aangeraden voor je volgende keer$/ })).toHaveCount(1);
-      await page.getByRole("navigation", { name: "Waar op letten" }).getByRole("link", { name: "Voeding" }).click(); await expect(page.getByTestId("nodig")).toContainText(/gram eiwit|is binnen/); await expect(page.getByTestId("patroon")).toHaveCount(0); await go("/");
+      await expect(page.getByRole("navigation", { name: "Waar op letten" }).getByRole("link")).toHaveCount(2); await go("/voeding"); await expect(page.getByTestId("eiwit")).toBeVisible(); await go("/sportschool"); await expect(page.getByTestId("waarom")).toHaveText("Nu het handigst: je liep vandaag al. Kracht brengt je dichter bij je doel, spieropbouw."); await go("/");
       await page.getByRole("link", { name: /^Gym/ }).click(); await expect(page.getByRole("heading", { name: "Gym", exact: true })).toBeVisible(); await expect(page.getByText("Nog geen apparaten")).toBeVisible();
       // Een set buiten EGYM: eerst via het formulier, daarna met één tik, en ook weer weg te halen.
       const loose = page.getByTestId("losse-sets"); await expect(loose.getByTestId("extra")).toHaveText([/Shoulder press.*2x/]); await expect(page.getByTestId("thuis").getByTestId("extra")).toHaveText([/Dumbbell curl.*2x/, /Overhead triceps extension.*2x/]); await loose.getByRole("button", { name: "Andere", exact: true }).click(); await sheet().getByLabel("Oefening zoeken").fill("shoulder press"); await expect(sheet().getByRole("listitem")).toHaveCount(2); await page.keyboard.press("Escape"); await expect(sheet()).toHaveCount(0); await loose.getByRole("button", { name: "Set Shoulder press toevoegen" }).click();
@@ -211,7 +211,7 @@ export function flows(o: { page: () => Page }) {
       await go("/coach"); await expect(page.getByTestId("keuze")).toHaveCount(0);
       await page.getByRole("link", { name: "Word ik sterker?" }).click(); await expect(page.getByTestId("oordeel")).toBeVisible(); await expect(page.getByRole("button", { name: /Leg extension/ })).toBeVisible();
       await go("/coach?vraag=genoeg"); await expect(page.getByText(/^Krijgen je .* genoeg\?$/)).toBeVisible();
-      await go("/voeding"); await expect(page.getByTestId("patroon").first()).toContainText("Streepje is je doel");
+      await go("/analyse?deel=voeding"); await expect(page.getByTestId("patroon").first()).toContainText("Streepje is je doel");
       await go("/sportschool/training"); await expect(page.getByTestId("apparaat").first()).toBeVisible();
       await page.getByTestId("apparaat").first().click(); await expect(sheet().locator("animate").first()).toBeAttached(); await page.keyboard.press("Escape"); await expect(sheet()).toHaveCount(0);
       await go("/instellingen/gegevens"); await advanced(); await page.getByRole("main").getByRole("button", { name: "Naar mijn gegevens" }).click(); await expect(page.getByText("Demo-gegevens.")).toHaveCount(0);

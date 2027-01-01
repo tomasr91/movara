@@ -1,5 +1,5 @@
 import { RunSummary } from "@/components/run-plan";
-import { SessionTips, StartButton } from "@/components/session-brief";
+import { SessionTips, StartButton, WhyNext } from "@/components/session-brief";
 import { PageHeader, Section } from "@/components/ui";
 import { analyse } from "@/lib/domain/insights";
 import { nextUp } from "@/lib/domain/next-up";
@@ -14,7 +14,8 @@ export default async function RunBrief() {
   const ctx = await getContext(), [d, tips] = await Promise.all([coachData(ctx), sessionTips(ctx.profileId)]), next = nextUp(d, ctx.weekGoal);
   return (
     <div className="mx-auto max-w-xl">
-      <PageHeader back={{ href: "/", label: "Home" }} title="Hardlopen" sub={next.key === "run" ? `Volgende. ${next.reason}.` : undefined} />
+      <PageHeader back={{ href: "/", label: "Home" }} title="Hardlopen" />
+      {next.key === "run" && <WhyNext n={next} />}
       <SessionTips tips={tipsForNext(tips, "run", d.activities, ctx.today)} />
       <Section title="Je training"><RunSummary p={runPlan(d, analyse(d))} /></Section>
       <StartButton session="run" href="/hardlopen/training" />

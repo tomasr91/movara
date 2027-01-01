@@ -12,6 +12,8 @@ export const SessionTips = ({ tips }: { tips: SessionTip[] }) => tips.length > 0
   <Section title="Let deze keer op"><Card><ol className="space-y-4">{tips.map((t, i) => (
     <li key={t.key} data-testid="vooraf-tip" className="flex gap-3"><span aria-hidden className="figure grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft text-sm text-accent-text">{i + 1}</span><div className="min-w-0"><p className="font-semibold leading-snug">{t.title}</p><p className="mt-0.5 text-fg-2">{t.text}</p></div></li>))}</ol></Card></Section>
 );
+/** Waarom deze training nu het handigst is voor je doelen. */
+export const WhyNext = ({ n }: { n: { reason: string; helps: string } }) => <p data-testid="waarom" className="mb-5 rounded-2xl bg-accent-soft px-4 py-3"><span className="font-semibold">Nu het handigst: </span>{n.reason[0].toLowerCase() + n.reason.slice(1)}. {n.helps}.</p>;
 export const StartButton = ({ session, href }: { session: Session; href: string }) => <div className="pointer-events-none sticky bottom-20 z-10 mt-5 lg:bottom-6"><LinkButton href={href} variant="primary" size="lg" className="pointer-events-auto w-full shadow-[0_6px_20px_rgb(0_0_0/0.18)]" onClick={() => markStarted(session)}><Play />Start training</LinkButton></div>;
 
 /** Eén stap van de training, met de volgorde ervoor. */

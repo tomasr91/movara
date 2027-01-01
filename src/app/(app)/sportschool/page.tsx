@@ -1,4 +1,4 @@
-import { RoundTiles, SessionTips, StartButton, Step } from "@/components/session-brief";
+import { RoundTiles, SessionTips, StartButton, Step, WhyNext } from "@/components/session-brief";
 import { Card, Empty, PageHeader, Section } from "@/components/ui";
 import { analyse } from "@/lib/domain/insights";
 import { looseExercises } from "@/lib/domain/loose-sets";
@@ -15,7 +15,8 @@ export default async function GymBrief() {
   const ctx = await getContext(), [d, sets, tips] = await Promise.all([coachData(ctx), looseSets(ctx.profileId), sessionTips(ctx.profileId)]), p = gymPlan(d, analyse(d), looseExercises(sets, ctx.today)), next = nextUp(d, ctx.weekGoal), round = gymRounds(p.machines);
   return (
     <div className="mx-auto max-w-xl">
-      <PageHeader back={{ href: "/", label: "Home" }} title="Naar de gym" sub={next.key === "gym" ? `Volgende. ${next.reason}.` : undefined} />
+      <PageHeader back={{ href: "/", label: "Home" }} title="Naar de gym" />
+      {next.key === "gym" && <WhyNext n={next} />}
       <SessionTips tips={tipsForNext(tips, "gym", d.activities, ctx.today)} />
       <Section title={p.phase === "after" ? "De volgende keer" : "Je training"}>
         {!p.machines.length ? <Empty title="Nog geen apparaten" text="Na een krachttraining met sets staat hier wat je gaat doen." /> : (
