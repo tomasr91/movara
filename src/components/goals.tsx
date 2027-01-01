@@ -4,13 +4,13 @@ import { cn } from "@/lib/cn";
 import { muscleNames, type Aims, type BodyAim, type BodyAimId } from "@/lib/domain/aims";
 import { PROTEIN_PER_KG, proteinFloor, proteinGoal } from "@/lib/domain/body";
 import { GOALS, GOAL_LABEL, MUSCLE_IDS, MUSCLE_LABEL, type Goal, type MuscleId } from "@/lib/domain/types";
-import { dateShort, dec, inputNum, parseNum } from "@/lib/format";
-import { saveAims, saveBodyGoal, saveEasyHr, saveFitnessGoal, saveWeekGoal } from "@/server/actions/settings";
-import { Choice, Field, Input, NumberInput, Sheet, useAction } from "./client";
+import { dec, inputNum, parseNum } from "@/lib/format";
+import { saveAims, saveBodyGoal, saveEasyHr, saveWeekGoal } from "@/server/actions/settings";
+import { Choice, Field, NumberInput, Sheet, useAction } from "./client";
 import { Button, Rows, Section } from "./ui";
 
 type Own = { mode: "auto" | "manual"; perKg: number | null; manual: number | null };
-type Props = { goal: Goal; aims: Aims; deadline: string | null; easyHr: number | null; protein: { grams: number; top: number }; /** Gemiddelde van de laatste week, van de weegschaal. */ weight: number | null; /** Waar je lichaam nu op staat. */ body: BodyAim; own: Own };
+type Props = { goal: Goal; aims: Aims; easyHr: number | null; protein: { grams: number; top: number }; /** Gemiddelde van de laatste week, van de weegschaal. */ weight: number | null; /** Waar je lichaam nu op staat. */ body: BodyAim; own: Own };
 const SAVED = "Doel bijgewerkt", up = (t: string) => t[0].toUpperCase() + t.slice(1);
 
 /** Eén doel: wat het is en waar het op staat. Een tik opent het aanpassen, met wat het stuurt. */
@@ -47,15 +47,6 @@ function Amount({ label, unit, value, field, done }: { label: string; unit: stri
   const [v, set] = useState(inputNum(value)), a = useAction(saveAims, { success: SAVED, done }), n = parseNum(v);
   return <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (n !== null) a.run({ [field]: n }); }}><Field label={label}>{(id) => <NumberInput id={id} unit={unit} value={v} onChange={(e) => set(e.target.value)} />}</Field><Save off={a.pending || n === null} /></form>;
 }
-function Fitness({ target, deadline, done }: { target: number | null; deadline: string | null; done: () => void }) {
-  const [v, set] = useState(inputNum(target)), [day, setDay] = useState(deadline ?? ""), a = useAction(saveFitnessGoal, { success: SAVED, done }), n = parseNum(v);
-  return (
-    <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (n) a.run({ target: n, deadline: day || null }); }}>
-      <div className="grid grid-cols-2 gap-3"><Field label="VO2 max">{(id) => <NumberInput id={id} unit="" value={v} onChange={(e) => set(e.target.value)} />}</Field><Field label="Vóór, optioneel">{(id) => <Input id={id} type="date" value={day} onChange={(e) => setDay(e.target.value)} />}</Field></div>
-      <Save off={a.pending || !n} />
-    </form>
-  );
-}
 function Body({ id, label, unit, value, now, done }: { id: BodyAimId; label: string; unit: string; value: number | null; now: number | null; done: () => void }) {
   const [v, set] = useState(inputNum(value)), a = useAction(saveBodyGoal, { success: SAVED, done }), n = parseNum(v);
   return <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); a.run({ id, target: n }); }}><Field label={`Doel voor ${label.toLowerCase()}`} hint={`${now === null ? "" : `Nu ${dec(now)}${unit === "%" ? "%" : ` ${unit}`}. `}Leeg betekent geen doel.`}>{(i) => <NumberInput id={i} unit={unit} value={v} onChange={(e) => set(e.target.value)} />}</Field><Save off={a.pending} /></form>;
@@ -77,8 +68,8 @@ function Protein({ goal, weight, own, done }: { goal: Goal; weight: number | nul
   );
 }
 
-export function Goals({ goal, aims, deadline, easyHr, protein, weight, own, body }: Props) {
-  const BODY = [["muscle", "Spier", "kg", "De lijn in je grafiek bij Lichaam. De tips over kracht letten erop dat er spier bij komt."], ["fat", "Vet", "%", "De lijn in je grafiek bij Lichaam. De tips letten erop dat je vet daalt."]] as const;
+export function Goals({ goal, aims, easyHr, protein, weight, own, body }: Props) {
+  const BODY = [["muscle", "Spier", "kg", "Je einddoel. De tussendoelen staan bij Analyse, Lichaam. De tips over kracht letten erop dat er spier bij komt."], ["fat", "Vet", "%", "Je einddoel. De tussendoelen staan bij Analyse, Lichaam. Hier stuurt je hardlopen op: rustig, en steeds iets langer."]] as const;
   const times = (n: number) => (n ? `${n} keer` : "Geen doel");
   return (
     <>
@@ -92,7 +83,6 @@ export function Goals({ goal, aims, deadline, easyHr, protein, weight, own, body
         <Row label="Herhalingen per set" value={`Hooguit ${aims.maxReps}`} steers="Een tip vraagt nooit om meer. Kan het zwaarder, dan gaat het gewicht omhoog.">{(close) => <Amount label="Hooguit" unit="keer" value={aims.maxReps} field="maxReps" done={close} />}</Row>
       </Rows></Section>
       <Section title="Conditie"><Rows>
-        <Row label="VO2 max" value={aims.vo2max ? `${dec(aims.vo2max)}${deadline ? ` vóór ${dateShort(deadline)}` : ""}` : "Nog geen doel"} steers="Staat in je grafiek bij Conditie.">{(close) => <Fitness target={aims.vo2max} deadline={deadline} done={close} />}</Row>
         <Row label="Cardio per week" value={times(aims.cardio)} steers="Telt vanaf 15 minuten op een dag.">{(close) => <Times label="Cardio per week" value={aims.cardio} save={(n) => ({ strength: aims.strength, cardio: n })} done={close} />}</Row>
         <Row label="Minuten cardio per week" value={`${aims.minutes} min`} steers="De lijn in je grafiek bij Conditie.">{(close) => <Amount label="Per week" unit="min" value={aims.minutes} field="weekMinutes" done={close} />}</Row>
         <Row label="Rustig lopen" value={easyHr ? `Onder ${easyHr}` : "Zones van Garmin"} steers="Onder deze hartslag geldt een loop als rustig.">{(close) => <Easy value={easyHr} done={close} />}</Row>

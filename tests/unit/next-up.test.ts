@@ -25,8 +25,8 @@ it("raadt altijd één van de twee aan, met een feit als reden", () => {
 });
 it("zegt bij welk doel het helpt", () => {
   expect(next([2], [4]).helps).toBe("Kracht brengt je dichter bij je doel, spieropbouw"); expect(next([0], [2]).helps).toBe("Hardlopen brengt je dichter bij een betere conditie");
-  const aims = { ...AIMS, vo2max: 50, body: { muscle: 62.5, fat: 14 } };
-  expect(next([2], [4], 40, aims).helps).toBe("Kracht brengt je dichter bij 62,5 kg spier"); expect(next([0], [2], 40, aims).helps).toBe("Hardlopen brengt je dichter bij 14% vet en VO2 max 50");
+  const aims = { ...AIMS, body: { muscle: 62.5, fat: 14 } };
+  expect(next([2], [4], 40, aims).helps).toBe("Kracht brengt je dichter bij 62,5 kg spier"); expect(next([0], [2], 40, aims).helps).toBe("Hardlopen brengt je dichter bij 14% vet");
 });
 it("zegt het als je beter kunt wachten, en wanneer het wel kan", () => {
   const hold = (key: "gym" | "run", ...x: Parameters<typeof input>) => holdOff(input(...x), key);

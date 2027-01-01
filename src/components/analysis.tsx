@@ -77,18 +77,18 @@ export function BodyTile({ last, line, rows, goals, today }: { last: { date: str
   return (
     <Tile href="/analyse?deel=gewicht" title="Lichaam" value={last ? dec(last.value) : null} unit={last ? `kg, ${dateRelative(last.date, today).toLowerCase()}` : "Nog geen meting"} caption={!goals.length && line.length > 1 ? `Gewicht, ${line.length} metingen` : undefined}
       kpis={[...(muscle && !has("muscle") ? [{ label: "Spier", value: `${dec(muscle.now)} kg` }] : []), ...(fat && !has("fat") ? [{ label: "Vet", value: `${dec(fat.now)}%` }] : [])]}>
-      {goals.length ? <span className="flex flex-col gap-7 pt-3">{goals.map((g) => <GoalTrack key={g.id} g={g} small />)}</span> : line.length > 1 && <Line line={line} />}
+      {goals.length ? <span className="flex flex-col gap-7 pt-3">{goals.map((g) => <GoalTrack key={g.id} g={g} today={today} small />)}</span> : line.length > 1 && <Line line={line} />}
     </Tile>
   );
 }
 
-/** Voeding: eiwit per dag tegenover je doel. Een dag die niet af is ingevuld blijft grijs. */
-export function ProteinTile({ trend, goal, top }: { trend: ProteinTrend; goal: number; top: number }) {
+/** Voeding: eiwit per dag, groen op dagen met genoeg. Een dag die niet af is ingevuld blijft grijs. Het doel zelf staat op Home. */
+export function ProteinTile({ trend }: { trend: ProteinTrend }) {
   const week = trend.days.slice(-7), any = week.some((d) => d.grams);
   return (
     <Tile href="/analyse?deel=voeding" title="Voeding" value={trend.perDay === null ? null : dec(trend.perDay)} unit={trend.perDay !== null ? "g eiwit per dag" : any ? "Nog geen volle dag ingevuld" : "Nog niets ingevuld deze week"} caption={any ? "Laatste 7 dagen" : undefined}
-      kpis={[...(any ? [{ label: "Doel gehaald", value: `${trend.met} van 7` }] : []), { label: "Doel", value: `${goal} tot ${top} g` }]}>
-      {any && <Bars goal={goal} text={`Gram eiwit per dag: ${week.map((d) => `${weekdayShort(d.date)} ${d.grams}`).join(", ")}. Doel ${goal}`} items={week.map((d) => ({ key: d.date, value: d.grams, color: d.grams >= d.goal ? "var(--good)" : d.full ? "var(--enough-low)" : "var(--enough-none)", label: weekdayShort(d.date) }))} />}
+      kpis={any ? [{ label: "Genoeg", value: `${trend.met} van 7` }] : []}>
+      {any && <Bars text={`Gram eiwit per dag: ${week.map((d) => `${weekdayShort(d.date)} ${d.grams}`).join(", ")}`} items={week.map((d) => ({ key: d.date, value: d.grams, color: d.grams >= d.goal ? "var(--good)" : d.full ? "var(--enough-low)" : "var(--enough-none)", label: weekdayShort(d.date) }))} />}
     </Tile>
   );
 }

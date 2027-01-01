@@ -21,11 +21,10 @@ export type Aims = {
   /** Zo vaak per week. */ strength: number; cardio: number;
   /** Minuten cardio per week. */ minutes: number;
   /** Zoveel herhalingen per set raadt Movara hooguit aan. */ maxReps: number;
-  vo2max: number | null;
   /** Waar je lichaam heen mag. */ body: BodyAim;
 };
 /** Zolang je zelf niets kiest. Tien herhalingen is een standaardrondje EGYM: langer bezig zijn houdt anderen op. */
-export const AIMS: Aims = { focus: ["shoulders", "biceps", "triceps"], strength: 2, cardio: 1, minutes: 60, maxReps: 10, vo2max: null, body: { muscle: null, fat: null } };
+export const AIMS: Aims = { focus: ["shoulders", "biceps", "triceps"], strength: 2, cardio: 1, minutes: 60, maxReps: 10, body: { muscle: null, fat: null } };
 
 /** Vanaf zoveel sets per week is een spier genoeg getraind om te groeien: ongeveer het minimum waarbij groei aantoonbaar is. */
 const ENOUGH_SETS = 4;
@@ -50,4 +49,4 @@ export const enoughText = (focus: MuscleId[]) => (growing(focus).length === MUSC
 
 /** Wat er van je doelen in je instellingen staat, in de schrijfwijze van de database. */
 type AimSettings = { focusMuscles: string[] | null; weekStrength: number; weekCardio: number; weekMinutes: number; maxReps: number };
-export const toAims = (x: AimSettings, vo2max: number | null, body: BodyAim = AIMS.body): Aims => ({ focus: x.focusMuscles ? MUSCLE_IDS.filter((m) => x.focusMuscles!.includes(m)) : AIMS.focus, strength: x.weekStrength, cardio: x.weekCardio, minutes: x.weekMinutes, maxReps: x.maxReps, vo2max, body });
+export const toAims = (x: AimSettings, body: BodyAim = AIMS.body): Aims => ({ focus: x.focusMuscles ? MUSCLE_IDS.filter((m) => x.focusMuscles!.includes(m)) : AIMS.focus, strength: x.weekStrength, cardio: x.weekCardio, minutes: x.weekMinutes, maxReps: x.maxReps, body });

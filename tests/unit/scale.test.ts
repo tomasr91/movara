@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bodyRows, bodySplit, type BodyPoint } from "@/lib/domain/body";
+import { bodyRows, type BodyPoint } from "@/lib/domain/body";
 import { toWeights } from "@/lib/domain/scale-parse";
 
 const none = { fatPct: null, leanKg: null, boneKg: null, waterKg: null, bmrKcal: null };
@@ -9,11 +9,10 @@ describe("samenstelling", () => {
   it("rekent spier uit vetvrije massa en bot", () => {
     const w = [point("2026-02-01", 70, 20, 56), point("2026-03-01", 70, 18, 57.4)], rows = bodyRows(w, "2026-03-02");
     expect(rows.map((r) => r.id)).toEqual(["muscle", "fat"]); expect(rows[0].now).toBeCloseTo(54.4); expect(rows[0].change!.days).toBe(28); expect(rows[0].change!.value).toBeCloseTo(1.4);
-    const s = bodySplit(w)!; expect(s.muscle + s.fat + s.bone).toBeCloseTo(70); expect(s.fat).toBeCloseTo(12.6);
   });
   it("laat weg wat de weegschaal niet meet, en een verschil binnen twee weken", () => {
     const rows = bodyRows([point("2026-02-25", 70, 20), point("2026-03-01", 70, 19), point("2026-03-02", 70, null)], "2026-03-02");
-    expect(rows).toMatchObject([{ id: "fat", now: 19, change: null }]); expect(bodySplit([point("2026-03-01", 70, 19)])).toBeNull();
+    expect(rows).toMatchObject([{ id: "fat", now: 19, change: null }]);
   });
 });
 describe("metingen van de weegschaal", () => {

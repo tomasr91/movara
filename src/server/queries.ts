@@ -141,7 +141,7 @@ const strengthTests = cache(async (profileId: string): Promise<StrengthTest[]> =
 export const coachData = cache(async (ctx: Ctx): Promise<CoachData> => {
   const [activities, l, protein, weights, recovery, tests, g] = await Promise.all([sportActivities(ctx.profileId), lifts(ctx.profileId), nutritionDays(ctx), weightPoints(ctx.profileId), recoveryLogs(ctx.profileId), strengthTests(ctx.profileId), goals(ctx.profileId)]);
   return {
-    today: ctx.today, goal: ctx.goal, aims: toAims(ctx.settings, g.outcome.find((x) => x.kind === "vo2max")?.target ?? null, toBodyAim(g.outcome)), easyHr: ctx.settings.easyHr, activities: withEasy(trusted(activities), ctx.settings.easyHr), lifts: l, tests, protein: protein.map((p) => ({ date: p.date, grams: p.protein, goal: p.goal })), proteinGoal: ctx.protein.grams,
+    today: ctx.today, goal: ctx.goal, aims: toAims(ctx.settings, toBodyAim(g.outcome)), easyHr: ctx.settings.easyHr, activities: withEasy(trusted(activities), ctx.settings.easyHr), lifts: l, tests, protein: protein.map((p) => ({ date: p.date, grams: p.protein, goal: p.goal })), proteinGoal: ctx.protein.grams,
     weights: weights.map((w) => ({ date: w.date, value: w.value, fat: w.fat, muscle: muscleKg(w) })), recovery,
   };
 });

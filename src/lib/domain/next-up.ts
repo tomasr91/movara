@@ -12,11 +12,10 @@ type NextUp = { key: "gym" | "run"; reason: string; helps: string };
 const RUNS = 1;
 const ago = (n: number) => (n === 0 ? "vandaag" : n === 1 ? "gisteren" : `${n} dagen geleden`);
 
-/** Kracht is er voor spier, een loop voor vet en conditie. Zonder zo'n doel telt je hoofddoel of je conditie. */
+/** Kracht is er voor spier, een loop voor vet. Zonder zo'n doel telt je hoofddoel of je conditie. */
 function helps(key: NextUp["key"], { aims, goal }: CoachData): string {
   if (key === "gym") return `Kracht brengt je dichter bij ${aims.body.muscle !== null ? `${dec(aims.body.muscle)} kg spier` : `je doel, ${GOAL_LABEL[goal].toLowerCase()}`}`;
-  const to = [...(aims.body.fat !== null ? [`${dec(aims.body.fat)}% vet`] : []), ...(aims.vo2max !== null ? [`VO2 max ${dec(aims.vo2max)}`] : [])];
-  return `Hardlopen brengt je dichter bij ${to.length ? to.join(" en ") : "een betere conditie"}`;
+  return `Hardlopen brengt je dichter bij ${aims.body.fat !== null ? `${dec(aims.body.fat)}% vet` : "een betere conditie"}`;
 }
 
 /** Altijd precies één van de twee, ook als er deze week niets meer ontbreekt. */

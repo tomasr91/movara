@@ -25,7 +25,7 @@ const HELD = { yes: "Ja", almost: "Bijna", no: "Nog niet" }, FITTER = { up: "Sne
 const percent = (n: number) => `${dec(Math.abs(n) * 100, 0)}%`;
 
 /** Vier dingen die je van deze loop leert, elk een klein beeld. De uitleg en de cijfers staan achter een tik. */
-export function RunInsights({ a, aim }: { a: RunAnalysis; /** Je doel voor de VO2 max. */ aim: number | null }) {
+export function RunInsights({ a }: { a: RunAnalysis }) {
   const { easy, held, fitter, goal } = a, over = easy?.kms.filter((k) => !k.easy) ?? [], top = Math.max(...(easy?.kms.map((k) => k.hr) ?? [0])), best = Math.max(held?.first ?? 0, held?.second ?? 0), quick = Math.min(...(fitter?.runs.map((r) => r.pace) ?? [0]));
   return (
     <section aria-label="Wat je hiervan leert" className="grid grid-cols-2 gap-2">
@@ -41,9 +41,9 @@ export function RunInsights({ a, aim }: { a: RunAnalysis; /** Je doel voor de VO
         <p>Dit is je tempo omgerekend naar hartslag {Math.round(fitter.hr)}. Word je fitter, dan loop je bij dezelfde hartslag sneller.</p>
         <p className="text-fg-2">{fitter.enough ? `Je was ${fitter.level === "same" ? "ongeveer even snel als" : `${percent(fitter.change)} ${fitter.level === "up" ? "sneller" : "langzamer"} dan`} in je eerdere loops. Mogelijk speelt het weer of je slaap mee.` : "Vanaf 4 vergelijkbare loops staat hier een conclusie. Tot dan kan het verschil toeval zijn."}</p>
         <Table head={["Loop", "Per kilometer"]} rows={fitter.runs.map((r) => [dateShort(r.date), clock(r.pace)])} /></Tile>}
-      <Tile id="doel" title={goal.vo2 && aim ? "Doel VO2 max" : "Naar je doel"} value={goal.vo2 && aim ? `${dec(goal.vo2)} van ${dec(aim)}` : `${goal.minutes} min`} note={goal.vo2 && aim ? `${goal.minutes} min cardio, streep ${goal.target}` : "cardio in 7 dagen"} picture={<Lane value={goal.minutes} target={goal.target} color={RUN} label={`${goal.minutes} van ${goal.target} minuten cardio`} />}>
-        <p>Je deed in 7 dagen {goal.minutes} minuten cardio. Eén rustige loop en één keer korte blokken per week brengen je dichter bij een betere conditie. Samen is dat ongeveer {goal.target} minuten.</p>
-        {goal.vo2 && <Table head={["VO2 max", ""]} rows={[["Deze loop", dec(goal.vo2)], ...(aim ? [["Je doel", dec(aim)]] : [])]} />}
+      <Tile id="doel" title="Naar je doel" value={`${goal.minutes} min`} note="cardio in 7 dagen" picture={<Lane value={goal.minutes} target={goal.target} color={RUN} label={`${goal.minutes} van ${goal.target} minuten cardio`} />}>
+        <p>Je deed in 7 dagen {goal.minutes} minuten cardio. Je doel is {goal.target} minuten per week: één rustige loop en één keer korte blokken op de fiets.</p>
+        {goal.vo2 && <Table head={["VO2 max", ""]} rows={[["Deze loop", dec(goal.vo2)]]} />}
         {goal.vo2 && <p className="text-fg-2">{goal.rough ? "Je horloge schat dit getal. Na een paar loops met goede gps zegt het meer." : "Je horloge schat dit getal, dus let op de lijn over een paar weken."}</p>}</Tile>
     </section>
   );

@@ -25,7 +25,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
         <ReportNotes items={notes} />
         {v.strength && <StrengthReport v={v.strength} won={v.report.won.filter((t) => v.cardio.length === 0 || !/run|ride/.test(t.key))} />}
         {v.nextRun && <NextRun p={v.nextRun} />}
-        {v.cardio.map((c, i) => <Fragment key={c.id}><CardioReport v={c} won={i ? [] : v.report.won.filter((t) => !v.strength || /run|ride/.test(t.key))} />{c.analysis && <RunInsights a={c.analysis} aim={d.aims.vo2max} />}</Fragment>)}
+        {v.cardio.map((c, i) => <Fragment key={c.id}><CardioReport v={c} won={i ? [] : v.report.won.filter((t) => !v.strength || /run|ride/.test(t.key))} />{c.analysis && <RunInsights a={c.analysis} />}</Fragment>)}
         <NextSteps items={v.next} />
         <details className="group pt-2"><summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-1 text-sm font-medium text-fg-2 hover:text-fg [&::-webkit-details-marker]:hidden">Details en aanpassen<ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" /></summary>
           <Rows className="mt-1">{acts.map((a) => <ActivityItem key={a.id} a={a} today={ctx.today} showDate={false} />)}</Rows></details>

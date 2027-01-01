@@ -37,6 +37,10 @@ describe("wat je van een loop leert", () => {
     expect(plan(2700, 14, 18).length).toBe("50 min"); expect(plan(2700, 14, 18).today.why).toContain("bij je doel van 14% vet"); expect(plan(3900, 14, 18).length).toBe("60 min"); expect(plan(2700, 14).length).toBe("50 min");
     expect(plan(2700, 14, 13.5).length).toBe("45 min"); expect(plan(2700, null, 18).length).toBe("45 min"); expect(plan(2700, null, 18).today.why).not.toContain("vet");
   });
+  it("houdt elke loop rustig zolang je boven je vetdoel zit, ook zonder blokken op de fiets", () => {
+    const plan = (fat: number | null) => runPlan({ ...data([1, 4, 8, 12].map((n) => run(`2026-12-${String(20 - n).padStart(2, "0")}`))), aims: { ...AIMS, body: { muscle: null, fat } } });
+    expect(plan(null).today.key).toBe("run_blocks"); expect(plan(14).today.key).toBe("run_easier"); expect(plan(14).later.map((t) => t.key)).not.toContain("run_harder");
+  });
   it("geeft in het verslag en bij Hardlopen hetzelfde advies", () => {
     const d = data([run(day, { durationS: 2050 }), { ...run("2026-12-18"), id: "fiets", category: "ride", source: "commit", splits: null } as ActivityRow]), v = reportView(d, day)!;
     expect(v.nextRun).toEqual(runPlan(d)); expect(v.nextRun).toMatchObject({ length: "40 min", pace: 495, limit: 144, today: { title: "Loop 40 minuten rustig" } }); expect(v.nextRun!.today.step).toContain("8:15 per kilometer");

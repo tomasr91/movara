@@ -1,5 +1,5 @@
 import { BODY_AIMS, BODY_KIND, type BodyAimId } from "./aims";
-import { addDays, diffDays } from "./dates";
+import { addDays, addMonths, dayInZone, diffDays, monthStart } from "./dates";
 import type { Goal } from "./types";
 
 export type DayValue = { date: string; value: number };
@@ -59,23 +59,46 @@ export function bodyRows(points: BodyPoint[], today: string): BodyRow[] {
     return [{ id, now: last.value, change: days >= CHANGE_MIN ? { value: mean.at(-1)!.value - old.value, days } : null, points: mean.map((p, i) => ({ ...p, raw: raw[i].value })).filter((p) => p.date >= addDays(today, -365)) }];
   });
 }
-/** Spier, vet en bot in kilo's van de laatste meting die dat alle drie geeft. Samen het hele gewicht, want vet is wat er naast de vetvrije massa overblijft. */
-export function bodySplit(points: BodyPoint[]): { date: string; muscle: number; fat: number; bone: number } | null {
-  const p = points.filter((x) => x.lean !== null && x.bone !== null).at(-1);
-  return p ? { date: p.date, muscle: p.lean! - p.bone!, fat: p.value - p.lean!, bone: p.bone! } : null;
+/**
+ * Zoveel verandert er realistisch in drie maanden. Spier: krachttraining geeft in onderzoek gemiddeld 1,1 kg vetvrije massa in
+ * 13 weken (Morton e.a., 2018), maar zo snel blijft het geen jaar gaan en vet verliezen remt. Vet: ruim haalbaar bij een klein tekort.
+ */
+const STEP: Record<BodyAimId, number> = { muscle: 0.6, fat: 1.3 }, STEP_MONTHS = 3;
+/** Een stap is pas gehaald op het gemiddelde van minstens zoveel metingen in twee weken, want één weging schommelt te veel. */
+const SURE_DAYS = 14, SURE_COUNT = 3;
+/** Een tussendoel. `date` is wanneer je het haalde, of wanneer het op de planning staat. */
+export type BodyStep = { value: number; date: string; reached: boolean };
+/** Drie maanden verder, op de eerste van de maand die het dichtst bij ligt. */
+const stepAfter = (d: string) => monthStart(addMonths(addDays(d, 15), STEP_MONTHS));
+/** De weg naar je einddoel in gelijke stappen. Haal je er een eerder, dan schuift de rest naar voren. Is de dag voorbij en ben je er nog niet, dan krijg je er steeds een maand bij. */
+export function bodySteps(id: BodyAimId, points: DayValue[], o: { start: number; target: number; since: string; today: string }): BodyStep[] {
+  const way = o.target - o.start, n = Math.max(1, Math.round(Math.abs(way) / STEP[id])), up = way > 0;
+  const own = points.filter((p) => p.date >= o.since).sort((a, b) => a.date.localeCompare(b.date));
+  const sure = own.flatMap((p) => { const w = own.filter((q) => q.date > addDays(p.date, -SURE_DAYS) && q.date <= p.date); return w.length >= SURE_COUNT ? [{ date: p.date, value: w.reduce((s, q) => s + q.value, 0) / w.length }] : []; });
+  let from = o.since;
+  return Array.from({ length: n }, (_, i) => {
+    const value = i === n - 1 ? o.target : Math.round((o.start + (way * (i + 1)) / n) * 10) / 10, hit = sure.find((p) => (up ? p.value >= value : p.value <= value));
+    if (hit) return { value, date: (from = hit.date), reached: true };
+    let date = stepAfter(from);
+    while (date <= o.today) date = addMonths(date, 1);
+    return { value, date: (from = date), reached: false };
+  });
 }
 
-/** Hoe ver je bent met een doel voor je lichaam. `now` is het gemiddelde over zeven dagen, `share` het deel van de weg sinds je het doel zette. */
-export type BodyGoal = { id: BodyAimId; start: number | null; now: number; target: number; share: number | null; reached: boolean };
+/** Hoe ver je bent met een doel voor je lichaam. `now` is het gemiddelde over zeven dagen. `next` is het tussendoel waar je nu naartoe werkt, `share` het deel van de weg vanaf het vorige. */
+export type BodyGoal = { id: BodyAimId; now: number; target: number; next: number; date: string | null; share: number | null; reached: boolean; steps: BodyStep[] };
 export function bodyNow(points: BodyPoint[], id: BodyAimId): number | null {
   return movingAverage(points.flatMap((p) => { const v = PART[id](p); return v === null ? [] : [{ date: p.date, value: v }]; })).at(-1)?.value ?? null;
 }
-export function bodyGoals(points: BodyPoint[], goals: { kind: string; target: number; startValue: number | null }[]): BodyGoal[] {
-  return BODY_AIMS.flatMap((id) => {
+export function bodyGoals(points: BodyPoint[], goals: { kind: string; target: number; startValue: number | null; createdAt: Date | string }[], today: string, tz: string): BodyGoal[] {
+  return BODY_AIMS.flatMap((id): BodyGoal[] => {
     const g = goals.find((x) => x.kind === BODY_KIND[id]), now = bodyNow(points, id);
     if (!g || now === null) return [];
-    const way = g.startValue === null ? 0 : g.target - g.startValue, share = way ? Math.min(1, Math.max(0, (now - g.startValue!) / way)) : null;
-    return [{ id, start: g.startValue, now, target: g.target, share, reached: share === null ? Math.abs(now - g.target) < 0.05 : share === 1 }];
+    if (g.startValue === null || g.startValue === g.target) return [{ id, now, target: g.target, next: g.target, date: null, share: null, reached: Math.abs(now - g.target) < 0.05, steps: [] }];
+    const steps = bodySteps(id, points.flatMap((p) => { const value = PART[id](p); return value === null ? [] : [{ date: p.date, value }]; }), { start: g.startValue, target: g.target, since: dayInZone(new Date(g.createdAt), tz), today });
+    const at = steps.findIndex((s) => !s.reached), step = steps[at], from = steps[at - 1]?.value ?? g.startValue;
+    if (!step) return [{ id, now, target: g.target, next: g.target, date: null, share: 1, reached: true, steps }];
+    return [{ id, now, target: g.target, next: step.value, date: step.date, share: Math.min(1, Math.max(0, (now - from) / (step.value - from))), reached: false, steps }];
   });
 }
 

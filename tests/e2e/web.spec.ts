@@ -94,7 +94,7 @@ test("de weegschaal komt binnen uit de hulpapp, elke dag één keer", async () =
   await page.goto("/#/instellingen/integraties"); await expect(page.getByText("1 dag met een meting")).toBeVisible(); await expect(page.getByRole("button", { name: "Opnieuw koppelen" })).toBeVisible();
   // Een nieuwere hulpapp leest meer: dat komt bij de dagen die er al waren, zonder het gewicht te veranderen.
   put("w3", [...list, { ...at(19, "06:00"), kg: 88.2, fat: 21.2, lean: 69.5, bone: 3.6, water: 48.7, bmr: 1871 }]); await save(page); expect(count("body_weights")).toBe(before + 3); expect(JSON.stringify(saved())).toContain("1871");
-  await page.goto("/#/analyse?deel=gewicht"); const parts = page.getByTestId("samenstelling"); await expect(parts).toContainText("65,9 kg"); await expect(parts).toContainText("18,7 kg"); await expect(page.getByText("1.871")).toHaveCount(0);
+  await page.goto("/#/analyse?deel=gewicht"); await expect(page.getByText("Laatste metingen")).toBeVisible(); await expect(page.getByText("1.871")).toHaveCount(0);
   // Dezelfde grafiek toont ook je spier of je vet.
   const line = page.getByTestId("verloop"); await expect(line.getByRole("radio")).toHaveText(["Gewicht", "Spier", "Vet"]); await line.getByRole("radio", { name: "Spier" }).click(); await expect(line.getByRole("heading")).toHaveText("Spier"); await expect(line).toContainText("65,9 kg");
   await line.getByRole("radio", { name: "Vet" }).click(); await line.getByRole("button", { name: "Toon als tabel" }).click(); await expect(line.getByRole("table")).toContainText("21,3%");
@@ -102,7 +102,7 @@ test("de weegschaal komt binnen uit de hulpapp, elke dag één keer", async () =
   await expect(page.getByTestId("lichaamsdoel")).toHaveCount(0); await page.goto("/#/instellingen/doelen"); await page.getByRole("button", { name: /^Spier/ }).click(); const sheet = page.getByRole("dialog"); await expect(sheet).toContainText("Nu 65,9 kg");
   await sheet.getByLabel("Doel voor spier").fill("5"); await sheet.getByRole("button", { name: "Opslaan" }).click(); await expect(page.getByText("Kies een spiermassa tussen 20 en 120 kg.").first()).toBeVisible();
   await sheet.getByLabel("Doel voor spier").fill("67"); await sheet.getByRole("button", { name: "Opslaan" }).click(); await expect(sheet).toHaveCount(0); await expect(page.getByRole("button", { name: /^Spier/ })).toContainText("67 kg");
-  await page.goto("/#/analyse"); await expect(page.getByTestId("onderdeel").filter({ hasText: "Lichaam" })).toContainText("doel 67 kg"); await page.goto("/#/analyse?deel=gewicht"); await expect(page.getByTestId("lichaamsdoel")).toContainText("doel 67 kg");
+  await page.goto("/#/analyse"); await expect(page.getByTestId("onderdeel").filter({ hasText: "Lichaam" })).toContainText("66,5 kg"); await page.goto("/#/analyse?deel=gewicht"); await expect(page.getByTestId("lichaamsdoel")).toContainText("Einddoel67 kg"); await page.getByText("Alle tussendoelen").click(); await expect(page.getByTestId("lichaamsdoel").locator("details").getByRole("listitem")).toHaveCount(2);
   await page.goto("/#/instellingen/doelen"); await page.getByRole("button", { name: /^Spier/ }).click(); await page.getByRole("dialog").getByLabel("Doel voor spier").fill(""); await page.getByRole("dialog").getByRole("button", { name: "Opslaan" }).click(); await expect(page.getByRole("button", { name: /^Spier/ })).toContainText("Geen doel");
 });
 
@@ -139,8 +139,7 @@ test("Garmin uit de repo komt binnen, één keer", async () => {
   const older = [30, 37, 44].map((n) => ({ activityId: 100 + n, activityName: `Loop ${n}`, startTimeGMT: `${iso(n)} 07:00:00`, duration: 1800, distance: 5000, vO2MaxValue: 46, activityType: { typeKey: "running" } }));
   repo.set("inbox/garmin.json", { sha: "g2b", content: Buffer.from(JSON.stringify({ ...more, activities: [...more.activities, ...older] })).toString("base64") }); await save(page);
   await page.goto("/#/analyse?deel=cardio"); await expect(page.getByTestId("vo2-wacht")).toHaveCount(0); await expect(page.getByRole("heading", { name: "VO2 max" })).toBeVisible(); await expect(page.getByText("45,8").first()).toBeVisible();
-  await page.getByRole("button", { name: "Doel stellen" }).click(); await page.getByRole("dialog").getByLabel("VO2 max").fill("47"); await page.getByRole("dialog").getByLabel("Vóór").fill("2030-04-01"); await page.getByRole("dialog").getByRole("button", { name: "Opslaan" }).click();
-  await expect(page.getByText("Doel: 47 vóór 1 apr")).toBeVisible(); await expect(page.getByText("Nog 1,2 erbij")).toBeVisible();
+  await page.goto("/#/instellingen/doelen"); await expect(page.getByRole("button", { name: /^Cardio per week/ })).toBeVisible(); await expect(page.getByText("VO2 max")).toHaveCount(0);
   await page.goto(`/#/activiteiten?dag=${iso(9)}`); await expect(page.getByText("Garminloop")).toHaveCount(1);
   // Je eigen grens voor rustig lopen gaat voor op die van Garmin, ook in het verslag.
   const easy = async (n: string) => { await page.goto("/#/hardlopen/training"); await page.getByRole("button", { name: /^Rustig, onder/ }).click(); await page.getByRole("dialog").getByLabel("Rustig onder").fill(n); await page.getByRole("dialog").getByRole("button", { name: "Opslaan" }).click(); await expect(page.getByRole("button", { name: `Rustig, onder ${n}. Grens aanpassen` })).toBeVisible(); };
@@ -267,7 +266,9 @@ test("melding met verslag: aanzetten, versturen vanuit de repo, tonen en openen"
   writeFileSync(path.join(dir, "inbox/garmin.json"), inbox); repo.set("inbox/garmin.json", { sha: "g9", content: Buffer.from(inbox).toString("base64") });
   // Net nog een set gedaan: dan komt er nog niets over vandaag.
   const now = new Date().toISOString(); writeFileSync(path.join(dir, "inbox/commit.json"), JSON.stringify({ workouts: [{ code: "b", completedAt: now, createdAt: now, exercises: [{ code: "b", name: "EGYM Leg Press", completedAt: now, createdAt: now, attributes: { sets_of_reps_and_weight_or_duration_and_weight: [{ reps: { value: 10 }, weight: { value: 60, unit: "kg" } }] } }] }] }));
-  code = 500; expect(await send()).toContain("0 meldingen"); code = 201; expect(await send()).toContain("1 melding verstuurd"); const again = await send(); expect(again).toContain("0 meldingen"); expect(again).toContain("Mogelijk nog aan het trainen"); rmSync(path.join(dir, "inbox/commit.json"));
+  // Je telefoon krijgt een nieuw adres: het verslag komt dan gewoon, zonder bericht dat meldingen aan staan, en wat er al gemeld is komt niet nog eens.
+  const moved = (id: string) => writeFileSync(path.join(dir, "meldingen/toestel.json"), JSON.stringify({ ...JSON.parse(text("meldingen/toestel.json")), id, nieuw: false })); moved("nieuw-adres");
+  code = 500; expect(await send()).toContain("0 meldingen"); code = 201; expect(await send()).toContain("1 melding verstuurd"); const again = await send(); expect(again).toContain("0 meldingen"); expect(again).toContain("Mogelijk nog aan het trainen"); moved("nog-een-adres"); expect(await send()).toContain("0 meldingen"); rmSync(path.join(dir, "inbox/commit.json"));
   const message = read(got[1]); expect(JSON.parse(message)).toMatchObject({ title: expect.stringContaining("hardlopen"), body: expect.stringContaining("6 km in 40 min."), url: `#/verslag?dag=${iso(1)}` });
 
   const cdp = await ctx.newCDPSession(page), id = new Promise<string>((ok) => cdp.on("ServiceWorker.workerRegistrationUpdated", (e) => { const r = e.registrations.find((x) => !x.isDeleted); if (r) ok(r.registrationId); })); await cdp.send("ServiceWorker.enable");

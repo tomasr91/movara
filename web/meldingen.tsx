@@ -16,12 +16,13 @@ type Gh = ReturnType<typeof github>;
 const can = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const url64 = (b: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
-async function subscribe(gh: Gh) {
+/** `byHand` is als je ze zelf aanzet. Alleen dan volgt er een melding dat het werkt. */
+async function subscribe(gh: Gh, byHand = false) {
   const reg = await navigator.serviceWorker.ready, pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
   await (await reg.pushManager.getSubscription())?.unsubscribe();
   const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: await crypto.subtle.exportKey("raw", pair.publicKey) }), { kty, crv, x, y, d } = await crypto.subtle.exportKey("jwk", pair.privateKey);
   const id = crypto.randomUUID(), keys = { p256dh: url64(sub.getKey("p256dh")!), auth: url64(sub.getKey("auth")!) };
-  const body = new TextEncoder().encode(JSON.stringify({ id, tijdzone: (await loadContext(false)).tz, abonnement: { endpoint: sub.endpoint, keys }, sleutel: { kty, crv, x, y, d } }, null, 1));
+  const body = new TextEncoder().encode(JSON.stringify({ id, nieuw: byHand, tijdzone: (await loadContext(false)).tz, abonnement: { endpoint: sub.endpoint, keys }, sleutel: { kty, crv, x, y, d } }, null, 1));
   if (!(await gh.write(FILE, body, (await gh.read(FILE))?.sha, "Meldingen aangezet"))) throw new Error("De repo veranderde net. Probeer het nog een keer.");
   localStorage.setItem(ON, id);
 }
@@ -50,7 +51,7 @@ export function PushSwitch() {
     try {
       if (!v) { await turnOff(gh); toast.success("Meldingen staan uit"); return; }
       if ((await Notification.requestPermission()) !== "granted") { set(false); toast.error("Je telefoon blokkeert meldingen van Movara. Zet ze aan bij de instellingen van de app of van Chrome."); return; }
-      await subscribe(gh); toast.success("Binnen een paar minuten krijg je een eerste melding");
+      await subscribe(gh, true); toast.success("Binnen een paar minuten krijg je een eerste melding");
     } catch (e) { set(!v); toast.error(e instanceof Error && e.name === "Error" ? e.message : "Aanzetten lukte niet. Probeer het later nog eens."); }
     finally { setBusy(false); }
   };

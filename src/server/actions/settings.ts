@@ -4,14 +4,12 @@ import { z } from "zod";
 import { db, schema as s } from "@/db";
 import { BODY_AIMS, BODY_KIND } from "@/lib/domain/aims";
 import { bodyNow } from "@/lib/domain/body";
-import { isDay } from "@/lib/domain/dates";
-import { fitnessLine } from "@/lib/domain/fitness";
 import { GOALS, MUSCLE_IDS } from "@/lib/domain/types";
 import { action } from "../action";
 import { recountWalks } from "../activities";
 import { MODE_COOKIE, loadContext } from "../context";
 import { fillDemo } from "../demo";
-import { sportActivities, weightPoints } from "../queries";
+import { weightPoints } from "../queries";
 import { rebuildRecords } from "../records";
 import { deleteProfile } from "../wipe";
 
@@ -44,12 +42,6 @@ export const saveEasyHr = action(z.object({ easyHr: z.number().int(EASY).min(90,
   await db.update(s.userSettings).set(i).where(eq(s.userSettings.profileId, ctx.profileId));
 });
 
-/** Het conditiedoel bij de lijn op Analyse. Er is er hooguit één. */
-export const saveFitnessGoal = action(z.object({ target: z.number("Vul een doel in.").min(20, "Kies een VO2 max tussen 20 en 90.").max(90, "Kies een VO2 max tussen 20 en 90."), deadline: z.string().refine(isDay, "Kies een geldige datum.").nullable() }), async (i, ctx) => {
-  const mine = and(eq(s.userGoals.profileId, ctx.profileId), eq(s.userGoals.kind, "vo2max"), isNull(s.userGoals.archivedAt)), [old] = await db.select({ id: s.userGoals.id }).from(s.userGoals).where(mine);
-  if (old) await db.update(s.userGoals).set(i).where(mine);
-  else await db.insert(s.userGoals).values({ ...i, kind: "vo2max", startValue: fitnessLine(await sportActivities(ctx.profileId), ctx.today).at(-1)?.value ?? null, profileId: ctx.profileId });
-});
 const BODY_RANGE = { muscle: [20, 120, "Kies een spiermassa tussen 20 en 120 kg."], fat: [3, 60, "Kies een vetpercentage tussen 3 en 60."] } as const;
 /** Een doel voor spier of vet. Leeg haalt het weg. De voortgang telt vanaf het moment dat je het doel zet. */
 export const saveBodyGoal = action(z.object({ id: z.enum(BODY_AIMS), target: z.number().nullable() }).superRefine((v, c) => { const [lo, hi, message] = BODY_RANGE[v.id]; if (v.target !== null && (v.target < lo || v.target > hi)) c.addIssue({ code: "custom", message }); }), async ({ id, target }, ctx) => {

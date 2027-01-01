@@ -31,7 +31,7 @@ describe("doelen", () => {
   it("de pushmelding leest dezelfde doelen, ook uit een ouder bestand", () => {
     expect(ownGoals(undefined)).toEqual({ goal: "muscle", easyHr: null, aims: AIMS });
     expect(ownGoals({ "user_settings/x": { row: { easy_hr: 150, week_cardio: 2, focus_muscles: ["quads"], max_reps: 8 } }, "user_profiles/x": { row: { primary_goal: "endurance" } }, "user_goals/a": { row: { kind: "vo2max", target: 50, archived_at: null } } }))
-      .toEqual({ goal: "endurance", easyHr: 150, aims: { ...AIMS, cardio: 2, focus: ["quads"], maxReps: 8, vo2max: 50 } });
-    expect(toAims({ focusMuscles: [], weekStrength: 2, weekCardio: 1, weekMinutes: 60, maxReps: 10 }, null).focus).toEqual([]);
+      .toEqual({ goal: "endurance", easyHr: 150, aims: { ...AIMS, cardio: 2, focus: ["quads"], maxReps: 8 } });
+    expect(toAims({ focusMuscles: [], weekStrength: 2, weekCardio: 1, weekMinutes: 60, maxReps: 10 }).focus).toEqual([]);
   });
 });

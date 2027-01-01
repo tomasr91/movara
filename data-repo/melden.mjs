@@ -2,7 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { appendFile, readFile, rm, writeFile } from "node:fs/promises";
 import { vorige } from "./bewaar.mjs";
-import { addDays, fromInbox, lastReport, newReports, ownGoals, stillBusy } from "./verslag.mjs";
+import { addDays, fromInbox, newReports, ownGoals, stillBusy } from "./verslag.mjs";
 import { stuur } from "./webpush.mjs";
 
 const TOESTEL = "meldingen/toestel.json", STAND = "meldingen/stand.json", TEST = !!process.env.MELD_TEST, EINDE = Date.now() + 150 * 60_000;
@@ -25,11 +25,12 @@ async function meld(commit, bezig) {
   const alles = fromInbox(await vorige("garmin"), commit, toestel.tijdzone || "Europe/Amsterdam", new Date(), eigen), vanaf = addDays(alles.today, -3), klaar = [];
   const data = bezig ? { ...alles, activities: alles.activities.filter((a) => a.date < alles.today), lifts: alles.lifts.filter((l) => l.date < alles.today) } : alles;
   let stand = await lees(STAND), weg = false, n = 0;
-  if (stand?.toestel !== toestel.id) {
-    // Net aangezet: één melding als bewijs dat het werkt, met het laatste verslag als voorbeeld.
-    const r = lastReport(data), nu = Object.fromEntries(newReports(data, {}, vanaf).map((m) => [m.date, m.parts]));
-    klaar.push({ m: { title: "Meldingen staan aan", body: r ? `Zo ziet een verslag eruit.\n${r.body}` : "Na je volgende training krijg je hier een kort verslag.", url: r?.url ?? "#/" }, na: { toestel: toestel.id, gemeld: nu } });
-  } else for (const m of newReports(data, stand.gemeld, vanaf)) klaar.push({ m, na: { ...stand, gemeld: { ...stand.gemeld, [m.date]: m.parts } } });
+  if (stand?.toestel !== toestel.id && (!stand || toestel.nieuw)) {
+    // Zelf net aangezet: één melding als bewijs dat het werkt. Wat er al was, hoeft dan niet meer.
+    const nu = Object.fromEntries(newReports(data, {}, vanaf).map((m) => [m.date, m.parts]));
+    klaar.push({ m: { title: "Meldingen staan aan", body: "Na je volgende training krijg je hier een kort verslag.", url: "#/" }, na: { toestel: toestel.id, gemeld: nu } });
+    // Je telefoon krijgt soms vanzelf een nieuw adres. Dan gaan de verslagen gewoon door waar ze waren.
+  } else for (const m of newReports(data, stand.gemeld, vanaf)) klaar.push({ m, na: { toestel: toestel.id, gemeld: { ...stand.gemeld, [m.date]: m.parts } } });
 
   for (const { m, na } of klaar) {
     const uit = await stuur(toestel, { title: m.title, body: m.body, url: m.url }).catch((e) => { console.log(`Melden lukte niet: ${e.name}.`); return "fout"; });

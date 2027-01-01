@@ -22,11 +22,11 @@ const TITLE = { kracht: "Kracht", cardio: "Conditie", gewicht: "Lichaam", voedin
 /** Het dashboard: vier onderwerpen met de belangrijkste cijfers; achter elk zit een eigen pagina (`deel`). */
 export default async function Analyse({ searchParams }: { searchParams: Promise<{ deel?: string }> }) {
   const ctx = await getContext(), { deel } = await searchParams, d = await coachData(ctx), part = deel === "kracht" || deel === "cardio" || deel === "gewicht" || deel === "voeding" ? deel : null;
-  const strength = strengthRows(d), runs = fitnessRuns(d.activities, ctx.today), minutes = { now: cardioMinutes(d.activities, ctx.today), weeks: cardioWeeks(d.activities, ctx.today) }, vo2 = fitnessLine(d.activities, ctx.today), aim = part !== "cardio" ? null : (await goals(ctx.profileId)).outcome.find((g) => g.kind === "vo2max") ?? null;
+  const strength = strengthRows(d), runs = fitnessRuns(d.activities, ctx.today), minutes = { now: cardioMinutes(d.activities, ctx.today), weeks: cardioWeeks(d.activities, ctx.today) }, vo2 = fitnessLine(d.activities, ctx.today);
   if (part) return (
     <div className="mx-auto max-w-xl">
       <PageHeader back={{ href: "/analyse", label: "Analyse" }} title={TITLE[part]} />
-      {part === "kracht" ? <StrengthPart data={muscleAttention(d.activities, d.lifts, ctx.today, d.aims.focus).strength} from={muscleSources(d.activities, d.lifts, ctx.today).strength} rows={strength} focus={d.aims.focus} /> : part === "cardio" ? <CardioPart minutes={minutes} target={d.aims.minutes} runs={runs} line={vo2} goal={aim} sources={cardioSources(d.activities, ctx.today)} /> : part === "voeding" ? await foodSection(ctx) : await weightSection(ctx)}
+      {part === "kracht" ? <StrengthPart data={muscleAttention(d.activities, d.lifts, ctx.today, d.aims.focus).strength} from={muscleSources(d.activities, d.lifts, ctx.today).strength} rows={strength} focus={d.aims.focus} /> : part === "cardio" ? <CardioPart minutes={minutes} target={d.aims.minutes} runs={runs} line={vo2} sources={cardioSources(d.activities, ctx.today)} /> : part === "voeding" ? await foodSection(ctx) : await weightSection(ctx)}
     </div>
   );
   const [points, food, { outcome }] = await Promise.all([weightPoints(ctx.profileId), foodDays(ctx), goals(ctx.profileId)]), body = bodyRows(points, ctx.today), line = movingAverage(points).filter((p) => p.date >= addDays(ctx.today, -90)), often = perWeek(d.activities, ctx.today), change = [...strength.arms.flatMap((a) => (a.fromSets ? [] : (a.trend ?? []))), ...strength.machines].flatMap((t) => t.change ?? []);
@@ -36,8 +36,8 @@ export default async function Analyse({ searchParams }: { searchParams: Promise<
       <div className="grid grid-cols-2 gap-3">
         <FitnessTile minutes={minutes} target={d.aims.minutes} line={vo2} runs={runs} perWeek={often.cardio} goal={ctx.weekGoal.cardio} />
         <StrengthTile weeks={setWeeks(d.lifts, ctx.today, 4)} perWeek={often.strength} goal={ctx.weekGoal.strength} stronger={{ up: change.filter((c) => c >= SAME).length, of: change.length }} />
-        <BodyTile last={points.at(-1)} line={line} rows={body} goals={bodyGoals(points, outcome)} today={ctx.today} />
-        <ProteinTile trend={proteinTrend(food, ctx.today, ctx.protein.grams)} goal={ctx.protein.grams} top={ctx.protein.top} />
+        <BodyTile last={points.at(-1)} line={line} rows={body} goals={bodyGoals(points, outcome, ctx.today, ctx.tz)} today={ctx.today} />
+        <ProteinTile trend={proteinTrend(food, ctx.today, ctx.protein.grams)} />
       </div>
       <div className="mt-3 text-center"><LinkButton href="/coach" variant="ghost">Vraag de coach<ChevronRight /></LinkButton></div>
     </div>

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { build } from "esbuild";
 import { describe, expect, it } from "vitest";
-import { fromInbox, lastReport, newReports, stillBusy } from "@/lib/domain/inbox";
+import { fromInbox, newReports, stillBusy } from "@/lib/domain/inbox";
 import type { CoachData } from "@/lib/domain/insights";
 import { reportPush, trainingReport } from "@/lib/domain/report";
 import { reportView } from "@/lib/domain/report-view";
@@ -87,7 +87,6 @@ describe("verslag uit de opgehaalde bestanden", () => {
     const all = newReports(d, {}, "2026-12-25"); expect(all.map((m) => [m.date, m.parts])).toEqual([["2026-12-26", ["cardio"]], ["2026-12-27", ["strength"]]]);
     expect(all[1]).toMatchObject({ title: "Verslag van zondag: kracht", url: "#/verslag?dag=2026-12-27" }); expect(all[1].body).toContain("1 oefening, 2 sets.");
     expect(newReports(d, { "2026-12-26": ["cardio"], "2026-12-27": ["strength"] }, "2026-12-25")).toEqual([]); expect(newReports(d, {}, "2026-12-28")).toEqual([]);
-    expect(lastReport(d)?.date).toBe("2026-12-27"); expect(lastReport(fromInbox(null, null, "Europe/Amsterdam"))).toBeNull();
   });
   it("wacht zolang er nog iets bij kan komen, ook als een tweede set de tijd van de eerste houdt", () => {
     const w = (at: string, created: string) => ({ workouts: [{ completedAt: at, createdAt: at, exercises: [{ completedAt: at, createdAt: created }] }] }), m = 60_000, now = Date.parse("2026-12-28T12:10:00Z");
