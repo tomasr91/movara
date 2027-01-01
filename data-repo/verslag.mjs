@@ -59,6 +59,10 @@ function toRace(goals) {
   return typeof g?.target === "number" && typeof m === "number" && m > 0 ? { km: m / 1e3, pace: g.target } : null;
 }
 var AIMS = { focus: ["shoulders", "biceps", "triceps"], strength: 2, cardio: 1, minutes: 60, maxReps: 10, body: { muscle: null, fat: null }, race: null };
+var fewer = (maxReps) => {
+  const to = Math.max(Math.min(8, maxReps), Math.round(maxReps * 0.8));
+  return { to, text: `${Math.max(1, to - 2)} tot ${to}` };
+};
 var ENOUGH_SETS = 4;
 var KEEP_SETS = 2;
 var HELPS = { shoulders: "chest", triceps: "chest", biceps: "back" };
@@ -673,9 +677,9 @@ var untested = (d) => {
 function testStall(d) {
   const all = strengthTrends(d.tests, d.today).filter((t2) => t2.stalledWeeks !== null).sort((a, b) => b.stalledWeeks - a.stalledWeeks || (a.change ?? 0) - (b.change ?? 0)), t = all[0];
   if (!t) return null;
-  const was = effort(d.lifts, t.id, t.best.date), now = effort(d.lifts, t.id, d.today), fewerSets = now.sets > 0 && was.sets - now.sets >= 0.5, fewer = now.sessions < was.sessions * 0.75;
+  const was = effort(d.lifts, t.id, t.best.date), now = effort(d.lifts, t.id, d.today), fewerSets = now.sets > 0 && was.sets - now.sets >= 0.5, fewer2 = now.sessions < was.sessions * 0.75;
   const keep = setsPerTraining(d.lifts.find((l) => l.exerciseId === t.id)?.primary ?? [], d.aims.focus) === 1;
-  const less = [fewer && `trainde je dit apparaat ${was.sessions} keer, nu ${now.sessions} keer`, fewerSets && `deed je gemiddeld ${n1(was.sets)} sets per keer, nu ${n1(now.sets)}`].filter((x) => !!x);
+  const less = [fewer2 && `trainde je dit apparaat ${was.sessions} keer, nu ${now.sessions} keer`, fewerSets && `deed je gemiddeld ${n1(was.sets)} sets per keer, nu ${n1(now.sets)}`].filter((x) => !!x);
   return {
     key: `teststall:${t.slug}`,
     tone: "attention",
@@ -1081,7 +1085,7 @@ var heavier = (t) => {
 function push(h, maxReps) {
   const t = h.at(-1);
   if (t.reps < Math.min(t.target, maxReps)) return null;
-  if (t.primary[0] !== "lower_back") return { move: "heavier", weight: heavier(t), reps: Math.min(8, maxReps), build: false };
+  if (t.primary[0] !== "lower_back") return { move: "heavier", weight: heavier(t), reps: fewer(maxReps).to, build: false };
   const near = h.filter((x) => x.date > addDays(t.date, -42)), most = Math.max(...near.map((x) => x.weight)), step = Math.max(fit(t.weight * 1.025, t), t.weight + Math.max(1, fit(1, t)));
   if (t.weight < most) return { move: "heavier", weight: Math.min(most, step), reps: maxReps, build: true };
   return near.some((x) => x.weight <= t.weight * 0.93) ? null : { move: "lighter", weight: fit(t.weight * 0.9, t), reps: maxReps, build: false };
@@ -1180,7 +1184,7 @@ function strengthTips(d) {
   if (stuck) out.push({
     key: "stuck",
     machines: [stuck.slug],
-    title: stuck.next.build ? `Zet de ${label(stuck.name)} weer een stapje zwaarder` : stuck.next.move === "lighter" ? `Zet de ${label(stuck.name)} even wat lichter` : `Doe de ${label(stuck.name)} zwaarder, met 6 tot 8 herhalingen`,
+    title: stuck.next.build ? `Zet de ${label(stuck.name)} weer een stapje zwaarder` : stuck.next.move === "lighter" ? `Zet de ${label(stuck.name)} even wat lichter` : `Doe de ${label(stuck.name)} zwaarder, met ${fewer(maxReps).text} herhalingen`,
     href: STRENGTH,
     why: `Je kracht staat daar al ${stuck.stalledWeeks} weken stil.`,
     step: stuck.next.build ? `Neem nu ${kg(stuck.next.weight)} en ga elke training een klein stapje omhoog.` : stuck.next.move === "lighter" ? `Doe ${stuck.next.reps} herhalingen met ${kg(stuck.next.weight)} en ga daarna elke training een klein stapje omhoog.` : `Neem ${kg(stuck.next.weight)}. Haal je daar ${maxReps} herhalingen mee, dan kan het weer zwaarder.`,
@@ -1202,16 +1206,16 @@ function strengthTips(d) {
   const setsFor = (rows2, m) => rows2.filter((l) => l.primary.some((x) => m.includes(x))).reduce((n2, l) => n2 + workSets(l).length, 0), PUSH = ["chest", "shoulders", "triceps"], PULL = ["back", "biceps"];
   const count = (m) => setsFor(recent, m), push2 = count(PUSH), pull = count(PULL);
   if (!gap && push2 + pull >= 8 && Math.max(push2, pull) >= Math.min(push2, pull) * 1.75) out.push(push2 > pull ? { key: "pull", title: "Doe er een trekoefening bij", href: STRENGTH, why: `Je deed de laatste vier weken ${push2} sets duwen en ${pull} sets trekken.`, step: `Neem bijvoorbeeld roeien of de lat pulldown mee, twee sets van ${maxReps}.`, done: (day) => setsFor(day.lifts, PULL) >= 2 && setsFor(day.lifts, PULL) >= setsFor(day.lifts, PUSH) ? "je trok evenveel of meer dan je duwde" : null } : { key: "push", title: "Doe er een duwoefening bij", href: STRENGTH, why: `Je deed de laatste vier weken ${pull} sets trekken en ${push2} sets duwen.`, step: `Neem bijvoorbeeld de chest press of shoulder press mee, twee sets van ${maxReps}.`, done: (day) => setsFor(day.lifts, PUSH) >= 2 && setsFor(day.lifts, PUSH) >= setsFor(day.lifts, PULL) ? "je duwde evenveel of meer dan je trok" : null });
-  const reps = recent.flatMap((l) => workSets(l).map((s) => s.reps)), usual = median2(reps), days2 = new Set(recent.map((l) => l.date));
-  if (days2.size >= 4 && (usual > 8 || usual <= maxReps - 3) && reps.filter((r) => Math.abs(r - usual) <= 1).length >= reps.length * 0.9) out.push({
+  const reps = recent.flatMap((l) => workSets(l).map((s) => s.reps)), usual = median2(reps), days2 = new Set(recent.map((l) => l.date)), down = usual > 8 && maxReps <= AIMS.maxReps;
+  if (days2.size >= 4 && (down || usual <= maxReps - 3) && reps.filter((r) => Math.abs(r - usual) <= 1).length >= reps.length * 0.9) out.push({
     key: "reps",
-    title: usual > 8 ? "Doe eens minder herhalingen met meer gewicht" : `Doe eens ${maxReps} herhalingen met iets minder gewicht`,
+    title: down ? "Doe eens minder herhalingen met meer gewicht" : `Doe eens ${maxReps} herhalingen met iets minder gewicht`,
     href: STRENGTH,
     why: `Bijna al je sets van de laatste vier weken waren rond de ${Math.round(usual)} herhalingen.`,
-    step: usual > 8 ? "Doe een training met sets van 6 tot 8 en zet het gewicht ongeveer 10% hoger." : `Doe een training met sets van ${maxReps} en zet het gewicht ongeveer 10% lager.`,
+    step: down ? "Doe een training met sets van 6 tot 8 en zet het gewicht ongeveer 10% hoger." : `Doe een training met sets van ${maxReps} en zet het gewicht ongeveer 10% lager.`,
     done: (day) => {
       const n2 = day.lifts.flatMap((l) => workSets(l).map((x) => x.reps)), m = n2.length ? median2(n2) : usual;
-      return (usual > 8 ? m <= usual - 2 : m >= usual + 2) ? `je deed je sets nu met ongeveer ${Math.round(m)} herhalingen in plaats van ${Math.round(usual)}` : null;
+      return (down ? m <= usual - 2 : m >= usual + 2) ? `je deed je sets nu met ongeveer ${Math.round(m)} herhalingen in plaats van ${Math.round(usual)}` : null;
     }
   });
   return out;
@@ -1457,7 +1461,7 @@ function gymPlan(all, signals = [], mine = [], now = Date.now()) {
     if (drop) return as("same", usual, `Bij ${drop.sets} sets zakte je van ${drop.first} naar ${drop.last} herhalingen. Minder sets is hier genoeg.`);
     if (stuck) {
       const { move, weight: weight2, reps: n2, build } = stuck.next, still = `Je kracht staat hier ${stuck.stalledWeeks} weken stil.`, was = `${t.reps} × ${kg(t.weight)}`;
-      return build ? as(move, `${n2} herhalingen met ${kg(weight2)}`, "Bouw rustig weer op, elke training een klein stapje.", `${n2} × ${kg(weight2)}`, was) : move === "lighter" ? as(move, `${n2} herhalingen met ${kg(weight2)}`, `${still} Ga daarna elke training een klein stapje omhoog.`, `${n2} × ${kg(weight2)}`, was) : as(move, `6 tot ${n2} herhalingen met ${kg(weight2)}`, `${still} Minder herhalingen met meer gewicht geeft een nieuwe prikkel.`, `${n2} × ${kg(weight2)}`, was, `Zwaarder, ${n2} keer`);
+      return build ? as(move, `${n2} herhalingen met ${kg(weight2)}`, "Bouw rustig weer op, elke training een klein stapje.", `${n2} × ${kg(weight2)}`, was) : move === "lighter" ? as(move, `${n2} herhalingen met ${kg(weight2)}`, `${still} Ga daarna elke training een klein stapje omhoog.`, `${n2} × ${kg(weight2)}`, was) : as(move, `${fewer(d.aims.maxReps).text} herhalingen met ${kg(weight2)}`, `${still} Minder herhalingen met meer gewicht geeft een nieuwe prikkel.`, `${n2} × ${kg(weight2)}`, was, `Zwaarder, ${n2} keer`);
     }
     return as("same", usual, t.reps < t.target ? `Haal eerst ${t.target} herhalingen, dan kan het zwaarder.` : "Haal je dit nog een paar keer, dan kan het zwaarder.");
   };

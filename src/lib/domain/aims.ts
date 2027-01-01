@@ -36,6 +36,9 @@ export type Aims = {
 /** Zolang je zelf niets kiest. Tien herhalingen is een standaardrondje EGYM: langer bezig zijn houdt anderen op. */
 export const AIMS: Aims = { focus: ["shoulders", "biceps", "triceps"], strength: 2, cardio: 1, minutes: 60, maxReps: 10, body: { muscle: null, fat: null }, race: null };
 
+/** Zoveel herhalingen doe je als er gewicht bij komt: 6 tot 8, en wie langere sets doet blijft dichter bij wat die gewend is. */
+export const fewer = (maxReps: number) => { const to = Math.max(Math.min(8, maxReps), Math.round(maxReps * 0.8)); return { to, text: `${Math.max(1, to - 2)} tot ${to}` }; };
+
 /** Vanaf zoveel sets per week is een spier genoeg getraind om te groeien: ongeveer het minimum waarbij groei aantoonbaar is. */
 const ENOUGH_SETS = 4;
 /** Vanaf zoveel sets per week is een spier genoeg getraind om hem bij te houden. */

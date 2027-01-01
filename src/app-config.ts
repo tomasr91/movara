@@ -14,7 +14,7 @@ export type AppConfig = {
   /** Tabjes bij Instellingen. */ settings: { href: string; label: string }[];
   /** Voeding bijhouden, met een eiwitdoel. */ food: boolean;
   /** Waar een nieuw profiel mee begint. Daarna staat alles bij Instellingen, Doelen. */
-  start: { goal: Goal; weekStrength: number; weekCardio: number; weekMinutes: number; focus: MuscleId[] | null; race: Race | null };
+  start: { goal: Goal; weekStrength: number; weekCardio: number; weekMinutes: number; maxReps: number; focus: MuscleId[] | null; race: Race | null };
   /** Verzonnen gegevens: seconden per kilometer langzamer, deel van de afstand, gewicht bij het begin en de verandering. */
   demo: { slower: number; part: number; weight: [number, number] };
 };

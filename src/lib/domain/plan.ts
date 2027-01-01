@@ -6,7 +6,7 @@ import type { CoachData } from "./insights";
 import { BLOCKS, calmTip, fit, heavier, judge, rest, runRest, tipsFor, type Signal, type SportTip } from "./sport-tip";
 import { lastEasyPace, nextMinutes } from "./run-analysis";
 import type { LooseExercise } from "./loose-sets";
-import { muscleNames, setsPerTraining } from "./aims";
+import { fewer, muscleNames, setsPerTraining } from "./aims";
 import { racePlan } from "./race-plan";
 import { workSets } from "./strength";
 import type { LiftSession, MuscleId } from "./types";
@@ -104,7 +104,7 @@ export function gymPlan(all: CoachData, signals: Signal[] = [], mine: LooseExerc
       const { move, weight, reps: n, build } = stuck.next, still = `Je kracht staat hier ${stuck.stalledWeeks} weken stil.`, was = `${t.reps} × ${kg(t.weight)}`;
       return build ? as(move, `${n} herhalingen met ${kg(weight)}`, "Bouw rustig weer op, elke training een klein stapje.", `${n} × ${kg(weight)}`, was)
         : move === "lighter" ? as(move, `${n} herhalingen met ${kg(weight)}`, `${still} Ga daarna elke training een klein stapje omhoog.`, `${n} × ${kg(weight)}`, was)
-        : as(move, `6 tot ${n} herhalingen met ${kg(weight)}`, `${still} Minder herhalingen met meer gewicht geeft een nieuwe prikkel.`, `${n} × ${kg(weight)}`, was, `Zwaarder, ${n} keer`);
+        : as(move, `${fewer(d.aims.maxReps).text} herhalingen met ${kg(weight)}`, `${still} Minder herhalingen met meer gewicht geeft een nieuwe prikkel.`, `${n} × ${kg(weight)}`, was, `Zwaarder, ${n} keer`);
     }
     return as("same", usual, t.reps < t.target ? `Haal eerst ${t.target} herhalingen, dan kan het zwaarder.` : "Haal je dit nog een paar keer, dan kan het zwaarder.");
   };
