@@ -14,7 +14,7 @@ describe("doelen", () => {
     expect((["shoulders", "chest", "back", "quads"] as const).map((m) => enoughSets(m, AIMS.focus))).toEqual([4, 4, 4, 2]);
     expect(enoughText(AIMS.focus)).toBe("4 sets voor je armen, schouders, borst en bovenrug en 2 voor de rest"); expect(muscleNames(AIMS.focus)).toBe("armen en schouders");
   });
-  it("zonder nadruk telt elke spier even zwaar", () => { expect(enoughSets("calves", [])).toBe(4); expect(setsPerTraining(["quads"], [])).toBe(2); expect(enoughText([])).toBe("4 sets voor elke spier"); });
+  it("zonder nadruk tellen de grote spieren even zwaar, en is meewerken genoeg voor armen en schouders", () => { expect((["calves", "chest", "shoulders", "biceps", "triceps"] as const).map((m) => enoughSets(m, []))).toEqual([4, 4, 2, 2, 2]); expect(setsPerTraining(["quads"], [])).toBe(2); expect(enoughText([])).toBe("4 sets voor elke grote spier en 2 voor je armen en schouders"); });
   it("een andere nadruk verandert het plan voor de gym", () => {
     const lifts = ["2026-12-20", "2026-12-24"].flatMap((d) => [lift("quads", d), lift("chest", d)]), plan = (focus: MuscleId[]) => gymPlan(data({ lifts, aims: { ...AIMS, focus } })), times = (focus: MuscleId[]) => Object.fromEntries(plan(focus).machines.map((m) => [m.id, m.times]));
     expect(times(AIMS.focus)).toEqual({ quads: 1, chest: 2 }); expect(times(["quads"])).toEqual({ quads: 2, chest: 1 });

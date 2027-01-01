@@ -166,7 +166,7 @@ export function flows(o: { page: () => Page }) {
       await go("/analyse"); await expect(page.getByTestId("onderdeel")).toHaveCount(4); await expect(page.getByRole("radio")).toHaveCount(0); await expect(page.getByTestId("onderdeel").filter({ hasText: "Voeding" })).not.toContainText(/doel/i); await page.getByTestId("onderdeel").filter({ hasText: "Voeding" }).click(); await expect(page.getByRole("heading", { name: "Voeding" })).toBeVisible(); await back();
       // 30 minuten hardlopen vandaag en 90 minuten fietsen gisteren.
       await part("Conditie").click(); await expect(page.getByRole("heading", { name: "Conditie" })).toBeVisible(); await expect(page.getByRole("heading", { name: "Cardio per week" })).toBeVisible(); await expect(page.locator(".recharts-xAxis-tick-labels").first()).toHaveText(/^[a-z]+$/); await back();
-      await part("Kracht").click(); await expect(page.getByText(/2 krachttrainingen zonder sets tellen niet mee\./)).toBeVisible(); await back();
+      await part("Kracht").click(); await expect(page.getByTestId("gymweken")).toContainText(/van 2 keer.*Laatste keer: /); await expect(page.getByRole("img", { name: /^Keer gym per week, van oud naar nieuw: (\d, ){7}\d\. Doel 2$/ })).toBeVisible(); await back();
       await part("Lichaam").click(); await expect(page).toHaveURL(/deel=gewicht/); await expect(page.getByText("Je gewicht komt vanzelf binnen via je weegschaal.")).toBeVisible();
     });
 
@@ -219,6 +219,11 @@ export function flows(o: { page: () => Page }) {
       await go("/coach"); await expect(page.getByTestId("keuze")).toHaveCount(0);
       await page.getByRole("link", { name: "Word ik sterker?" }).click(); await expect(page.getByTestId("oordeel")).toBeVisible(); await expect(page.getByRole("button", { name: /Leg extension/ })).toBeVisible();
       await go("/coach?vraag=genoeg"); await expect(page.getByText(/^Krijgen je .* genoeg\?$/)).toBeVisible();
+      // Een balk legt zichzelf uit, met een tik en met ingedrukt houden. Het menu van de browser blijft weg.
+      const bar = page.getByRole("button", { name: /^Triceps/, includeHidden: true }), info = page.getByRole("dialog"); await bar.click(); await expect(info.getByTestId("bron").filter({ hasText: "telt half" }).first()).toBeVisible(); await page.getByRole("button", { name: "Sluiten" }).click(); await expect(info).toHaveCount(0);
+      const touch = { clientX: 100, clientY: 100, pointerType: "touch", pointerId: 1, isPrimary: true, bubbles: true }; await bar.dispatchEvent("pointerdown", touch); await expect(info).toBeVisible(); await bar.dispatchEvent("pointerup", touch); await expect(info).toBeVisible();
+      await page.getByRole("button", { name: "Sluiten" }).click(); await expect(info).toHaveCount(0); expect(await bar.evaluate((e) => e.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })))).toBe(false);
+      await bar.dispatchEvent("pointerdown", touch); await bar.dispatchEvent("pointermove", { ...touch, clientY: 130 }); await page.waitForTimeout(450); await expect(info).toHaveCount(0);
       await go("/analyse?deel=voeding"); await expect(page.getByTestId("patroon").first()).toContainText("Streepje is je doel");
       await go("/sportschool/training"); await expect(page.getByTestId("apparaat").first()).toBeVisible();
       await page.getByTestId("apparaat").first().click(); await expect(sheet().locator("animate").first()).toBeAttached(); await page.keyboard.press("Escape"); await expect(sheet()).toHaveCount(0);

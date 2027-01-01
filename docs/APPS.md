@@ -32,6 +32,7 @@ Deze repo bouwt twee apps. Ze delen de gegevens, de rekenregels en de bouwstenen
 
 - De tijd op de hele afstand is een schatting uit de snelste loop van minstens 3 km in zes weken, met de formule van Riegel: tijd × (afstand / gelopen)^1,06. Was die loop korter dan de helft, dan heet de schatting grof en telt hij niet mee in de tips.
 - Het schema bouwt eerst de afstand op met rustige loops. Na vier loopdagen in vier weken en een loop van de halve afstand komen er kilometers in het doeltempo bij, hooguit één keer per week. Rust gaat altijd voor.
+- Bovenaan Analyse staat hoe ver je bent (`RaceCard`): je langste loop van zes weken tegenover de afstand, en je geschatte snelheid op die afstand tegenover je doel.
 - Zonder loopdoel gelden de gewone regels. Movara heeft er geen, dus daar verandert niets.
 
 ## Draaien

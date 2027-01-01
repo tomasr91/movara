@@ -1,4 +1,5 @@
 import { ChevronDown } from "lucide-react";
+import type { ComponentProps } from "react";
 import type { StrengthRows } from "@/lib/domain/arm-strength";
 import { cn } from "@/lib/cn";
 import { addDays } from "@/lib/domain/dates";
@@ -9,6 +10,7 @@ import { dateShort, dec, monthLabels } from "@/lib/format";
 import { VO2_RUNS, type FitnessPoint } from "@/lib/domain/fitness";
 import type { Minutes } from "./analysis";
 import { ChartCard, SimpleBars, Trend } from "./charts";
+import { GymWeeks } from "./gym-weeks";
 import { MUSCLE_GRID, MuscleRows } from "./muscle-rows";
 import { StrengthTrends } from "./strength-trends";
 import { Card, LinkButton } from "./ui";
@@ -31,14 +33,12 @@ export function SetsPerMuscle({ data, week, from, focus }: { data: Attention; we
     {others.length > 0 && <details className="group -mb-3 mt-1 border-t"><summary className={cn(MUSCLE_GRID, "min-h-11 cursor-pointer list-none [&::-webkit-details-marker]:hidden")}><span className="font-medium">Andere</span><span className="text-sm text-fg-2"><span className="sr-only">7 dagen </span>{fine(others.map((m) => now(m.id)))}</span><span className="text-sm text-fg-2"><span className="sr-only">gemiddeld </span>{fine(others)}</span><ChevronDown aria-hidden strokeWidth={1.75} className="size-4 justify-self-end text-fg-3 group-open:rotate-180" /></summary><div className="pb-2"><MuscleRows rows={rows(others)} /></div></details>}
     {skipped && <p className="mt-3 text-sm text-fg-2">{skipped}</p>}</>;
 }
-/** Kracht op Analyse beantwoordt twee vragen: word je sterker, en krijgen de spieren waar je op let genoeg sets. */
-export function StrengthPart({ data, week, rows, from, focus }: { data: Attention; week: Attention; from: Sources; rows: StrengthRows; focus: MuscleId[] }) {
-  const skipped = data.skipped > 0 && skippedText("strength", data.skipped);
+/** Kracht op Analyse beantwoordt twee vragen: word je sterker, en ga je vaak genoeg. Sets per spier staan bij de coach, als je een nadruk koos. */
+export function StrengthPart({ rows, visits }: { rows: StrengthRows; visits: ComponentProps<typeof GymWeeks> }) {
   return (
     <div className="space-y-3">
       {rows.arms.length + rows.machines.length > 0 && <StrengthTrends rows={rows} />}
-      {data.counted ? <Card><SetsPerMuscle data={data} week={week} from={from} focus={focus} /></Card>
-        : <Nothing text={`In de laatste vier weken staan er nog geen sets. Die komen binnen via COMMIT.${skipped ? ` ${skipped}` : ""}`} href="/instellingen/integraties" label="COMMIT koppelen" />}
+      {visits.last ? <GymWeeks {...visits} /> : <Nothing text="Er staat nog geen krachttraining. Die komen binnen via COMMIT." href="/instellingen/integraties" label="COMMIT koppelen" />}
     </div>
   );
 }

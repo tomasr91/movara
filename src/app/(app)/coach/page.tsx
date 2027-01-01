@@ -2,6 +2,7 @@ import app from "$app/app.config";
 import { navLabel } from "@/app-config";
 import type { ReactNode } from "react";
 import { CoachNotes } from "@/components/coach-notes";
+import { GymWeeks } from "@/components/gym-weeks";
 import { SetsPerMuscle } from "@/components/muscle-attention";
 import { StrengthTrends } from "@/components/strength-trends";
 import { Card, Empty, LinkButton, PageHeader, Section } from "@/components/ui";
@@ -11,6 +12,7 @@ import { analyse, type CoachData } from "@/lib/domain/insights";
 import { muscleAttention, muscleSources, WEEK_DAYS } from "@/lib/domain/muscle-attention";
 import { gymPlan, runPlan } from "@/lib/domain/plan";
 import { contradicts } from "@/lib/domain/session-brief";
+import { gymVisits } from "@/lib/domain/week-goal";
 import { aiAvailable } from "@/server/ai";
 import { getContext } from "@/server/context";
 import { coachData, coachNotes } from "@/server/queries";
@@ -21,7 +23,7 @@ export const metadata = { title: "Coach" };
 function Answer({ id, a, d }: { id: AskId; a: Reply; d: CoachData }) {
   const verdict = <><p data-testid="oordeel" className="display text-2xl">{a.verdict}</p><p className="mt-1 text-fg-2">{a.text}</p></>;
   let image: ReactNode = null;
-  if (id === "genoeg") image = <SetsPerMuscle data={muscleAttention(d.activities, d.lifts, d.today, d.aims.focus).strength} week={muscleAttention(d.activities, d.lifts, d.today, d.aims.focus, WEEK_DAYS).strength} from={muscleSources(d.activities, d.lifts, d.today).strength} focus={d.aims.focus} />;
+  if (id === "genoeg") image = !d.aims.focus.length ? <GymWeeks {...gymVisits(d.activities, d.aims.strength, d.today)} className="border-0 bg-transparent p-0 shadow-none" title="Keer gym per week" /> : <SetsPerMuscle data={muscleAttention(d.activities, d.lifts, d.today, d.aims.focus).strength} week={muscleAttention(d.activities, d.lifts, d.today, d.aims.focus, WEEK_DAYS).strength} from={muscleSources(d.activities, d.lifts, d.today).strength} focus={d.aims.focus} />;
   return (
     <div className="mx-auto max-w-xl">
       <PageHeader back={{ href: "/coach", label: "Coach" }} title={ASK.find((x) => x.id === id)!.q} />
