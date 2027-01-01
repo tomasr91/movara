@@ -1,27 +1,23 @@
-import { ChevronRight } from "lucide-react";
-import Link from "~/link";
-import { TipLine } from "@/components/plan";
-import { RunToday } from "@/components/run-plan";
+import { RunSummary } from "@/components/run-plan";
+import { SessionTips, StartButton } from "@/components/session-brief";
 import { PageHeader, Section } from "@/components/ui";
 import { analyse } from "@/lib/domain/insights";
 import { nextUp } from "@/lib/domain/next-up";
 import { runPlan } from "@/lib/domain/plan";
-import { dateRelative } from "@/lib/format";
+import { tipsForNext } from "@/lib/domain/session-brief";
 import { getContext } from "@/server/context";
-import { coachData } from "@/server/queries";
+import { coachData, sessionTips } from "@/server/queries";
 
 export const metadata = { title: "Hardlopen" };
-export default async function Run() {
-  const ctx = await getContext(), d = await coachData(ctx), p = runPlan(d, analyse(d));
-  const next = nextUp(d, ctx.weekGoal);
+/** Vóór je begint: waar je op let en wat je gaat doen. Het scherm voor tijdens de loop zit achter Start training. */
+export default async function RunBrief() {
+  const ctx = await getContext(), [d, tips] = await Promise.all([coachData(ctx), sessionTips(ctx.profileId)]), next = nextUp(d, ctx.weekGoal);
   return (
     <div className="mx-auto max-w-xl">
       <PageHeader back={{ href: "/", label: "Home" }} title="Hardlopen" sub={next.key === "run" ? `Volgende. ${next.reason}.` : undefined} />
-      {p.first && <div className="mb-3"><TipLine t={p.first} /></div>}
-      
-      <RunToday p={p} own={!!d.easyHr} />
-      {p.last && <Link href={`/verslag?dag=${p.last.date}`} className="mt-3 flex min-h-14 items-center gap-3 rounded-2xl border bg-card px-4 py-2.5 hover:bg-raised"><span className="min-w-0 flex-1"><span className="block font-semibold">Laatste loop</span><span className="block text-sm text-fg-2">{p.last.text}</span></span><span className="text-sm text-fg-2">{dateRelative(p.last.date, ctx.today)}</span><ChevronRight aria-hidden className="size-4 text-fg-3" /></Link>}
-      {p.later.length > 0 && <Section title="Voor een andere keer"><div className="space-y-2">{p.later.map((t) => <TipLine key={t.key} t={t} />)}</div></Section>}
+      <SessionTips tips={tipsForNext(tips, "run", d.activities, ctx.today)} />
+      <Section title="Je training"><RunSummary p={runPlan(d, analyse(d))} /></Section>
+      <StartButton session="run" href="/hardlopen/training" />
     </div>
   );
 }

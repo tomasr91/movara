@@ -57,6 +57,7 @@ Bij Coach staat bovenaan "Wat me opvalt". Dat zijn geen rekenregels: Claude beki
 
 - Vorm: `{ "on": "JJJJ-MM-DD", "items": [{ "key", "tone": "attention|positive|neutral", "topic", "title", "measure", "bars": [{ "label", "n", "value" }], "observation", "step" }] }`, de belangrijkste eerst.
 - Elk getal is nagerekend uit de bestanden in `inbox/` en `data/`. Een advies spreekt de regels achter Gym en Hardlopen niet tegen en volgt de doelen bij Instellingen.
+- `next` bevat de tips op het scherm vóór je training: `{ "gym": { "after": "JJJJ-MM-DD", "tips": [{ "key", "title", "text" }] }, "run": { ... } }`, hooguit drie per training (`session-brief.ts`). `after` is de dag van de laatste training van die soort. Train je daarna, dan verdwijnen ze tot er nieuwe zijn. Een tip gaat over precies die training en voegt iets toe aan het advies dat er al staat.
 - Het bestand bevat persoonlijke gegevens en hoort alleen in de privé-repo.
 
 ## Meldingen

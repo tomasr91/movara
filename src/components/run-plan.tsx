@@ -33,13 +33,19 @@ function runFacts(p: RunPlan) {
 /** Bovenaan het verslag van een loop: één advies voor de volgende. */
 export const NextRun = ({ p }: { p: RunPlan }) => <Card data-testid="volgende-loop"><p className="text-sm text-fg-2">Je volgende loop</p><Head t={p.today} /><Facts items={runFacts(p)} /></Card>;
 
+/** Wisselt het tempo, dan staat de loop als tijdlijn. */
+const Shape = ({ p }: { p: RunPlan }) => p.today.key === "run_start" ? <div className="mb-4"><Timeline plan={p.shape} label="Tijdlijn van 15 minuten: steeds één minuut hardlopen en één minuut wandelen" legend={[{ kind: "easy", text: "Hardlopen, 1 min" }, { kind: "cool", text: "Wandelen, 1 min" }]} /></div>
+  : p.today.key === "run_blocks" ? <div className="mb-4"><Timeline plan={p.shape} label="Tijdlijn van 30 minuten: 10 minuten inlopen, dan 6 keer 1 minuut hard met 2 minuten rustig ertussen" legend={[{ kind: "hard", text: "Hard, 1 min" }, { kind: "easy", text: "Rustig, 2 min" }, { kind: "warm", text: "In- en uitlopen" }]} /></div> : null;
+
+/** De loop vooraf: wat en hoe lang. De uitleg en je hartslagbalk staan op het scherm voor tijdens de loop. */
+export const RunSummary = ({ p }: { p: RunPlan }) => <Card data-testid="samenvatting"><h3 className="mb-3 text-lg font-semibold leading-snug">{p.today.title}</h3><Shape p={p} /><Facts items={runFacts(p)} /></Card>;
+
 /** De loop van vandaag in beeld. */
 export function RunToday({ p, own }: { p: RunPlan; /** Je stelde de grens zelf in. */ own: boolean }) {
   const start = p.today.key === "run_start", blocks = p.today.key === "run_blocks";
   return (
     <Card data-testid="loop"><Head t={p.today} />
-      {start && <div className="mb-4"><Timeline plan={p.shape} label="Tijdlijn van 15 minuten: steeds één minuut hardlopen en één minuut wandelen" legend={[{ kind: "easy", text: "Hardlopen, 1 min" }, { kind: "cool", text: "Wandelen, 1 min" }]} /></div>}
-      {blocks && <div className="mb-4"><Timeline plan={p.shape} label="Tijdlijn van 30 minuten: 10 minuten inlopen, dan 6 keer 1 minuut hard met 2 minuten rustig ertussen" legend={[{ kind: "hard", text: "Hard, 1 min" }, { kind: "easy", text: "Rustig, 2 min" }, { kind: "warm", text: "In- en uitlopen" }]} />{p.limit !== null && <div className="mt-1 text-sm"><EasyLimit limit={p.limit + 1} own={own} /></div>}</div>}
+      <Shape p={p} />{blocks && p.limit !== null && <div className="-mt-3 mb-4 text-sm"><EasyLimit limit={p.limit + 1} own={own} /></div>}
       {!start && !blocks && p.limit !== null && <div className="mb-4"><HeartBar limit={p.limit} last={p.lastHr} own={own} /></div>}
       <Facts items={runFacts(p)} />
     </Card>

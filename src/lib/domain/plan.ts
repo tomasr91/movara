@@ -16,7 +16,7 @@ const MOVE_LABEL: Record<Move, string> = { lighter: "Lichter", heavier: "Zwaarde
 /** Hoe vaak je een apparaat vandaag doet, één set per keer. */
 export type Times = 1 | 2 | 3;
 /** `now` is wat je vandaag doet, `why` waarom. */
-export type MachineAdvice = { id: string; name: string; times: Times; move: Move; /** Wat er verandert in een of twee woorden, of null als het zo kan blijven. */ label: string | null; now: string; why: string; /** Kort, naast wat het nu is: "63 kg" en "was 68 kg". */ next?: { value: string; was: string } };
+export type MachineAdvice = { id: string; name: string; times: Times; move: Move; /** Wat er verandert in een of twee woorden, of null als het zo kan blijven. */ label: string | null; now: string; /** Eén set in het kort: "10 × 47 kg". */ set: string; why: string; /** Kort, naast wat het nu is: "63 kg" en "was 68 kg". */ next?: { value: string; was: string } };
 /** Een oefening buiten het rondje, die je zelf vastlegt. `advice` ontbreekt zolang je hem nog niet deed. */
 export type Extra = { slug: string; name: string; times: Times; mine: LooseExercise | null; advice: MachineAdvice | null; /** Vandaag al zo vaak gedaan als het advies. */ done: boolean };
 /** Waar je bent: voor of tijdens de training, of erna. Tijdens de training blijft de pagina staan zoals aan het begin. */
@@ -25,7 +25,7 @@ export type Phase = "round" | "after";
  * `first` gaat over rust nemen en staat boven alles, `how` legt de aantallen uit. Is `roundDone` waar, dan gaan de apparaten over de
  * volgende keer. `extras` is het advies voor vandaag, `own` wat je er zelf bij doet.
  */
-type GymPlan = { first: SportTip | null; phase: Phase; roundDone: boolean; how: string; machines: MachineAdvice[]; extras: Extra[]; /** Wat je thuis doet, los van de gym. */ home: Extra[]; own: Extra[]; strength: SportTip[]; cardio: SportTip[]; /** Seconden gefietst in de gym vandaag, vanaf een kwartier. */ rode: number };
+export type GymPlan = { first: SportTip | null; phase: Phase; roundDone: boolean; how: string; machines: MachineAdvice[]; extras: Extra[]; /** Wat je thuis doet, los van de gym. */ home: Extra[]; own: Extra[]; strength: SportTip[]; cardio: SportTip[]; /** Seconden gefietst in de gym vandaag, vanaf een kwartier. */ rode: number };
 
 const CARDIO = "/analyse?deel=cardio";
 /** De volgorde van het rondje langs de apparaten. Wat hier niet in staat, komt daarna. */
@@ -81,8 +81,9 @@ export function gymPlan(all: CoachData, signals: Signal[] = [], mine: LooseExerc
   const skipped = [...j.by.values()].filter((h) => ROUND.includes(h[0].slug) && !j.all.includes(h)), known = [...j.all, ...skipped];
   const advise = (h: (typeof known)[number]): MachineAdvice => {
     const t = h.at(-1)!, mineToo = own.has(t.id), { easy } = mineToo ? today : later, lifts = d.lifts.filter((l) => l.exerciseSlug === t.slug && (mineToo ? l.date < d.today : l.date <= d.today)), base = setsPerTraining(t.primary, focus), three = !easy && focus.includes(t.primary[0]) && settled(lifts, d.today), times: Times = easy ? 1 : three ? 3 : base;
-    const as = (move: Move, now: string, why: string, value?: string, was = kg(t.weight), label = move === "same" ? null : MOVE_LABEL[move]): MachineAdvice => ({ id: t.slug, name: t.name[0].toUpperCase() + t.name.slice(1), times, move, label, now, why, ...(value && { next: { value, was: `was ${was}` } }) }), reps = mineToo ? t.reps : Math.min(t.reps, d.aims.maxReps), usual = `${reps} ${reps === 1 ? "herhaling" : "herhalingen"} met ${kg(t.weight)}`;
-    const heavy = j.heavy.find((x) => x.slug === t.slug), light = j.light.find((x) => x.slug === t.slug), back = j.back.find((x) => x.t.slug === t.slug), stuck = j.stuck.find((x) => x.slug === t.slug), weak = j.weak.find((x) => x.slug === t.slug);
+    const heavy = j.heavy.find((x) => x.slug === t.slug), reps = mineToo ? t.reps : Math.min(t.reps, d.aims.maxReps);
+    const as = (move: Move, now: string, why: string, value?: string, was = kg(t.weight), label = move === "same" ? null : MOVE_LABEL[move]): MachineAdvice => ({ id: t.slug, name: t.name[0].toUpperCase() + t.name.slice(1), times, move, label, now, set: value?.includes("×") ? value : `${heavy ? Math.min(heavy.goal, d.aims.maxReps) : reps} × ${value?.endsWith("kg") ? value : kg(t.weight)}`, why, ...(value && { next: { value, was: `was ${was}` } }) }), usual = `${reps} ${reps === 1 ? "herhaling" : "herhalingen"} met ${kg(t.weight)}`;
+    const light = j.light.find((x) => x.slug === t.slug), back = j.back.find((x) => x.t.slug === t.slug), stuck = j.stuck.find((x) => x.slug === t.slug), weak = j.weak.find((x) => x.slug === t.slug);
     if (skipped.includes(h)) return as("same", usual, `Dit deed je al ${Math.floor(diffDays(d.today, t.date) / 7)} weken niet. Begin gerust iets lichter.`);
     if (heavy) return as("lighter", `${kg(heavy.next)} in plaats van ${kg(t.weight)}`, `Vorige keer haalde je ${t.reps} herhalingen, op je andere apparaten ongeveer ${heavy.goal}.`, kg(heavy.next));
     // Slecht hersteld: niets zwaarder of meer.

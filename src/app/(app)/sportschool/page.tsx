@@ -1,42 +1,31 @@
-import { Check, ChevronDown } from "lucide-react";
-import { BlockTimer } from "@/components/block-timer";
-import { GymTabs } from "@/components/gym-tabs";
-import { EasyRide } from "@/components/run-plan";
-import { TipLine, TipList } from "@/components/plan";
-import { MachineRow } from "@/components/machine-picture";
-import { LooseSets } from "@/components/loose-sets";
-import { Empty, PageHeader, Rows } from "@/components/ui";
+import { RoundTiles, SessionTips, StartButton, Step } from "@/components/session-brief";
+import { Card, Empty, PageHeader, Section } from "@/components/ui";
 import { analyse } from "@/lib/domain/insights";
+import { looseExercises } from "@/lib/domain/loose-sets";
 import { nextUp } from "@/lib/domain/next-up";
-import { lastSets, looseExercises } from "@/lib/domain/loose-sets";
 import { gymPlan } from "@/lib/domain/plan";
-import { duration } from "@/lib/format";
+import { gymRounds, tipsForNext } from "@/lib/domain/session-brief";
+import { kg } from "@/lib/format";
 import { getContext } from "@/server/context";
-import { coachData, exerciseLibrary, looseSets } from "@/server/queries";
+import { coachData, looseSets, sessionTips } from "@/server/queries";
 
 export const metadata = { title: "Naar de gym" };
-/** Om op te kijken tijdens het trainen: per apparaat wat je doet, en na het rondje eerst je armen en schouders. Er valt hier niets te starten. Een set buiten EGYM kun je wel toevoegen. */
-export default async function Gym() {
-  const ctx = await getContext(), [d, library, sets] = await Promise.all([coachData(ctx), exerciseLibrary(ctx.profileId), looseSets(ctx.profileId)]), p = gymPlan(d, analyse(d), looseExercises(sets, ctx.today));
-  const next = nextUp(d, ctx.weekGoal);
-  // Met een vaste key houdt het blok met losse sets zijn stand als de volgorde na de training omdraait.
-  const machines = <div key="apparaten" className="space-y-4"><p data-testid="uitleg" className="text-fg-2">{p.how}</p>
-    {p.machines.length ? <Rows>{p.machines.map((m) => <MachineRow key={m.id} m={m} />)}</Rows> : <Empty title="Nog geen apparaten" text="Na een krachttraining met sets staat hier per apparaat wat je kunt aanpassen." />}</div>;
-  const loose = <LooseSets key="los" maxReps={d.aims.maxReps} today={ctx.today} phase={p.phase} extras={p.extras} home={p.home} own={p.own} last={lastSets(d.lifts)} library={library} />, tips = p.strength.length > 0 && <TipList key="tips" tips={p.strength} />;
-  const later = (
-    <details key="later" data-testid="ingeklapt" className="group">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl border bg-card px-4 font-semibold hover:bg-raised [&::-webkit-details-marker]:hidden">Volgende keer<ChevronDown aria-hidden className="size-5 shrink-0 text-fg-3 transition-transform group-open:rotate-180" /></summary>
-      <div className="mt-4 space-y-4">{machines}{tips}</div>
-    </details>
-  );
+/** Vóór je begint: waar je op let en wat je gaat doen. Het scherm voor tijdens de training zit achter Start training. */
+export default async function GymBrief() {
+  const ctx = await getContext(), [d, sets, tips] = await Promise.all([coachData(ctx), looseSets(ctx.profileId), sessionTips(ctx.profileId)]), p = gymPlan(d, analyse(d), looseExercises(sets, ctx.today)), next = nextUp(d, ctx.weekGoal), round = gymRounds(p.machines);
   return (
     <div className="mx-auto max-w-xl">
       <PageHeader back={{ href: "/", label: "Home" }} title="Naar de gym" sub={next.key === "gym" ? `Volgende. ${next.reason}.` : undefined} />
-      {p.first && <div className="mb-4"><TipLine t={p.first} /></div>}
-      <GymTabs
-        strength={<div className="space-y-4">{p.phase === "round" ? [machines, loose, tips] : [loose, p.machines.length > 0 && later]}</div>}
-        cardio={<>{p.rode > 0 && <p data-testid="gefietst" className="mb-3 flex items-center gap-2 font-medium text-good"><Check aria-hidden className="size-5" />Vandaag gedaan, {duration(p.rode)}</p>}{p.cardio.map((t) => (t.key === "ride_blocks" ? <BlockTimer key={t.key} tip={t} /> : <EasyRide key={t.key} t={t} />))}</>}
-      />
+      <SessionTips tips={tipsForNext(tips, "gym", d.activities, ctx.today)} />
+      <Section title={p.phase === "after" ? "De volgende keer" : "Je training"}>
+        {!p.machines.length ? <Empty title="Nog geen apparaten" text="Na een krachttraining met sets staat hier wat je gaat doen." /> : (
+          <Card data-testid="samenvatting"><ol className="divide-y">
+            <Step n={1} title={round.title} sub={p.how.includes("2x nog") ? undefined : p.how}>{round.rounds.map((r, i) => <div key={i}>{round.rounds.length > 1 && <p className="mt-4 text-sm font-medium">Ronde {i + 1}</p>}<RoundTiles machines={r} sets={i === 0} /></div>)}</Step>
+            {p.extras.map((e, i) => <Step key={e.slug + e.name} n={2 + i} title={e.name} sub={e.mine?.weightKg ? `${e.mine.reps} × ${kg(e.mine.weightKg)}${e.mine.perHand ? " per hand" : ""}, tussendoor of erna` : "Tussendoor of erna"} mark={`${e.times}x`} />)}
+            {!p.rode && p.cardio.map((t) => (t.key === "ride_blocks" ? <Step key={t.key} n={2 + p.extras.length} title="Fietsen in korte blokken" sub="6 keer 1 minuut hard" mark="25 min" /> : <Step key={t.key} n={2 + p.extras.length} title="Rustig fietsen" mark="15 min" />))}
+          </ol></Card>)}
+      </Section>
+      <StartButton session="gym" href="/sportschool/training" />
     </div>
   );
 }

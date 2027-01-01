@@ -130,12 +130,22 @@ test("Garmin uit de repo komt binnen, één keer", async () => {
   await expect(page.getByText("Doel: 47 vóór 1 apr")).toBeVisible(); await expect(page.getByText("Nog 1,2 erbij")).toBeVisible();
   await page.goto(`/#/activiteiten?dag=${iso(9)}`); await expect(page.getByText("Garminloop")).toHaveCount(1);
   // Je eigen grens voor rustig lopen gaat voor op die van Garmin, ook in het verslag.
-  const easy = async (n: string) => { await page.goto("/#/hardlopen"); await page.getByRole("button", { name: /^Rustig, onder/ }).click(); await page.getByRole("dialog").getByLabel("Rustig onder").fill(n); await page.getByRole("dialog").getByRole("button", { name: "Opslaan" }).click(); await expect(page.getByRole("button", { name: `Rustig, onder ${n}. Grens aanpassen` })).toBeVisible(); };
+  const easy = async (n: string) => { await page.goto("/#/hardlopen/training"); await page.getByRole("button", { name: /^Rustig, onder/ }).click(); await page.getByRole("dialog").getByLabel("Rustig onder").fill(n); await page.getByRole("dialog").getByRole("button", { name: "Opslaan" }).click(); await expect(page.getByRole("button", { name: `Rustig, onder ${n}. Grens aanpassen` })).toBeVisible(); };
   await page.goto(`/#/verslag?dag=${iso(9)}`); await expect(page.getByRole("img", { name: /^Rustig 5 min/ })).toBeVisible(); await easy("145"); await page.goto(`/#/verslag?dag=${iso(9)}`); await expect(page.getByRole("img", { name: /^Rustig 15 min/ })).toBeVisible();
-  await page.goto("/#/hardlopen"); await page.getByRole("button", { name: /^Rustig, onder 145/ }).click(); await page.getByRole("button", { name: "Zones van Garmin volgen" }).click(); await expect(page.getByRole("button", { name: /^Rustig, onder 135/ })).toBeVisible();
+  await page.goto("/#/hardlopen/training"); await page.getByRole("button", { name: /^Rustig, onder 145/ }).click(); await page.getByRole("button", { name: "Zones van Garmin volgen" }).click(); await expect(page.getByRole("button", { name: /^Rustig, onder 135/ })).toBeVisible();
   // Bij het openen vraagt de app de repo om nieuwe gegevens, maar niet elke keer opnieuw.
   await expect.poll(() => repo.has("ophalen/verzoek.json")).toBe(true); const asked = repo.get("ophalen/verzoek.json")!.sha;
   await page.reload(); await save(page); expect(repo.get("ophalen/verzoek.json")!.sha).toBe(asked);
+});
+
+test("vóór je training staan de tips voor die training en wat je gaat doen", async () => {
+  const tip = (title: string) => ({ key: title, title, text: "Dat zie je terug in je vorige keer." }), put = (sha: string, after: string) => repo.set("inbox/coach.json", { sha, content: Buffer.from(JSON.stringify({ on: iso(0), items: [], next: { run: { after, tips: [tip("Begin langzamer")] } } })).toString("base64") });
+  await page.goto("/#/hardlopen"); await expect(page.getByTestId("samenvatting")).toContainText("Duur"); await expect(page.getByTestId("vooraf-tip")).toHaveCount(0);
+  put("n1", "2020-01-01"); await save(page); await page.goto("/#/"); await page.goto("/#/hardlopen"); await expect(page.getByTestId("vooraf-tip")).toHaveCount(0);
+  put("n2", iso(0)); await save(page); await page.goto("/#/"); await page.goto("/#/hardlopen"); await expect(page.getByTestId("vooraf-tip")).toHaveText(/Begin langzamer/);
+  await page.getByRole("link", { name: "Start training" }).click(); await expect(page).toHaveURL(/hardlopen\/training$/); await expect(page.getByTestId("loop")).toBeVisible();
+  // Kort na het begin brengt de knop op Home je meteen terug naar je training, en vandaar kun je naar het scherm ervoor.
+  await page.goto("/#/"); await page.getByRole("link", { name: /^Hardlopen/ }).click(); await expect(page.getByTestId("loop")).toBeVisible(); await page.getByRole("link", { name: "Vooraf" }).click(); await expect(page.getByTestId("samenvatting")).toBeVisible();
 });
 
 test("tweede toestel krijgt alles, en wijzigingen aan twee kanten blijven behouden", async ({ browser }) => {
