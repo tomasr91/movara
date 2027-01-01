@@ -193,7 +193,4 @@ export const coachNotes = cache(async (profileId: string, today: string): Promis
   const list = await db.select().from(s.coachInsights).where(and(eq(s.coachInsights.profileId, profileId), eq(s.coachInsights.origin, "ai"), gt(s.coachInsights.generatedOn, addDays(today, -NOTES_DAYS)))).orderBy(desc(s.coachInsights.generatedOn), desc(s.coachInsights.priority)), on = list[0]?.generatedOn;
   return on ? { on, items: list.filter((x) => x.generatedOn === on).map((x) => ({ key: x.key, tone: x.tone as Note["tone"], topic: x.topic, title: x.title, measure: x.confidenceReason, bars: x.evidence.map((e) => ({ label: e.label, value: e.value, n: e.n ?? 0 })), observation: x.observation, step: x.nextStep })) } : null;
 });
-export const recommendations = cache((profileId: string) =>
-  db.query.coachRecommendations.findMany({ where: eq(s.coachRecommendations.profileId, profileId), orderBy: desc(s.coachRecommendations.startedOn), with: { evaluations: { orderBy: asc(s.coachEvaluations.evaluatedOn) } } }));
-
 

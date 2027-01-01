@@ -183,12 +183,12 @@ export function flows(o: { page: () => Page; prefix: string; inDemo?: () => Prom
       await go("/"); await page.getByRole("link", { name: /^Hardlopen/ }).click(); await expect(page.getByTestId("loop")).toContainText("Loop in korte blokken"); await expect(page.getByRole("link", { name: /^Laatste loop/ })).toBeVisible(); await go("/");
       await page.getByRole("button", { name: /^Weekdoel aanpassen/ }).click(); await sheet().getByRole("radiogroup", { name: "Kracht" }).getByRole("radio", { name: "1", exact: true }).click(); await sheet().getByRole("radiogroup", { name: "Cardio" }).getByRole("radio", { name: "3", exact: true }).click(); await sheet().getByRole("button", { name: "Opslaan" }).click(); await expect(sheet()).toHaveCount(0);
       await expect(page.getByRole("button", { name: /Kracht 1 van 1, Cardio 2 van 3$/ })).toBeVisible();
-      await go("/analyse"); await page.getByRole("link", { name: "Vraag de coach" }).click(); await expect(page.getByRole("heading", { name: "Coach" })).toBeVisible(); await expect(page.getByTestId("keuze")).toHaveCount(1); await expect(page.getByTestId("keuze")).toContainText(/Conditie.*van 60 min cardio per week/);
+      await go("/analyse"); await page.getByRole("link", { name: "Vraag de coach" }).click(); await expect(page.getByRole("heading", { name: "Coach", exact: true })).toBeVisible(); await expect(page.getByTestId("keuze")).toHaveCount(0);
     });
 
     test("doelen sturen de tips", async () => {
       const goal = async (name: RegExp, label: string, value: string) => { await go("/instellingen/doelen"); await page.getByRole("button", { name }).click(); await sheet().getByLabel(label, { exact: true }).fill(value); await sheet().getByRole("button", { name: "Opslaan" }).click(); await expect(sheet()).toHaveCount(0); };
-      await goal(/^Minuten cardio per week/, "Per week", "90"); await expect(page.getByRole("button", { name: /^Minuten cardio per week/ })).toContainText("90 min"); await go("/coach"); await expect(page.getByTestId("keuze")).toContainText("van 90 min cardio per week");
+      await goal(/^Minuten cardio per week/, "Per week", "90"); await expect(page.getByRole("button", { name: /^Minuten cardio per week/ })).toContainText("90 min"); await go("/analyse"); await expect(page.getByTestId("onderdeel").filter({ hasText: "Conditie" })).toContainText("doel 90");
       await goal(/^Minuten cardio per week/, "Per week", "60");
       await page.getByRole("button", { name: /^Nadruk/ }).click(); await expect(sheet().getByRole("button", { name: "Schouders" })).toHaveAttribute("aria-pressed", "true"); for (const m of ["Schouders", "Biceps", "Triceps"]) await sheet().getByRole("button", { name: m }).click(); await sheet().getByRole("button", { name: "Opslaan" }).click(); await expect(sheet()).toHaveCount(0); await expect(page.getByRole("button", { name: /^Nadruk/ })).toContainText("Alles even belangrijk");
       await page.getByRole("button", { name: /^Nadruk/ }).click(); for (const m of ["Schouders", "Biceps", "Triceps"]) await sheet().getByRole("button", { name: m }).click(); await sheet().getByRole("button", { name: "Opslaan" }).click(); await expect(page.getByRole("button", { name: /^Nadruk/ })).toContainText("Armen en schouders");
@@ -208,10 +208,7 @@ export function flows(o: { page: () => Page; prefix: string; inDemo?: () => Prom
     test("demo is apart en raakt eigen gegevens niet", async () => {
       test.setTimeout(90_000);
       await go("/instellingen/gegevens"); await advanced(); await page.getByRole("button", { name: "Demo bekijken" }).click(); await expect(page.getByText("Demo-gegevens.")).toBeVisible({ timeout: 60_000 });
-      // Eén ding volgen, iets anders kiezen en stoppen. De keuze staat ook achter Gym.
-      const focus = page.getByTestId("focus"), choice = page.getByTestId("keuze"); await go("/coach"); await expect(focus).toContainText("nog 8 dagen"); await expect(choice).toHaveCount(0);
-      await go("/sportschool"); await expect(page.getByTestId("focusregel")).toContainText("Deze week"); await page.getByTestId("focusregel").click(); await page.getByRole("link", { name: "Kies iets anders" }).click();
-      await choice.first().click(); await expect(focus).toContainText("nog 21 dagen"); await page.getByRole("link", { name: "Kies iets anders" }).click(); await page.getByRole("button", { name: /^Stoppen met/ }).click(); await expect(choice.first()).toContainText("Aangeraden"); await expect(focus).toHaveCount(0);
+      await go("/coach"); await expect(page.getByTestId("keuze")).toHaveCount(0);
       await page.getByRole("link", { name: "Word ik sterker?" }).click(); await expect(page.getByTestId("oordeel")).toBeVisible(); await expect(page.getByRole("button", { name: /Leg extension/ })).toBeVisible();
       await go("/coach?vraag=genoeg"); await expect(page.getByText("Sets per spier")).toBeVisible();
       await go("/voeding"); await expect(page.getByTestId("patroon").first()).toContainText("Streepje is je doel");

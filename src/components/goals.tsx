@@ -85,9 +85,9 @@ export function Goals({ goal, aims, deadline, easyHr, protein, weight, own }: Pr
         <Row label="Herhalingen per set" value={`Hooguit ${aims.maxReps}`} steers="Een tip vraagt nooit om meer. Kan het zwaarder, dan gaat het gewicht omhoog.">{(close) => <Amount label="Hooguit" unit="keer" value={aims.maxReps} field="maxReps" done={close} />}</Row>
       </Rows></Section>
       <Section title="Conditie"><Rows>
-        <Row label="VO2 max" value={aims.vo2max ? `${dec(aims.vo2max)}${deadline ? ` vóór ${dateShort(deadline)}` : ""}` : "Nog geen doel"} steers="Hier werkt de coach naartoe bij je conditie.">{(close) => <Fitness target={aims.vo2max} deadline={deadline} done={close} />}</Row>
+        <Row label="VO2 max" value={aims.vo2max ? `${dec(aims.vo2max)}${deadline ? ` vóór ${dateShort(deadline)}` : ""}` : "Nog geen doel"} steers="Staat in je grafiek bij Conditie.">{(close) => <Fitness target={aims.vo2max} deadline={deadline} done={close} />}</Row>
         <Row label="Cardio per week" value={times(aims.cardio)} steers="Telt vanaf 15 minuten op een dag.">{(close) => <Times label="Cardio per week" value={aims.cardio} save={(n) => ({ strength: aims.strength, cardio: n })} done={close} />}</Row>
-        <Row label="Minuten cardio per week" value={`${aims.minutes} min`} steers="De lijn in je grafiek bij Conditie en het doel van de coach.">{(close) => <Amount label="Per week" unit="min" value={aims.minutes} field="weekMinutes" done={close} />}</Row>
+        <Row label="Minuten cardio per week" value={`${aims.minutes} min`} steers="De lijn in je grafiek bij Conditie.">{(close) => <Amount label="Per week" unit="min" value={aims.minutes} field="weekMinutes" done={close} />}</Row>
         <Row label="Rustig lopen" value={easyHr ? `Onder ${easyHr}` : "Zones van Garmin"} steers="Onder deze hartslag geldt een loop als rustig.">{(close) => <Easy value={easyHr} done={close} />}</Row>
       </Rows></Section>
       <Section title="Voeding"><Rows>

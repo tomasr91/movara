@@ -92,15 +92,4 @@ export function ProteinTile({ trend, goal, top }: { trend: ProteinTrend; goal: n
   );
 }
 
-const SPARK_W = 340, H = 80, GAP = 8;
 /** Het verloop met een doellijn, voor de coach. */
-export function Spark({ line, target, label = `Doel ${dec(target ?? 0)}` }: { line: FitnessPoint[]; target: number | null; label?: string }) {
-  const t = line.map((p) => Date.parse(p.date)), all = [...line.map((p) => p.value), ...(target ? [target] : [])], lo = Math.min(...all), hi = Math.max(...all), long = t.at(-1)! - t[0] || 1, high = hi - lo || 1;
-  const x = (n: number) => GAP + ((n - t[0]) / long) * (SPARK_W - 2 * GAP), y = (v: number) => H - GAP - ((v - lo) / high) * (H - 2 * GAP - (target ? 12 : 0));
-  return (
-    <svg viewBox={`0 0 ${SPARK_W} ${H}`} role="img" aria-label={`Van ${dec(line[0].value)} naar ${dec(line.at(-1)!.value)}${target ? `, ${label.toLowerCase()}` : ""}`} className="mt-2 w-full">
-      {target && <><line x1="0" x2={SPARK_W} y1={y(target)} y2={y(target)} stroke="var(--fg-2)" strokeDasharray="5 4" /><text x={SPARK_W} y={y(target) - 6} textAnchor="end" fontSize="12" fill="var(--fg-2)">{label}</text></>}
-      <polyline points={line.map((p, i) => `${x(t[i])},${y(p.value)}`).join(" ")} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" /><circle cx={x(t.at(-1)!)} cy={y(line.at(-1)!.value)} r="4.5" fill="var(--accent)" />
-    </svg>
-  );
-}

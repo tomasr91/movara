@@ -2,7 +2,7 @@ import { AIMS } from "@/lib/domain/aims";
 import { describe, expect, it } from "vitest";
 import { parseTest } from "@/lib/domain/commit-parse";
 import { addDays } from "@/lib/domain/dates";
-import { analyse, metric, type CoachData } from "@/lib/domain/insights";
+import { analyse, type CoachData } from "@/lib/domain/insights";
 import { effort, strengthTrends, type StrengthTest } from "@/lib/domain/strength-tests";
 import type { LiftSession } from "@/lib/domain/types";
 
@@ -34,7 +34,6 @@ describe("krachtmetingen", () => {
     const found = analyse(d), i = found.find((x) => x.key === "teststall:rug")!;
     expect(found.some((x) => /^(stall|improving):/.test(x.key))).toBe(false);
     expect(i.title).toBe("rug staat 18 weken stil"); expect(i.nextStep).toContain("twee sets"); expect(i.cause).toContain("gemiddeld 2 sets per keer, nu 1");
-    expect(metric(d, i.metric!)).toMatchObject({ value: 125, unit: "kg" });
     expect(analyse({ ...d, tests: [] }).some((x) => x.key === "improving:rug")).toBe(true);
   });
   it("leest een meting van EGYM", () => {

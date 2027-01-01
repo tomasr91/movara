@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { heatmap, isDuplicate, moments, monthTrend, runRecords, totals, walkCounts } from "@/lib/domain/activity-stats";
 import { correlate, movingAverage, proteinGoal, weeklySlope } from "@/lib/domain/body";
 import { addDays, addMonths, buckets, dayInZone, isoWeek, weekStart, zonedToUtc } from "@/lib/domain/dates";
-import { analyse, judge, metric, type CoachData } from "@/lib/domain/insights";
+import { analyse, type CoachData } from "@/lib/domain/insights";
 import { e1rm, liftRecords, muscleStats, stagnation, suggest, summarize, volume } from "@/lib/domain/strength";
 import type { ActivityRow, LiftSession, SetRow } from "@/lib/domain/types";
 import { parseDuration, parseNum } from "@/lib/format";
@@ -176,11 +176,6 @@ describe("coach", () => {
       for (const f of ["observation", "cause", "confidenceReason", "nextStep"] as const) expect(i[f].length).toBeGreaterThan(10);
       expect(i.evidence.length).toBeGreaterThan(0);
     }
-  });
-  it("beoordeelt advies tegen de nulmeting", () => {
-    const m = metric(full, "protein_avg");
-    expect(m!.value).toBe(110);
-    expect([judge(90, m), judge(110, m), judge(140, m), judge(null, m)]).toEqual(["improved", "unchanged", "worse", "unknown"]);
   });
 });
 

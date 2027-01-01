@@ -1,22 +1,11 @@
 "use client";
 import { ArrowUp, Square, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { cn } from "@/lib/cn";
-import { clearChat, startFocus, stopFocus } from "@/server/actions/coach";
+import { useEffect, useRef, useState } from "react";
+import { clearChat } from "@/server/actions/coach";
 import { callApi } from "./api";
 import { ConfirmButton, Textarea, useAction } from "./client";
 import { Button } from "./ui";
-
-/** Een tik en je begint. Wat je al volgde, stopt dan. */
-export function StartFocus({ metric, className, children }: { metric: string; className?: string; children: ReactNode }) {
-  const router = useRouter(), a = useAction(startFocus, { done: () => router.push("/coach") });
-  return <button type="button" data-testid="keuze" disabled={a.pending} onClick={() => a.run({ metric })} className={cn("block w-full rounded-2xl border bg-card p-4 text-left transition-colors duration-150 hover:bg-raised disabled:opacity-60", className)}>{children}</button>;
-}
-export function StopFocus({ children }: { children: ReactNode }) {
-  const router = useRouter(), a = useAction(stopFocus, { success: "Gestopt", done: () => router.push("/coach") });
-  return <Button variant="ghost" disabled={a.pending} onClick={() => a.run({})}>{children}</Button>;
-}
 
 type Msg = { role: "user" | "assistant"; content: string };
 export function Chat({ initial, suggestion }: { initial: Msg[]; suggestion?: string }) {

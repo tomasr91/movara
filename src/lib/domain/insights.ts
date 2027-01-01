@@ -1,11 +1,10 @@
 import { inMonth, inWeek, totals } from "./activity-stats";
 import { movingAverage, weeklySlope, weightVerdict, type DayValue } from "./body";
-import { cardioMinutes } from "./fitness";
 import { addDays, addMonths, daysInMonth, monthStart, weekStart } from "./dates";
 import { enoughSets, enoughText, growing, setsPerTraining, type Aims } from "./aims";
-import { performance, progress, round, stagnation, weeklyMuscleSets } from "./strength";
+import { performance, progress, stagnation, weeklyMuscleSets } from "./strength";
 import { effort, SAME, strengthTrends, type StrengthTest, type StrengthTrend } from "./strength-tests";
-import { GOAL_LABEL, MUSCLE_IDS, MUSCLE_LABEL, type ActivityRow, type Goal, type LiftSession, type MuscleId } from "./types";
+import { GOAL_LABEL, MUSCLE_IDS, MUSCLE_LABEL, type ActivityRow, type Goal, type LiftSession } from "./types";
 
 export type CoachData = {
   today: string; goal: Goal;
@@ -306,53 +305,4 @@ function thisWeek(d: CoachData): Insight | null {
 export function analyse(d: CoachData): Insight[] {
   return [testStall(d), testGain(d), ...stalls(d), protein(d), muscles(d), weight(d), loadSpike(d), recovery(d), strengthFrequency(d), runVersusStrength(d), improving(d), runMonth(d), thisWeek(d)]
     .filter((x): x is Insight => x !== null).sort((a, b) => b.priority - a.priority);
-}
-
-/* ------------------------------------------------------- Meetbare grootheden */
-
-export type Metric = { label: string; unit: string; value: number | null; better: "up" | "down" | "none"; tolerance: number };
-export function metric(d: CoachData, key: string): Metric | null {
-  const [k, arg] = key.split(":");
-  const since = (days: number) => addDays(d.today, -days);
-  switch (k) {
-    case "protein_avg": {
-      const p = d.protein.filter((x) => x.date > since(15) && x.date < d.today);
-      return { label: "Eiwit per dag", unit: "g", value: p.length >= 3 ? round(avg(p.map((x) => x.grams))!, 0) : null, better: "up", tolerance: 5 };
-    }
-    case "strength_per_week":
-      return { label: "Krachttrainingen per week", unit: "", value: round(d.activities.filter((a) => a.category === "strength" && a.date > since(28)).length / 4), better: "up", tolerance: 0.2 };
-    case "run_km":
-      return { label: "Hardloopkilometers per week", unit: "km", value: round(totals(d.activities.filter((a) => a.date > since(28))).byCategory.run.meters / 4000), better: "none", tolerance: 1 };
-    case "weight_slope": {
-      const s = weeklySlope(d.weights.filter((w) => w.date > since(35)));
-      return { label: "Gewicht per week", unit: "kg", value: s ? round(s.perWeek, 2) : null, better: d.goal === "fat_loss" ? "down" : d.goal === "maintain" || d.goal === "endurance" ? "none" : "up", tolerance: 0.05 };
-    }
-    case "sets":
-      return MUSCLE_IDS.includes(arg as MuscleId)
-        ? { label: `Sets ${MUSCLE_LABEL[arg as MuscleId].toLowerCase()} per week`, unit: "", value: weeklyMuscleSets(d.lifts, d.today)[arg as MuscleId].sets, better: "up", tolerance: 0.5 } : null;
-    case "test": {
-      const h = d.tests.filter((t) => t.exerciseSlug === arg), last = h.at(-1);
-      return last ? { label: `${last.exerciseName}, krachtmeting`, unit: "kg", value: last.date > since(42) ? last.kg : null, better: "up", tolerance: last.kg * 0.01 } : null;
-    }
-    case "cardio_min":
-      return { label: "Cardio per week", unit: "min", value: cardioMinutes(d.activities, d.today), better: "up", tolerance: 5 };
-    case "vo2max": {
-      const p = d.activities.filter((a) => a.vo2max && a.date > since(42) && a.date <= d.today).sort((a, b) => a.startedAt.localeCompare(b.startedAt)).at(-1);
-      return { label: "VO2 max", unit: "", value: p?.vo2max ?? null, better: "up", tolerance: 0.3 };
-    }
-    case "e1rm": {
-      const h = d.lifts.filter((l) => l.exerciseSlug === arg);
-      if (!h.length) return null;
-      const v = h.filter((l) => l.date > since(28)).map(performance).filter((x): x is number => x !== null);
-      return { label: `${h[0].exerciseName}, ${h[0].bodyweight ? "herhalingen" : "geschatte 1RM"}`, unit: h[0].bodyweight ? "" : "kg", value: v.length ? round(Math.max(...v)) : null, better: "up", tolerance: h[0].bodyweight ? 0.5 : Math.max(...(v.length ? v : [0])) * 0.01 };
-    }
-  }
-  return null;
-}
-
-export type Outcome = "improved" | "unchanged" | "worse" | "unknown";
-export function judge(baseline: number | null, m: Metric | null): Outcome {
-  if (baseline === null || !m || m.value === null || m.better === "none") return "unknown";
-  const delta = (m.value - baseline) * (m.better === "up" ? 1 : -1);
-  return delta > m.tolerance ? "improved" : delta < -m.tolerance ? "worse" : "unchanged";
 }

@@ -3,7 +3,6 @@ import { BlockTimer } from "@/components/block-timer";
 import { GymTabs } from "@/components/gym-tabs";
 import { EasyRide } from "@/components/run-plan";
 import { TipLine, TipList } from "@/components/plan";
-import { FocusLine } from "@/components/coach";
 import { MachineRow } from "@/components/machine-picture";
 import { LooseSets } from "@/components/loose-sets";
 import { Empty, PageHeader, Rows } from "@/components/ui";
@@ -12,15 +11,13 @@ import { nextUp } from "@/lib/domain/next-up";
 import { lastSets, looseExercises } from "@/lib/domain/loose-sets";
 import { gymPlan } from "@/lib/domain/plan";
 import { duration } from "@/lib/format";
-import { currentFocus } from "@/server/coach";
-import { FITNESS } from "@/lib/domain/focus";
 import { getContext } from "@/server/context";
 import { coachData, exerciseLibrary, looseSets } from "@/server/queries";
 
 export const metadata = { title: "Naar de gym" };
 /** Om op te kijken tijdens het trainen: per apparaat wat je doet, en na het rondje eerst je armen en schouders. Er valt hier niets te starten. Een set buiten EGYM kun je wel toevoegen. */
 export default async function Gym() {
-  const ctx = await getContext(), [d, library, sets, focus] = await Promise.all([coachData(ctx), exerciseLibrary(ctx.profileId), looseSets(ctx.profileId), currentFocus(ctx)]), p = gymPlan(d, analyse(d), looseExercises(sets, ctx.today));
+  const ctx = await getContext(), [d, library, sets] = await Promise.all([coachData(ctx), exerciseLibrary(ctx.profileId), looseSets(ctx.profileId)]), p = gymPlan(d, analyse(d), looseExercises(sets, ctx.today));
   const next = nextUp(d, ctx.weekGoal);
   // Met een vaste key houdt het blok met losse sets zijn stand als de volgorde na de training omdraait.
   const machines = <div key="apparaten" className="space-y-4"><p data-testid="uitleg" className="text-fg-2">{p.how}</p>
@@ -37,8 +34,8 @@ export default async function Gym() {
       <PageHeader back={{ href: "/", label: "Home" }} title="Naar de gym" sub={next.key === "gym" ? `Volgende. ${next.reason}.` : undefined} />
       {p.first && <div className="mb-4"><TipLine t={p.first} /></div>}
       <GymTabs
-        strength={<div className="space-y-4">{focus && !FITNESS.includes(focus.metric) && <FocusLine t={focus} />}{p.phase === "round" ? [machines, loose, tips] : [loose, p.machines.length > 0 && later]}</div>}
-        cardio={<>{focus && FITNESS.includes(focus.metric) && <div className="mb-3"><FocusLine t={focus} /></div>}{p.rode > 0 && <p data-testid="gefietst" className="mb-3 flex items-center gap-2 font-medium text-good"><Check aria-hidden className="size-5" />Vandaag gedaan, {duration(p.rode)}</p>}{p.cardio.map((t) => (t.key === "ride_blocks" ? <BlockTimer key={t.key} tip={t} /> : <EasyRide key={t.key} t={t} />))}</>}
+        strength={<div className="space-y-4">{p.phase === "round" ? [machines, loose, tips] : [loose, p.machines.length > 0 && later]}</div>}
+        cardio={<>{p.rode > 0 && <p data-testid="gefietst" className="mb-3 flex items-center gap-2 font-medium text-good"><Check aria-hidden className="size-5" />Vandaag gedaan, {duration(p.rode)}</p>}{p.cardio.map((t) => (t.key === "ride_blocks" ? <BlockTimer key={t.key} tip={t} /> : <EasyRide key={t.key} t={t} />))}</>}
       />
     </div>
   );
