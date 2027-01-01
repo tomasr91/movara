@@ -18,10 +18,9 @@ it("telt cardio en kracht samen tot genoeg", () => {
   const { both } = muscleAttention([act("a", "run", today, 180), act("k", "strength", today, 60)], [lift("k", today, 5)], today, AIMS.focus, 7);
   expect(both.counted).toBe(2); expect(of(both, "quads").level).toBe(1); expect(of(both, "chest")).toMatchObject({ value: 1.25, level: 1 }); expect(of(both, "triceps").level).toBe(0.625); expect(of(both, "biceps").level).toBe(0);
 });
-it("is pas groen als alle spieren en het weekdoel er zijn", () => {
-  const full = { counted: 1, skipped: 0, muscles: [{ id: "triceps" as const, value: 4, level: 1, enough: 4 }, { id: "chest" as const, value: 2, level: 1, enough: 2 }] }, goal = { strength: 2, cardio: 2 };
-  expect(allGreen(full, { strength: 2, cardio: 4 }, goal)).toBe(true); expect(allGreen(full, { strength: 1, cardio: 4 }, goal)).toBe(false);
-  expect(allGreen({ ...full, muscles: [full.muscles[0], { ...full.muscles[1], level: 0.9 }] }, goal, goal)).toBe(false);
+it("is pas groen als alle spieren genoeg kregen", () => {
+  const full = { counted: 1, skipped: 0, muscles: [{ id: "triceps" as const, value: 4, level: 1, enough: 4 }, { id: "chest" as const, value: 2, level: 1, enough: 2 }] };
+  expect(allGreen(full)).toBe(true); expect(allGreen({ ...full, muscles: [full.muscles[0], { ...full.muscles[1], level: 0.9 }] })).toBe(false);
 });
 it("vraagt twee keer zoveel sets waar de nadruk ligt", () => {
   const legs = { ...lift("k", today, 2), primary: ["quads"], secondary: ["glutes"] } as LiftSession, { strength } = muscleAttention([act("k", "strength", today, 60)], [lift("k", today, 2), legs], today, AIMS.focus, 7);

@@ -1,4 +1,3 @@
-import type { WeekGoal } from "./week-goal";
 import { addDays } from "./dates";
 import { cleanName } from "./loose-sets";
 import { enoughSets } from "./aims";
@@ -40,8 +39,8 @@ export type Attention = {
   /** Gemiddeld per week. Kracht: sets. Cardio: seconden, gewogen naar hoe zwaar de spier meedoet. Van meeste naar minste; `level` is 1 als het genoeg is, en anders hoe ver je bent. */
   muscles: { id: MuscleId; value: number; level: number; /** Vanaf hier is het genoeg. */ enough: number }[];
 };
-/** Is alles groen? Dan zijn alle spieren genoeg getraind en is het weekdoel gehaald, en klapt Home dit deel in. */
-export const allGreen = (a: Attention, done: WeekGoal, goal: WeekGoal) => a.muscles.every((m) => m.level >= 1) && done.strength >= goal.strength && done.cardio >= goal.cardio;
+/** Zijn alle spieren genoeg getraind? Dan klapt Home het spierfiguur in. */
+export const allGreen = (a: Attention) => a.muscles.every((m) => m.level >= 1);
 /** Overal in de app hetzelfde oordeel over een spier. */
 export const enoughWord = (level: number) => (level >= 1 ? "Genoeg" : level > 0 ? "Te weinig" : "Niets");
 /** Eén sport uit de cardio: hoe vaak, hoe lang en wanneer voor het laatst. `muscles` staat op volgorde van aandeel en is leeg als de sport niet toe te wijzen is. */

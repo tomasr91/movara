@@ -27,10 +27,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const day = days.find((x) => x.date === date), goal = day?.goal ?? ctx.protein.grams, top = day?.top ?? ctx.protein.top, sum = (k: "kcal" | "carbs" | "fat") => entries.reduce((n, e) => n + (e[k] ?? 0), 0), protein = dayProtein(entries);
   const cals = ctx.settings.trackCalories, cg = ctx.settings.calorieGoal, fresh = !acts.length && !ctx.weight && !days.length;
   const next = nextUp(d, ctx.weekGoal), now = !holdOff(d, next.key, analyse(d)), busy = { gym: justStarted("gym") || d.activities.some((a) => a.date === today && a.category === "strength" && !a.loose), run: justStarted("run") };
-  const week = muscleAttention(acts, d.lifts, today, d.aims.focus, WEEK_DAYS), done = lastWeek(acts, today), body = <><div className="mb-4"><WeekGoal done={done} goal={ctx.weekGoal} /></div><MuscleWeek {...week} /></>;
+  const week = muscleAttention(acts, d.lifts, today, d.aims.focus, WEEK_DAYS), green = allGreen(week.both);
   return (
     <>
-      <header className="mb-5 flex items-center justify-between">
+      <header className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-3"><Mark className="size-8 text-accent lg:hidden" /><div><h1 className="display text-xl leading-tight sm:text-2xl first-letter:uppercase">{dateDay(today)}</h1><p className="text-sm text-fg-2">Week {isoWeek(today).week}</p></div></div>
         <div className="flex items-center gap-2">{!ctx.isDemo && <Updated today={today} tz={ctx.tz} />}<Link href="/instellingen" aria-label="Instellingen" className="-mr-2 grid size-11 place-items-center rounded-[10px] text-fg-2 hover:bg-raised lg:hidden"><Settings className="size-[22px]" strokeWidth={1.75} /></Link></div>
       </header>
@@ -51,14 +51,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           <ProteinBar value={protein} from={goal} to={top} />
           {cals && <div className="mb-4 border-t pt-3"><KeyValues rows={[{ label: "Energie", value: `${int(sum("kcal"))}${cg ? ` van ${int(cg)}` : ""} kcal` }, { label: "Koolhydraten", value: `${dec(sum("carbs"), 0)} g` }, { label: "Vet", value: `${dec(sum("fat"), 0)} g` }]} />{entries.some((e) => e.kcal === null) && <p className="mt-2 text-2xs text-fg-3">Niet van alle producten zijn deze waarden bekend.</p>}</div>}
         </FoodDay>
-        {allGreen(week.both, done, ctx.weekGoal) ? (
-          <Card className="py-0 sm:py-0"><details data-testid="week-klaar" className="group">
-            <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden"><h2 className="flex-1 font-semibold">Afgelopen 7 dagen</h2><span className="flex items-center gap-1.5 text-sm text-good"><Check aria-hidden strokeWidth={2.25} className="size-4" />Alles getraind</span><ChevronDown aria-hidden strokeWidth={1.75} className="size-4 shrink-0 text-fg-3 group-open:rotate-180" /></summary>
-            <div className="pb-4">{body}<div className="mt-2 flex justify-end"><More href="/analyse">Meer</More></div></div>
-          </details></Card>
-        ) : (
-          <Card><div className="mb-2 flex items-start justify-between"><h2 className="font-semibold">Afgelopen 7 dagen</h2><More href="/analyse">Meer</More></div>{body}</Card>
-        )}
+        <Card className={green ? "pb-0 sm:pb-0" : ""}>
+          <div className="mb-2 flex items-start justify-between"><h2 className="font-semibold">Afgelopen 7 dagen</h2><More href="/analyse">Meer</More></div>
+          <div className={green ? "mb-2" : "mb-4"}><WeekGoal done={lastWeek(acts, today)} goal={ctx.weekGoal} /></div>
+          {green ? (
+            <details data-testid="week-klaar" className="group border-t">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm [&::-webkit-details-marker]:hidden"><Check aria-hidden strokeWidth={2.25} className="size-4 text-good" /><span className="flex-1 text-fg-2">Alle spieren genoeg getraind</span><ChevronDown aria-hidden strokeWidth={1.75} className="size-4 shrink-0 text-fg-3 group-open:rotate-180" /></summary>
+              <div className="pb-5 pt-2"><MuscleWeek {...week} /></div>
+            </details>
+          ) : <MuscleWeek {...week} />}
+        </Card>
       </div>
     </>
   );
