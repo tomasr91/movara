@@ -518,7 +518,7 @@ export const strengthTests = pgTable("strength_tests", {
 
 /* ------------------------------------------------------------------ Coach */
 
-export type Evidence = { label: string; value: string };
+export type Evidence = { label: string; value: string; /** Lengte van de balk, bij bevindingen van de coach. */ n?: number };
 
 export const coachInsights = pgTable("coach_insights", {
   id: id(),

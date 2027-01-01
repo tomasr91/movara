@@ -1,10 +1,12 @@
 import "server-only";
-import { and, asc, desc, eq, isNull, like, not, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, like, not, or, sql } from "drizzle-orm";
 import { QueryBuilder } from "drizzle-orm/pg-core";
 import { cache } from "react";
 import { db, schema as s } from "@/db";
 import { toAims } from "@/lib/domain/aims";
 import { trusted, withEasy } from "@/lib/domain/fitness";
+import { addDays } from "@/lib/domain/dates";
+import { NOTES_DAYS, type Note, type Notes } from "@/lib/domain/coach-notes";
 import type { CoachData } from "@/lib/domain/insights";
 import { proteinFloor } from "@/lib/domain/body";
 import { dayProtein } from "@/lib/domain/food-plan";
@@ -186,6 +188,11 @@ export const goals = cache(async (profileId: string) => {
 
 /* -------------------------------------------------------------------- Coach */
 
+/** De laatste bevindingen van de coach (`coach-notes.ts`), zolang ze nog over nu gaan. */
+export const coachNotes = cache(async (profileId: string, today: string): Promise<Notes | null> => {
+  const list = await db.select().from(s.coachInsights).where(and(eq(s.coachInsights.profileId, profileId), eq(s.coachInsights.origin, "ai"), gt(s.coachInsights.generatedOn, addDays(today, -NOTES_DAYS)))).orderBy(desc(s.coachInsights.generatedOn), desc(s.coachInsights.priority)), on = list[0]?.generatedOn;
+  return on ? { on, items: list.filter((x) => x.generatedOn === on).map((x) => ({ key: x.key, tone: x.tone as Note["tone"], topic: x.topic, title: x.title, measure: x.confidenceReason, bars: x.evidence.map((e) => ({ label: e.label, value: e.value, n: e.n ?? 0 })), observation: x.observation, step: x.nextStep })) } : null;
+});
 export const recommendations = cache((profileId: string) =>
   db.query.coachRecommendations.findMany({ where: eq(s.coachRecommendations.profileId, profileId), orderBy: desc(s.coachRecommendations.startedOn), with: { evaluations: { orderBy: asc(s.coachEvaluations.evaluatedOn) } } }));
 

@@ -3,6 +3,7 @@ import { canon, merge, type Doc, type Docs } from "@/lib/domain/merge";
 import { easyHr, toActivity, toRest, type Obj } from "@/lib/domain/garmin-parse";
 import { lastSeen, parseCommit, parseTest, REST_MS } from "@/lib/domain/commit-parse";
 import { dayInZone, lastFetched } from "@/lib/domain/dates";
+import { toNotes } from "@/lib/domain/coach-notes";
 import { toWeights, type ScaleDay } from "@/lib/domain/scale-parse";
 import { importActivities, type IncomingActivity } from "@/server/activities";
 import { loadContext, sourceId } from "@/server/context";
@@ -134,11 +135,26 @@ async function askFetch(gh: ReturnType<typeof github>) {
   // Het ophalen duurt meestal minder dan een minuut.
   for (const s of [40, 80, 150]) setTimeout(() => { if (document.visibilityState === "visible" && navigator.onLine) void syncNow().catch(() => {}); }, s * 1000);
 }
+/** De bevindingen van de coach. Een nieuwe reeks vervangt de vorige. */
+const NOTES = "sync:coach:1";
+async function saveNotes(bytes: Uint8Array): Promise<boolean> {
+  let n: ReturnType<typeof toNotes>;
+  try { n = toNotes(JSON.parse(new TextDecoder().decode(bytes))); } catch { return false; }
+  if (!n) return false;
+  const { profileId } = await loadContext(false), t = s.coachInsights;
+  await db.transaction(async (tx) => {
+    await tx.delete(t).where(and(eq(t.profileId, profileId), eq(t.origin, "ai")));
+    for (const [i, x] of n.items.entries()) await tx.insert(t).values({ id: stableId(`coach:${profileId}:${n.on}:${x.key}`), profileId, key: x.key, origin: "ai", tone: x.tone, priority: 100 - i, topic: x.topic, title: x.title, observation: x.observation, evidence: x.bars, cause: "", confidence: "medium", confidenceReason: x.measure, nextStep: x.step, generatedOn: n.on });
+  });
+  return true;
+}
 /** Wat de repo ophaalde bij Garmin en COMMIT. */
 async function readInbox(gh: ReturnType<typeof github>) {
   const files = await gh.list("inbox"), stamp = files.some((f) => f.name === "laatst.json") && (await gh.read("inbox/laatst.json"));
   let any = false;
   if (stamp) try { put(K.fetched, lastFetched(JSON.parse(new TextDecoder().decode(stamp.bytes)))); } catch { /* dan blijft de vorige staan */ }
+  const notes = files.find((f) => f.name === "coach.json");
+  if (notes && notes.sha !== (await getMeta(NOTES))) { const raw = await gh.read("inbox/coach.json"); if (raw) { any = (await saveNotes(raw.bytes)) || any; await setMeta(NOTES, notes.sha); } }
   for (const kind of ["garmin", "commit", "health_connect"] as const) {
     const name = FILES[kind], file = files.find((f) => f.name === name);
     if (!file || file.sha === (await getMeta(READ[kind]))) continue;

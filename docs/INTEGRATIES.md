@@ -53,6 +53,14 @@ Fitdays zet gewicht, vetpercentage, vetvrije massa, botmassa, water en rustverbr
 - Bouw een tweede variant van de app met `VITE_APP_ID` (kleine letters en cijfers, niet `movara`). Varianten op hetzelfde webadres delen in de browser één opslag, en die naam houdt ze uit elkaar. Zo'n variant weigert een repo zonder map, zodat de gegevens van de eerste gebruiker niet vermengd raken.
 - Elke persoon gebruikt een eigen telefoon met een eigen Fitdays-account. Health Connect bewaart niet van wie een meting is.
 
+## Bevindingen van de coach
+
+Bij Coach staat bovenaan "Wat me opvalt". Dat zijn geen rekenregels: Claude bekijkt de gegevens in de privé-repo en schrijft hooguit vijf bevindingen in `inbox/coach.json`. De app leest dat bestand bij het openen (`coach-notes.ts`, `saveNotes` in `web/sync.ts`), een nieuwe reeks vervangt de vorige, en na 21 dagen verdwijnt ze van het scherm.
+
+- Vorm: `{ "on": "JJJJ-MM-DD", "items": [{ "key", "tone": "attention|positive|neutral", "topic", "title", "measure", "bars": [{ "label", "n", "value" }], "observation", "step" }] }`, de belangrijkste eerst.
+- Elk getal is nagerekend uit de bestanden in `inbox/` en `data/`. Een advies spreekt de regels achter Gym en Hardlopen niet tegen en volgt de doelen bij Instellingen.
+- Het bestand bevat persoonlijke gegevens en hoort alleen in de privé-repo.
+
 ## Meldingen
 
 Na een nieuwe training stuurt de privé-repo een kort verslag als pushmelding, ook als Movara dicht is.

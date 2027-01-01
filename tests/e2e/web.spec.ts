@@ -98,6 +98,14 @@ test("de weegschaal komt binnen uit de hulpapp, elke dag één keer", async () =
   await parts.getByRole("button", { name: /^Vet/ }).click(); await parts.getByRole("button", { name: "Toon als tabel" }).click(); await expect(parts.getByRole("table")).toContainText("21,3%");
 });
 
+test("bevindingen van de coach komen uit de repo", async () => {
+  const note = (key: string, title: string) => ({ key, title, tone: "attention", topic: "Kracht", measure: "Sets per week", bars: [{ label: "Zomer", n: 30, value: "30" }, { label: "Nu", n: 15, value: "15" }], observation: "Je deed de helft.", step: "Doe twee sets." }), put = (sha: string, items: unknown[]) => repo.set("inbox/coach.json", { sha, content: Buffer.from(JSON.stringify({ on: iso(1), items })).toString("base64") });
+  put("c1", [note("a", "Minder sets dan in de zomer"), note("b", "Nog iets")]); await save(page); await page.goto("/#/coach"); await expect(page.getByTestId("opvallend")).toHaveCount(2);
+  const first = page.getByTestId("opvallend").first(); await expect(first).toContainText("Minder sets dan in de zomer"); await expect(first.getByText("Doe twee sets.")).toBeHidden(); await first.getByText("Wat je ermee doet").click(); await expect(first.getByText("Doe twee sets.")).toBeVisible();
+  // Een nieuwe reeks vervangt de vorige.
+  put("c2", [note("c", "Iets nieuws")]); await save(page); await page.goto("/#/"); await page.goto("/#/coach"); await expect(page.getByTestId("opvallend")).toHaveCount(1); await expect(page.getByTestId("opvallend")).toContainText("Iets nieuws");
+});
+
 test("Garmin uit de repo komt binnen, één keer", async () => {
   const raw = { at: new Date().toISOString(), activities: [{ activityId: 77, activityName: "Garminloop", startTimeGMT: `${iso(9)} 07:00:00`, duration: 1800, distance: 5000, activityType: { typeKey: "running" } }] };
   repo.set("inbox/garmin.json", { sha: "g1", content: Buffer.from(JSON.stringify(raw)).toString("base64") });
