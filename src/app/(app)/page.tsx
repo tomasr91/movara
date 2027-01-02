@@ -45,6 +45,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
 
       {!fresh && <nav aria-label="Waar op letten" className="mb-3 grid grid-cols-2 gap-2">{([["gym", "/sportschool", "Gym", <Dumbbell key="i" strokeWidth={1.75} />], ["run", "/hardlopen", "Hardlopen", <Runner key="i" />]] as const).map(([key, to, name, icon]) => { const first = now && key === next.key; return (
         <LinkButton key={to} href={to} size="lg" aria-label={first ? `${name}, aangeraden voor je volgende keer` : undefined} className={`relative ${first ? "border-accent" : ""}`}>{icon}{name}{first && <span className="absolute -top-2.5 rounded-full bg-accent px-2 text-2xs font-semibold leading-4 text-accent-fg">Volgende</span>}</LinkButton>); })}</nav>}
+      {!fresh && <CoachBar notes={coach} today={today} />}
 
       {weight && <WeightGoal g={weight} today={today} />}
 
@@ -62,7 +63,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         </FoodDay>}
         <Card className={green ? "pb-0 sm:pb-0" : ""}>
           <div className="mb-2 flex items-start justify-between"><h2 className="font-semibold">Afgelopen 7 dagen</h2><More href="/analyse">Meer</More></div>
-          <div className={green ? "mb-2" : fresh ? "" : weight ? "mb-2" : "mb-4"}><WeekGoal done={lastWeek(acts, today)} goal={ctx.weekGoal} /></div>
+          <div className={green ? "mb-2" : fresh ? "" : weight ? "mb-2" : "mb-4"}><WeekGoal done={lastWeek(acts, today)} goal={ctx.weekGoal} low={green || !!weight} /></div>
           {green ? (
             <details data-testid="week-klaar" className="group border-t">
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm [&::-webkit-details-marker]:hidden"><Check aria-hidden strokeWidth={2.25} className="size-4 text-good" /><span className="flex-1 text-fg-2">Alle spieren genoeg getraind in 7 dagen</span><ChevronDown aria-hidden strokeWidth={1.75} className="size-4 shrink-0 text-fg-3 group-open:rotate-180" /></summary>
@@ -71,7 +72,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           ) : !fresh && <MuscleWeek {...week} small={!!weight} />}
         </Card>
       </div>
-      {!fresh && <CoachBar notes={coach} today={today} />}
     </>
   );
 }

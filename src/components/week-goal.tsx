@@ -8,12 +8,12 @@ import { Button } from "./ui";
 const PARTS = [["strength", "Kracht"], ["cardio", "Cardio"]] as const;
 
 /** De stand van je week op Home. Een tik opent het weekdoel. */
-export function WeekGoal({ done, goal }: { done: Goal; goal: Goal }) {
+export function WeekGoal({ done, goal, low }: { done: Goal; goal: Goal; /** Alles op één regel, als Home anders net niet op het scherm past. */ low?: boolean }) {
   const [open, setOpen] = useState(false), shown = PARTS.filter(([k]) => goal[k] > 0);
   return (
     <>
       <button type="button" aria-label={`Weekdoel aanpassen. ${shown.map(([k, l]) => `${l} ${done[k]} van ${goal[k]}`).join(", ")}`} onClick={() => setOpen(true)} className="-mx-2 grid w-[calc(100%+1rem)] auto-cols-fr grid-flow-col gap-3 rounded-[10px] px-2 py-1 text-left hover:bg-raised">
-        {shown.map(([k, l]) => <span key={k}><span className="block text-sm text-fg-2">{l}</span><span className={done[k] >= goal[k] ? "text-good" : ""}><span className="figure text-[1.625rem] leading-tight">{done[k]}</span> <span className={done[k] >= goal[k] ? "" : "text-fg-2"}>van {goal[k]}</span></span></span>)}
+        {shown.map(([k, l]) => <span key={k} className={low ? "flex items-baseline gap-2" : ""}><span className="block text-sm text-fg-2">{l}</span><span className={done[k] >= goal[k] ? "text-good" : ""}><span className="figure text-[1.625rem] leading-tight">{done[k]}</span> <span className={done[k] >= goal[k] ? "" : "text-fg-2"}>van {goal[k]}</span></span></span>)}
       </button>
       <Sheet open={open} onOpenChange={setOpen} title="Je weekdoel" description="Hoe vaak wil je per week trainen?"><Form goal={goal} close={() => setOpen(false)} /></Sheet>
     </>
