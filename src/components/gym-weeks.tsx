@@ -4,12 +4,12 @@ import type { GymWeek } from "@/lib/domain/week-goal";
 import { dateShort, dec, monthLabels } from "@/lib/format";
 import { ChartCard } from "./charts";
 
-/** Per week een rondje voor elke keer gym. Klein staat het op de tegel bij Analyse, zonder maanden. */
+/** Per week een rondje voor elke keer gym. Blauw, want rood leest hier als iets wat misging. Klein staat het op de tegel bij Analyse, zonder maanden. */
 export function GymDots({ weeks, goal, labels, small }: { weeks: GymWeek[]; goal: number; labels?: string[]; small?: boolean }) {
   const most = Math.max(goal, 1, ...weeks.map((w) => w.times));
   return (
     <span role="img" aria-label={`Keer gym per week, van oud naar nieuw: ${weeks.map((w) => w.times).join(", ")}. Doel ${goal}`} className="flex items-end gap-1">{weeks.map((w, i) => (
-      <span key={w.to} className={cn("flex flex-1 flex-col items-center", small ? "gap-1" : "gap-1.5")}>{Array.from({ length: most }, (_, n) => most - n).map((n) => <span key={n} className={cn("rounded-full", small ? "size-3" : "size-6", n > w.times && n <= goal && (small ? "border-[1.5px] border-line-strong" : "border-2 border-line-strong"))} style={n <= w.times ? { background: "var(--c-strength)" } : undefined} />)}{labels && <span className="mt-0.5 h-4 text-2xs leading-4 text-fg-2">{labels[i]}</span>}</span>))}</span>
+      <span key={w.to} className={cn("flex flex-1 flex-col items-center", small ? "gap-1" : "gap-1.5")}>{Array.from({ length: most }, (_, n) => most - n).map((n) => <span key={n} className={cn("rounded-full", small ? "size-3" : "size-6", n > w.times && n <= goal && (small ? "border-[1.5px] border-line-strong" : "border-2 border-line-strong"))} style={n <= w.times ? { background: "var(--c-run)" } : undefined} />)}{labels && <span className="mt-0.5 h-4 text-2xs leading-4 text-fg-2">{labels[i]}</span>}</span>))}</span>
   );
 }
 
