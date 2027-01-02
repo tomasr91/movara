@@ -13,7 +13,7 @@ import { GymDots } from "./gym-weeks";
 
 /** Een kerncijfer onder de grafiek. `good` kleurt alleen als er een doel bij hoort. */
 type Kpi = { label: string; value: string; good?: boolean };
-/** Eén onderwerp: het belangrijkste cijfer, een klein beeld met de periode eronder en een paar kerncijfers. Een tik opent de rest. */
+/** Eén onderwerp: het belangrijkste cijfer, een klein beeld en een paar kerncijfers. Een tik opent de rest, met de periode en je doel. */
 function Tile({ href, title, value, unit, status, inline, caption, kpis, children }: { href: string; title: string; value: string | null; /** Wat het cijfer is, of waarom het er nog niet is. */ unit: string; /** Hoe je ervoor staat, naast het cijfer. */ status?: { text: string; good: boolean }; /** Cijfer en uitleg naast de titel, voor een brede tegel. */ inline?: boolean; caption?: string; kpis: Kpi[]; children?: ReactNode }) {
   return (
     <Link href={href} data-testid="onderdeel" className="flex min-w-0 flex-col rounded-2xl border bg-card p-3.5 transition-colors duration-150 hover:bg-raised">
@@ -46,7 +46,7 @@ function Bars({ items, goal, text }: { items: BarItem[]; goal?: number; text: st
 export function StrengthTile({ weeks, perWeek, goal, stronger }: { weeks: GymWeek[]; perWeek: number; goal: number; /** Apparaten met een krachtmeting, tegenover drie maanden geleden. */ stronger: { up: number; down: number; of: number } }) {
   const any = weeks.some((w) => w.times);
   return (
-    <Tile href="/analyse?deel=kracht" title="Kracht" value={any ? dec(perWeek) : null} unit={any ? "keer gym per week, gemiddeld over 4 weken" : "Nog niet naar de gym in acht weken"} caption={any ? `8 weken, doel ${goal}` : undefined}
+    <Tile href="/analyse?deel=kracht" title="Kracht" value={any ? dec(perWeek) : null} unit={any ? "keer gym per week" : "Nog niet naar de gym in acht weken"}
       kpis={([["Sterker", stronger.up], ["Minder sterk", stronger.down]] as const).flatMap(([label, n]) => (n ? [{ label, value: `${n} van ${stronger.of}` }] : []))}>
       {any && <GymDots weeks={weeks} goal={goal} small />}
     </Tile>
@@ -58,7 +58,7 @@ export type Minutes = { now: number; weeks: { from: string; to: string; minutes:
 export function FitnessTile({ minutes, target, line, runs, perWeek, goal }: { minutes: Minutes; /** Minuten cardio per week. */ target: number; line: FitnessPoint[]; runs: { count: number; enough: boolean }; perWeek: number; goal: number }) {
   const any = minutes.weeks.some((w) => w.minutes), vo2 = runs.enough ? line.at(-1) : undefined;
   return (
-    <Tile href="/analyse?deel=cardio" title="Conditie" value={any ? dec(minutes.now) : null} unit={any ? "min cardio per week, gemiddeld over 4 weken" : "Nog geen cardio in acht weken"} caption={any ? `8 weken, doel ${target}` : undefined}
+    <Tile href="/analyse?deel=cardio" title="Conditie" value={any ? dec(minutes.now) : null} unit={any ? "min cardio per week" : "Nog geen cardio in acht weken"}
       kpis={[{ label: "Keer per week", value: `${dec(perWeek)} van ${goal}`, good: perWeek >= goal }, ...(vo2 ? [{ label: "VO2 max", value: dec(vo2.value) }] : line.length ? [{ label: "VO2 max", value: `na ${VO2_RUNS - runs.count} ${VO2_RUNS - runs.count === 1 ? "loop" : "loops"}` }] : [])]}>
       {any && <Bars goal={target} text={`Minuten per week, van oud naar nieuw: ${minutes.weeks.map((w) => w.minutes).join(", ")}. Doel ${target}`} items={minutes.weeks.map((w) => ({ key: w.to, value: w.minutes, color: w.minutes >= target ? "var(--good)" : "var(--enough-low)" }))} />}
     </Tile>
@@ -118,7 +118,7 @@ export const WeightGoal = ({ g, today }: { g: BodyGoal; today: string }) => (
 export function ProteinTile({ trend }: { trend: ProteinTrend }) {
   const week = trend.days.slice(-7), any = week.some((d) => d.grams);
   return (
-    <Tile href="/analyse?deel=voeding" title="Voeding" value={trend.perDay === null ? null : dec(trend.perDay)} unit={trend.perDay !== null ? "g eiwit per dag" : any ? "Nog geen volle dag ingevuld" : "Nog niets ingevuld deze week"} caption={any ? "Laatste 7 dagen" : undefined}
+    <Tile href="/analyse?deel=voeding" title="Voeding" value={trend.perDay === null ? null : dec(trend.perDay)} unit={trend.perDay !== null ? "g eiwit per dag" : any ? "Nog geen volle dag ingevuld" : "Nog niets ingevuld deze week"}
       kpis={any ? [{ label: "Genoeg", value: `${trend.met} van 7` }] : []}>
       {any && <Bars text={`Gram eiwit per dag: ${week.map((d) => `${weekdayShort(d.date)} ${d.grams}`).join(", ")}`} items={week.map((d) => ({ key: d.date, value: d.grams, color: d.grams >= d.goal ? "var(--good)" : d.full ? "var(--enough-low)" : "var(--enough-none)", label: weekdayShort(d.date) }))} />}
     </Tile>
