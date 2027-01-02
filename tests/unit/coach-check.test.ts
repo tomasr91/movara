@@ -16,5 +16,6 @@ it("keurt alleen teksten goed die het schema en de rust volgen", () => {
   expect(checkCoach(file("Ga vaker hardlopen.", "Houd de chest press op 47,5 kg"), d)).toEqual([expect.stringContaining("items/a"), expect.stringContaining("next/gym/t")]);
   expect(checkCoach(file("Houd dit vast.", undefined, { next: { gym: { after: "2026-12-20", tips: [{ key: "t", title: "Begin fris", text: "Uitleg." }] } } }), d)).toEqual([expect.stringContaining("2026-12-26")]);
   expect(checkCoach(file("Houd dit vast.", undefined, { reports: { [today]: [{ key: "r", title: "Snel gestart", text: "Probeer 8:00." }] } }), d)).toEqual([expect.stringContaining("reports/")]);
+  expect(checkCoach(file("Houd dit vast.", undefined, { long: { on: today, items: [{ ...item("Ga vaker hardlopen."), key: "l" }, item("Houd dit vast.")] } }), d)).toEqual([expect.stringContaining("long/l"), expect.stringContaining("long/a")]);
   expect(checkCoach({}, d)).toHaveLength(1);
 });

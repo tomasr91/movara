@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 /** De app van de tweede persoon, op /twee/: gelijk aan Movara, zonder voeding en met eigen doelen. */
 const errors: string[] = [], FOOD = /voeding|eiwit|kcal|maaltijd/i;
-const PAGES = ["/", "/analyse", "/analyse?deel=gewicht", "/analyse?deel=kracht", "/analyse?deel=cardio", "/analyse?deel=loopdoel", "/analyse?deel=voeding", "/hardlopen", "/hardlopen/training", "/sportschool", "/sportschool/training", "/activiteiten", "/activiteiten/nieuw", "/coach", "/verslag", "/instellingen", "/instellingen/doelen", "/instellingen/integraties", "/instellingen/gegevens"];
+const PAGES = ["/", "/analyse", "/analyse?deel=gewicht", "/analyse?deel=kracht", "/analyse?deel=cardio", "/analyse?deel=loopdoel", "/analyse?deel=voeding", "/hardlopen", "/hardlopen/training", "/sportschool", "/sportschool/training", "/activiteiten", "/activiteiten/nieuw", "/coach", "/coach?deel=lang", "/verslag", "/instellingen", "/instellingen/doelen", "/instellingen/integraties", "/instellingen/gegevens"];
 const go = (p: Page, to: string) => p.goto(`/twee/#${to}`), nav = (p: Page) => p.getByRole("navigation").filter({ hasText: "Activiteiten" }).first();
 async function open(p: Page) { p.on("pageerror", (e) => errors.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(m.text()); }); await go(p, "/"); await expect(p.getByText("Begin met je eerste gegevens")).toBeVisible({ timeout: 30_000 }); }
 async function all(p: Page) {
