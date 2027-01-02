@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronRight, Lightbulb } from "lucide-react";
 import Link from "~/link";
-import { noteOfDay, nowNote, type Notes } from "@/lib/domain/coach-notes";
+import { noteOfDay, type Note, type Notes } from "@/lib/domain/coach-notes";
 import { cn } from "@/lib/cn";
 import { dateShort } from "@/lib/format";
 import { Rows, Section } from "./ui";
@@ -14,28 +14,25 @@ export const CoachCard = ({ notes, today }: { notes: Notes | null; today: string
   </Link>
 );
 
-/** Op Home staat het advies van nu meteen te lezen, in de rij met Gym en Hardlopen zodat het geen hoogte kost. Een tik opent dat punt. */
-export function CoachNow({ notes, today }: { notes: Notes | null; today: string }) {
-  const x = notes && nowNote(notes.items, today);
-  return (
-    <Link href={x ? `/week?punt=${x.key}` : "/week"} data-testid="coach-nu" className="flex h-14 min-w-0 items-center gap-2 rounded-[10px] border px-2.5" style={{ background: "color-mix(in srgb, var(--c-other) 8%, var(--card))", borderColor: "color-mix(in srgb, var(--c-other) 22%, var(--card))" }}>
-      <Lightbulb aria-hidden className="size-5 shrink-0" strokeWidth={1.75} style={{ color: "var(--c-other)" }} /><span className="sr-only">Coach: </span><span className="line-clamp-2 min-w-0 text-sm font-medium leading-snug">{x?.now ?? "Je week bij de coach"}</span>
-    </Link>
-  );
+/** Wat er achter een punt zit: wat je ermee doet, het beeld en de uitleg. */
+export function NoteMore({ x }: { x: Note }) {
+  const top = Math.max(...x.bars.map((b) => b.n), 0) || 1;
+  return <>
+    <p className="font-medium">{x.step}</p>
+    {x.bars.length > 0 && <div>{x.measure && <p className="mb-2 text-sm text-fg-2">{x.measure}</p>}
+      <ul className="space-y-2">{x.bars.map((b, i) => <li key={b.label + i}><span className="flex items-baseline justify-between gap-3 text-sm"><span className="text-fg-2">{b.label}</span><span className="figure">{b.value}</span></span><span aria-hidden className="mt-0.5 block h-2 overflow-hidden rounded-[4px] bg-track"><span className="block h-full rounded-[4px] bg-accent" style={{ width: `${(b.n / top) * 100}%` }} /></span></li>)}</ul></div>}
+    <p className="text-sm text-fg-2">{x.observation}</p>
+  </>;
 }
+export const NoteDot = ({ x }: { x: Note }) => <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", x.tone === "attention" ? "bg-enough-low" : x.tone === "positive" ? "bg-good" : "bg-fg-3")} />;
 
-/** De bevindingen van de coach: één regel per punt. Een tik toont wat je ermee doet, het beeld en de uitleg, en klapt het vorige punt dicht. */
-export const CoachNotes = ({ notes, open }: { notes: Notes; /** Dit punt staat meteen open. */ open?: string }) => (
+/** De bevindingen voor de lange termijn: één regel per punt. Een tik toont de rest en klapt het vorige punt dicht. */
+export const CoachNotes = ({ notes }: { notes: Notes }) => (
   <Section title="Wat me opvalt" sub={`Bekeken op ${dateShort(notes.on)}`}>
-    <Rows>{notes.items.map((x) => { const top = Math.max(...x.bars.map((b) => b.n), 0) || 1; return (
-      <details key={x.key} name="opvallend" open={x.key === open} data-testid="opvallend" className="group">
-        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2.5 hover:bg-raised [&::-webkit-details-marker]:hidden"><span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", x.tone === "attention" ? "bg-enough-low" : x.tone === "positive" ? "bg-good" : "bg-fg-3")} /><h3 className="min-w-0 flex-1 font-medium leading-snug">{x.title}</h3><ChevronDown aria-hidden strokeWidth={1.75} className="size-4 shrink-0 text-fg-3 group-open:rotate-180" /></summary>
-        <div className="space-y-3 px-4 pb-4 pl-[2.375rem]">
-          <p className="font-medium">{x.step}</p>
-          {x.bars.length > 0 && <div>{x.measure && <p className="mb-2 text-sm text-fg-2">{x.measure}</p>}
-            <ul className="space-y-2">{x.bars.map((b, i) => <li key={b.label + i}><span className="flex items-baseline justify-between gap-3 text-sm"><span className="text-fg-2">{b.label}</span><span className="figure">{b.value}</span></span><span aria-hidden className="mt-0.5 block h-2 overflow-hidden rounded-[4px] bg-track"><span className="block h-full rounded-[4px] bg-accent" style={{ width: `${(b.n / top) * 100}%` }} /></span></li>)}</ul></div>}
-          <p className="text-sm text-fg-2">{x.observation}</p>
-        </div>
-      </details>); })}</Rows>
+    <Rows>{notes.items.map((x) => (
+      <details key={x.key} name="opvallend" data-testid="opvallend" className="group">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2.5 hover:bg-raised [&::-webkit-details-marker]:hidden"><NoteDot x={x} /><h3 className="min-w-0 flex-1 font-medium leading-snug">{x.title}</h3><ChevronDown aria-hidden strokeWidth={1.75} className="size-4 shrink-0 text-fg-3 group-open:rotate-180" /></summary>
+        <div className="space-y-3 px-4 pb-4 pl-[2.375rem]"><NoteMore x={x} /></div>
+      </details>))}</Rows>
   </Section>
 );

@@ -12,7 +12,7 @@ type NextUp = { key: "gym" | "run"; reason: string; helps: string };
 /** Eén rustige loop per week. De andere cardio doe je na je kracht in de gym. */
 const RUNS = 1;
 /** Met een loopdoel is elke cardio van je week een loop. */
-export const runsOf = (d: CoachData, goal: WeekGoal) => (d.aims.race ? Math.max(RUNS, goal.cardio) : RUNS);
+const runsOf = (d: CoachData, goal: WeekGoal) => (d.aims.race ? Math.max(RUNS, goal.cardio) : RUNS);
 const ago = (n: number) => (n === 0 ? "vandaag" : n === 1 ? "gisteren" : `${n} dagen geleden`);
 
 /** Kracht is er voor spier, een loop voor vet. Zonder zo'n doel telt je hoofddoel of je conditie. */

@@ -2,7 +2,7 @@ import { X } from "lucide-react";
 import { usePathname } from "~/navigation";
 import Link from "~/link";
 import { Dialog, Switch as RSwitch } from "radix-ui";
-import { useEffect, useId, useRef, useState, useTransition, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useTransition, type ComponentProps, type PointerEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { cn } from "@/lib/cn";
 import type { Result } from "@/server/action";
@@ -43,7 +43,14 @@ function aboveKeyboard(el: HTMLElement | null) {
   v.addEventListener("resize", fit); v.addEventListener("scroll", fit); fit();
   return () => { v.removeEventListener("resize", fit); v.removeEventListener("scroll", fit); };
 }
-export function Sheet({ open, onOpenChange, title, description, children, trigger, wide }: { open?: boolean; onOpenChange?: (o: boolean) => void; title: string; description?: string; children: ReactNode; trigger?: ReactNode; wide?: boolean }) {
+/** Een laag venster is ook omlaag te vegen. Het volgt je vinger en sluit pas als je ver genoeg veegt. */
+function useSwipeDown(close?: () => void) {
+  const from = useRef<number | null>(null), box = (e: PointerEvent<HTMLElement>) => e.currentTarget.parentElement!;
+  const end = (e: PointerEvent<HTMLElement>, done: boolean) => { if (from.current === null) return; const far = e.clientY - from.current; from.current = null; box(e).style.transform = ""; if (done && far > 50) close?.(); };
+  return { onPointerDown: (e: PointerEvent<HTMLElement>) => { if (e.pointerType !== "mouse" && !(e.target as HTMLElement).closest("button")) { from.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); } }, onPointerMove: (e: PointerEvent<HTMLElement>) => { if (from.current !== null) box(e).style.transform = `translateY(${Math.max(0, e.clientY - from.current)}px)`; }, onPointerUp: (e: PointerEvent<HTMLElement>) => end(e, true), onPointerCancel: (e: PointerEvent<HTMLElement>) => end(e, false) };
+}
+export function Sheet({ open, onOpenChange, title, description, children, trigger, wide, low }: { open?: boolean; onOpenChange?: (o: boolean) => void; title: string; description?: string; children: ReactNode; trigger?: ReactNode; wide?: boolean; /** Hooguit de helft van het scherm, zodat de pagina erachter in beeld blijft. */ low?: boolean }) {
+  const swipe = useSwipeDown(() => onOpenChange?.(false));
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       {trigger && <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>}
@@ -51,8 +58,8 @@ export function Sheet({ open, onOpenChange, title, description, children, trigge
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/45 data-[state=open]:animate-[fade-in_180ms_var(--ease-out)]" />
         <Dialog.Content ref={aboveKeyboard} onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); }} {...(description ? {} : { "aria-describedby": undefined })} className={cn(
           "fixed inset-x-0 bottom-[var(--kb,0px)] z-50 flex max-h-[var(--vh,90dvh)] flex-col rounded-t-[20px] border bg-card shadow-[0_8px_40px_rgb(0_0_0/0.18)] outline-none data-[state=open]:animate-[sheet-in_300ms_var(--ease-out)]",
-          "sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:max-h-[85dvh] sm:w-full sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[20px]", wide ? "sm:max-w-2xl" : "sm:max-w-md")}>
-          <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-5">
+          "sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:max-h-[85dvh] sm:w-full sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[20px]", wide ? "sm:max-w-2xl" : "sm:max-w-md", low && "max-h-[50dvh]")}>
+          <div {...(low && swipe)} className={cn("relative flex items-start justify-between gap-3 px-5 pb-3 pt-5", low && "touch-none")}>{low && <span aria-hidden className="absolute inset-x-0 top-2 mx-auto h-1 w-9 rounded-full bg-line-strong sm:hidden" />}
             <div><Dialog.Title className="text-lg font-semibold leading-snug">{title}</Dialog.Title>{description && <Dialog.Description className="mt-0.5 text-sm text-fg-2">{description}</Dialog.Description>}</div>
             <Dialog.Close asChild><Button variant="ghost" size="icon-sm" aria-label="Sluiten" className="-mr-2 -mt-1.5"><X /></Button></Dialog.Close>
           </div>

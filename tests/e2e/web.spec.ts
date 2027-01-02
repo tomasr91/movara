@@ -115,16 +115,20 @@ test("de weegschaal komt binnen uit de hulpapp, elke dag één keer", async () =
 });
 
 test("bevindingen van de coach komen uit de repo", async () => {
-  const note = (key: string, title: string) => ({ key, title, tone: "attention", topic: "Kracht", measure: "Sets per week", bars: [{ label: "Zomer", n: 30, value: "30" }, { label: "Nu", n: 15, value: "15" }], observation: "Je deed de helft.", step: "Doe twee sets.", now: `Kort ${key}` }), put = (sha: string, items: unknown[], long?: unknown) => repo.set("inbox/coach.json", { sha, content: Buffer.from(JSON.stringify({ on: iso(1), items, long })).toString("base64") });
-  put("c1", [note("a", "Minder sets dan in de zomer"), note("b", "Nog iets")]); await save(page); await page.goto("/#/week"); await expect(page.getByTestId("opvallend")).toHaveCount(2);
-  const first = page.getByTestId("opvallend").first(); await expect(first).toContainText("Minder sets dan in de zomer"); await expect(first.getByText("Doe twee sets.")).toBeHidden(); await first.getByRole("heading").click(); await expect(first.getByText("Doe twee sets.")).toBeVisible();
-  await expect(page.getByTestId("coachweek").getByRole("listitem")).toHaveCount(14);
+  const note = (key: string, title: string) => ({ key, title, tone: "attention", topic: "Kracht", measure: "Sets per week", bars: [{ label: "Zomer", n: 30, value: "30" }, { label: "Nu", n: 15, value: "15" }], observation: "Je deed de helft.", step: `Doe twee sets ${key}.`, now: `Kort ${key}` }), put = (sha: string, items: unknown[], long?: unknown) => repo.set("inbox/coach.json", { sha, content: Buffer.from(JSON.stringify({ on: iso(1), items, long })).toString("base64") });
+  const sheet = page.getByRole("dialog"), tip = page.getByTestId("tip"), now = page.getByTestId("coach-nu");
+  put("c1", [note("a", "Minder sets dan in de zomer"), note("b", "Nog iets")]); await save(page); await page.goto("/#/"); await expect(now).toContainText(/Kort [ab]/);
+  // Een tik opent een laag venster, met het advies van Home bovenaan. Home blijft erachter in beeld.
+  const said = (await now.innerText()).trim().slice(-6); await now.click(); await expect(tip).toHaveCount(2); await expect(tip.first()).toContainText(said); expect((await sheet.boundingBox())!.height).toBeLessThanOrEqual(page.viewportSize()!.height / 2 + 1);
+  await expect(tip.first().getByText(/Doe twee sets/)).toBeHidden(); await tip.first().getByText(said).click(); await expect(tip.first().getByText(/Doe twee sets/)).toBeVisible();
+  // De terugknop, ernaast tikken en omlaag vegen sluiten het, en je blijft op Home.
+  await page.goBack(); await expect(sheet).toHaveCount(0); await expect(now).toBeVisible(); await now.click(); await expect(sheet).toBeVisible(); await page.waitForTimeout(350); await page.mouse.click(200, 60); await expect(sheet).toHaveCount(0); await expect(page).toHaveURL(/#\/$/);
+  await now.click(); await page.waitForTimeout(350); const title = sheet.getByRole("heading", { name: "Coach" }), at = (await title.boundingBox())!, touch = await page.context().newCDPSession(page), x = at.x + 20, y = at.y + 5;
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] }); for (const d of [30, 60, 120]) await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + d }] }); await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await expect(sheet).toHaveCount(0); await expect(now).toBeVisible();
   // De lange termijn staat los daarvan, achter Analyse.
-  put("c1b", [note("a", "Minder sets dan in de zomer")], { on: iso(3), items: [note("l", "Sterker dan een half jaar geleden")] }); await save(page); await page.goto("/#/"); await page.goto("/#/week"); const long = page.getByText("Sterker dan een half jaar geleden"); await expect(page.getByTestId("opvallend").filter({ visible: true })).toHaveCount(1); await expect(long).toBeHidden(); await page.goto("/#/analyse"); await expect(page.getByTestId("coach")).toContainText("1 punt"); await page.getByTestId("coach").click(); await expect(page.getByTestId("opvallend")).toHaveCount(1); await expect(long).toBeVisible(); await expect(page.getByTestId("coachweek")).toHaveCount(0);
-  // Het advies staat meteen op Home en opent dat punt.
-  await page.goto("/#/"); await expect(page.getByTestId("coach-nu")).toContainText("Kort a"); await page.getByTestId("coach-nu").click(); await expect(page.getByText("Doe twee sets.")).toBeVisible();
+  put("c1b", [note("a", "Minder sets dan in de zomer")], { on: iso(3), items: [note("l", "Sterker dan een half jaar geleden")] }); await save(page); await page.goto("/#/analyse"); await expect(page.getByTestId("coach")).toContainText("1 punt"); await page.getByTestId("coach").click(); await expect(page.getByTestId("opvallend")).toHaveCount(1); await expect(page.getByText("Sterker dan een half jaar geleden")).toBeVisible();
   // Een nieuwe reeks vervangt de vorige.
-  put("c2", [note("c", "Iets nieuws")]); await save(page); await page.goto("/#/"); await page.goto("/#/week"); await expect(page.getByTestId("opvallend")).toHaveCount(1); await expect(page.getByTestId("opvallend")).toContainText("Iets nieuws");
+  put("c2", [note("c", "Iets nieuws")]); await save(page); await page.goto("/#/"); await expect(now).toContainText("Kort c"); await now.click(); await expect(tip).toHaveCount(1); await expect(tip).toContainText("Iets nieuws"); await page.goBack(); await expect(sheet).toHaveCount(0);
 });
 
 test("punten van Claude staan in het verslag van die dag", async () => {
@@ -169,8 +173,8 @@ test("vóór je training staan de tips voor die training en wat je gaat doen", a
   put("n1", "2020-01-01"); await save(page); await page.goto("/#/"); await page.goto("/#/hardlopen"); await expect(page.getByTestId("vooraf-tip")).toHaveCount(0);
   put("n2", iso(0)); await save(page); await page.goto("/#/"); await page.goto("/#/hardlopen"); await expect(page.getByTestId("vooraf-tip")).toHaveText(/Begin langzamer/);
   await page.getByRole("link", { name: "Start training" }).click(); await expect(page).toHaveURL(/hardlopen\/training$/); await expect(page.getByTestId("loop")).toBeVisible();
-  // Kort na het begin brengt de knop op Home je meteen terug naar je training, en vandaar kun je naar het scherm ervoor.
-  await page.goto("/#/"); await page.getByRole("link", { name: /^Hardlopen/ }).click(); await expect(page.getByTestId("loop")).toBeVisible(); await page.getByRole("link", { name: "Vooraf" }).click(); await expect(page.getByTestId("samenvatting")).toBeVisible();
+  // Ook als je al begonnen was, komt eerst het scherm ervoor. Het wordt nooit overgeslagen.
+  await page.goto("/#/"); await page.getByRole("link", { name: /^Hardlopen/ }).click(); await expect(page.getByTestId("samenvatting")).toBeVisible(); await expect(page.getByTestId("loop")).toHaveCount(0); await page.getByRole("link", { name: "Start training" }).click(); await expect(page.getByTestId("loop")).toBeVisible(); await page.getByRole("link", { name: "Vooraf" }).click(); await expect(page.getByTestId("samenvatting")).toBeVisible();
 });
 
 test("tweede toestel krijgt alles, en wijzigingen aan twee kanten blijven behouden", async ({ browser }) => {

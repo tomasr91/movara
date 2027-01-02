@@ -7,7 +7,7 @@ import { DemoBar } from "./demo-bar";
 import { Logo } from "./icons";
 
 const ICON = { home: House, activity: Activity, chart: ChartNoAxesColumn }, ITEMS = app.nav.map((i) => ({ ...i, icon: ICON[i.icon] }));
-const isActive = (path: string, href: string) => (href === "/" ? path === "/" || path === "/week" : path === href || path.startsWith(`${href}/`) || (href === "/activiteiten" && path.startsWith("/training")) || (href === "/analyse" && path.startsWith("/coach")));
+const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`) || (href === "/activiteiten" && path.startsWith("/training")) || (href === "/analyse" && path.startsWith("/coach")));
 
 export function Shell({ isDemo, children }: { isDemo: boolean; children: React.ReactNode }) {
   const path = usePathname(), inSession = path.startsWith("/training/sessie");
