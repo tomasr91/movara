@@ -2,31 +2,31 @@ import { ChevronRight } from "lucide-react";
 import Link from "~/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import type { BodyGoal, BodyRow } from "@/lib/domain/body";
-import { weekdayShort } from "@/lib/domain/dates";
+import type { BodyGoal, BodyRow, WeightPath } from "@/lib/domain/body";
+import { addMonths, diffDays, monthStart, weekdayShort } from "@/lib/domain/dates";
 import { VO2_RUNS, type FitnessPoint } from "@/lib/domain/fitness";
 import type { ProteinTrend } from "@/lib/domain/protein-trend";
 import type { GymWeek } from "@/lib/domain/week-goal";
-import { dateRelative, dec } from "@/lib/format";
+import { dateRelative, dateShort, dec, monthShort } from "@/lib/format";
 import { GoalTrack } from "./body-parts";
 import { GymDots } from "./gym-weeks";
 
 /** Een kerncijfer onder de grafiek. `good` kleurt alleen als er een doel bij hoort. */
 type Kpi = { label: string; value: string; good?: boolean };
 /** Eén onderwerp: het belangrijkste cijfer, een klein beeld met de periode eronder en een paar kerncijfers. Een tik opent de rest. */
-function Tile({ href, title, value, unit, caption, kpis, children }: { href: string; title: string; value: string | null; /** Wat het cijfer is, of waarom het er nog niet is. */ unit: string; caption?: string; kpis: Kpi[]; children?: ReactNode }) {
+function Tile({ href, title, value, unit, status, inline, caption, kpis, children }: { href: string; title: string; value: string | null; /** Wat het cijfer is, of waarom het er nog niet is. */ unit: string; /** Hoe je ervoor staat, naast het cijfer. */ status?: { text: string; good: boolean }; /** Cijfer en uitleg op één regel, voor een brede tegel. */ inline?: boolean; caption?: string; kpis: Kpi[]; children?: ReactNode }) {
   return (
     <Link href={href} data-testid="onderdeel" className="flex min-w-0 flex-col rounded-2xl border bg-card p-3.5 transition-colors duration-150 hover:bg-raised">
       <span className="flex items-center justify-between"><h2 className="text-base">{title}</h2><ChevronRight aria-hidden className="-mr-1 size-4 text-fg-3" strokeWidth={1.75} /></span>
-      {value !== null && <span className="figure mt-1 text-3xl leading-tight">{value}</span>}<span className={cn("text-sm text-fg-2", value === null && "mt-1")}>{unit}</span>
-      {children && <span className="mt-3 block">{children}</span>}
+      {value !== null && !inline && <span className="figure mt-1 text-3xl leading-tight">{value}</span>}<span className={cn("flex items-baseline justify-between gap-2 text-sm text-fg-2", value === null && "mt-1")}><span>{inline && value !== null && <span className="figure mr-1 text-3xl leading-tight text-fg">{value}</span>}{unit}</span>{status && <span className={status.good ? "text-good" : undefined}>{status.text}</span>}</span>
+      {children && <span className={cn("block", inline ? "mt-1.5" : "mt-3")}>{children}</span>}
       {caption && <span className="mt-1.5 text-2xs text-fg-2">{caption}</span>}
       {kpis.length > 0 && <dl className="mt-auto pt-3">{kpis.map((k) => <div key={k.label} className="flex items-baseline justify-between gap-1 border-t py-1.5 text-sm last:pb-0"><dt className="text-[13px] text-fg-2">{k.label}</dt><dd className={cn("figure whitespace-nowrap text-right", k.good && "text-good")}>{k.value}</dd></div>)}</dl>}
     </Link>
   );
 }
 
-const HIGH = 60;
+const HIGH = 52;
 type BarItem = { key: string; value: number; color: string; top?: string; label?: string };
 /** Kleine staven, met een stippellijn op je doel als dat er is. */
 function Bars({ items, goal, text }: { items: BarItem[]; goal?: number; text: string }) {
@@ -72,15 +72,36 @@ function Line({ line }: { line: { date: string; value: number }[] }) {
   const x = (i: number) => PAD + ((t[i] - t[0]) / long) * (W - 2 * PAD), y = (n: number) => HIGH - PAD - ((n - lo) / high) * (HIGH - 2 * PAD);
   return <svg viewBox={`0 0 ${W} ${HIGH}`} role="img" aria-label={`Van ${dec(line[0].value)} naar ${dec(line.at(-1)!.value)} kg`} className="w-full"><polyline points={line.map((p, i) => `${x(i)},${y(p.value)}`).join(" ")} fill="none" stroke="var(--fg-2)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /><circle cx={x(line.length - 1)} cy={y(line.at(-1)!.value)} r="3.5" fill="var(--fg-2)" /></svg>;
 }
-/** Lichaam: je gewicht, en met een doel hoe ver je bent met spier en vet. Zonder doel het verloop van je gewicht. */
-export function BodyTile({ last, line, rows, goals, today }: { last: { date: string; value: number } | undefined; /** Het gemiddelde over zeven dagen. */ line: { date: string; value: number }[]; rows: BodyRow[]; goals: BodyGoal[]; today: string }) {
-  const muscle = rows.find((r) => r.id === "muscle"), fat = rows.find((r) => r.id === "fat"), has = (id: string) => goals.some((g) => g.id === id);
-  // Een doel voor je gewicht telt op het weekgemiddelde, dus dan is dat het cijfer. Anders staan er twee verschillende gewichten.
-  const mean = goals.find((g) => g.id === "weight");
+const RW = 352, RH = 74, LEFT = 4, RIGHT = 30, TOP = 8, FOOT = 18;
+/** De route naar je gewichtsdoel in het klein: de planning als stippellijn, je weekgemiddelde eroverheen. De grafiek met assen en tabel staat op de pagina erachter. */
+function Route({ path: { plan, line, raw }, today }: { path: WeightPath; today: string }) {
+  const first = plan[0], goal = plan.at(-1)!, until = goal.date > today ? goal.date : today, all = [...plan, ...line, ...raw].map((p) => p.value), lo = Math.min(...all), high = Math.max(...all) - lo || 1, long = diffDays(until, first.date) || 1, last = line.at(-1);
+  const x = (d: string) => LEFT + 4 + (diffDays(d, first.date) / long) * (RW - LEFT - RIGHT - 4), y = (n: number) => RH - FOOT - 6 - ((n - lo) / high) * (RH - FOOT - 6 - TOP), pts = (ps: { date: string; value: number }[]) => ps.map((p) => `${x(p.date)},${y(p.value)}`).join(" ");
+  const months: string[] = []; for (let m = monthStart(addMonths(first.date, 1)); m <= until; m = addMonths(m, 1)) months.push(m);
+  const every = Math.ceil(months.length / 6);
   return (
-    <Tile href="/analyse?deel=gewicht" title="Lichaam" value={mean ? dec(mean.now) : last ? dec(last.value) : null} unit={mean ? "kg, gemiddeld over 7 dagen" : last ? `kg, ${dateRelative(last.date, today).toLowerCase()}` : "Nog geen meting"} caption={!goals.length && line.length > 1 ? `Gewicht, ${line.length} metingen` : undefined}
+    <svg viewBox={`0 0 ${RW} ${RH}`} role="img" aria-label={`Van ${dec(first.value)} kg naar ${dec(goal.value)} kg op ${dateShort(goal.date)}${last ? `. Je gemiddelde is nu ${dec(last.value)} kg` : ""}`} className="w-full">
+      <polygon points={`${pts(plan)} ${x(goal.date)},${RH - FOOT} ${x(first.date)},${RH - FOOT}`} fill="var(--c-run)" opacity="0.08" />
+      <line x1={LEFT} x2={RW} y1={RH - FOOT} y2={RH - FOOT} stroke="var(--grid)" />
+      {months.map((m, i) => <g key={m}><line x1={x(m)} x2={x(m)} y1={RH - FOOT} y2={RH - FOOT + 3} stroke="var(--fg-3)" />{i % every === 0 && <text x={x(m)} y={RH - 3} textAnchor="middle" fontSize="11" fill="var(--fg-2)">{monthShort(m)}</text>}</g>)}
+      <polyline points={pts(plan)} fill="none" stroke="var(--c-run)" strokeWidth="1.5" strokeDasharray="4 4" />
+      {raw.map((p) => <circle key={p.date} cx={x(p.date)} cy={y(p.value)} r="1.75" fill="var(--fg-3)" />)}
+      <polyline points={pts(line)} fill="none" stroke="var(--c-run)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+      {last && <circle cx={x(last.date)} cy={y(last.value)} r="4.5" fill="var(--c-run)" stroke="var(--card)" strokeWidth="2" />}
+      <circle cx={x(goal.date)} cy={y(goal.value)} r="4" fill="var(--card)" stroke="var(--c-run)" strokeWidth="2" />
+      <text x={x(goal.date)} y={y(goal.value) - 10} textAnchor="middle" fontSize="12" fontWeight="500" fill="var(--fg)">{dec(goal.value)} kg</text>
+    </svg>
+  );
+}
+const STATUS = { ahead: "Voor op schema", on: "Op schema", behind: "Achter op schema" } as const;
+/** Lichaam: je gewicht, en met een doel hoe ver je bent. Stuur je op gewicht, dan staat hier je laatste weging met de route; het gemiddelde met de balk staat al op Home. */
+export function BodyTile({ last, line, rows, goals, path, today }: { last: { date: string; value: number } | undefined; /** Het gemiddelde over zeven dagen. */ line: { date: string; value: number }[]; rows: BodyRow[]; goals: BodyGoal[]; path: WeightPath | null; today: string }) {
+  const muscle = rows.find((r) => r.id === "muscle"), fat = rows.find((r) => r.id === "fat"), has = (id: string) => goals.some((g) => g.id === id), tracks = path ? goals.filter((g) => g.id !== "weight") : goals;
+  return (
+    <Tile href="/analyse?deel=gewicht" title="Lichaam" inline={!!path} value={last ? dec(last.value) : null} unit={last ? `kg, ${dateRelative(last.date, today).toLowerCase()}` : "Nog geen meting"} status={path?.status ? { text: STATUS[path.status], good: path.status !== "behind" } : undefined} caption={!goals.length && line.length > 1 ? `Gewicht, ${line.length} metingen` : undefined}
       kpis={[...(muscle && !has("muscle") ? [{ label: "Spier", value: `${dec(muscle.now)} kg` }] : []), ...(fat && !has("fat") ? [{ label: "Vet", value: `${dec(fat.now)}%` }] : [])]}>
-      {goals.length ? <span className={cn("flex flex-col gap-7", !mean && "pt-3")}>{goals.map((g) => <GoalTrack key={g.id} g={g} today={today} small bare={g === mean} />)}</span> : line.length > 1 && <Line line={line} />}
+      {path && <Route path={path} today={today} />}
+      {tracks.length ? <span className="flex flex-col gap-7 pt-3">{tracks.map((g) => <GoalTrack key={g.id} g={g} today={today} small />)}</span> : !path && line.length > 1 && <Line line={line} />}
     </Tile>
   );
 }

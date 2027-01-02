@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AIMS, toBodyAim } from "@/lib/domain/aims";
-import { bodyGoals, bodySteps, type BodyPoint, weightVerdict } from "@/lib/domain/body";
+import { bodyGoals, bodySteps, type BodyPoint, weightPath, weightVerdict } from "@/lib/domain/body";
 import { analyse } from "@/lib/domain/insights";
 import { ownGoals } from "@/lib/domain/inbox";
 
@@ -29,6 +29,13 @@ describe("doel voor je lichaam", () => {
     const [g] = bodyGoals([at("2026-10-01", 80, null, null), at("2026-10-05", 79.6, null, null)], [goal("body_weight", 77, 80)], "2026-10-05", TZ);
     expect(g).toMatchObject({ id: "weight", start: 80, target: 77, next: 79.3, date: "2026-11-01", reached: false }); expect(g.now).toBeCloseTo(79.8); expect(g.share).toBeCloseTo(0.286);
     expect(g.steps.map((s) => `${s.date} ${s.value}`)).toEqual(["2026-11-01 79.3", "2026-12-01 78.5", "2027-01-01 77.8", "2027-02-01 77"]);
+  });
+  it("legt je gewicht naast de route die je plande", () => {
+    const g = { start: 80, target: 77, since: "2026-10-05" }, w = (values: number[]) => values.map((value, i) => ({ date: `2026-10-${27 + i}`, value })), path = (values: number[]) => weightPath(w(values), g, "2026-10-31")!;
+    expect(path([]).plan.map((p) => `${p.date} ${p.value}`)).toEqual(["2026-10-05 80", "2026-11-01 79.3", "2026-12-01 78.5", "2027-01-01 77.8", "2027-02-01 77"]);
+    expect(path([79.4, 79.3, 79.4]).status).toBe("on"); expect(path([78.6, 78.6, 78.6]).status).toBe("ahead"); expect(path([80, 80, 80]).status).toBe("behind"); expect(path([80, 80]).status).toBeNull();
+    // Na de einddatum telt het einddoel, ook al schuiven de stappen op.
+    expect(weightPath([1, 5, 9].map((d) => ({ date: `2027-03-0${d}`, value: 78 })), g, "2027-03-10")!.status).toBe("behind"); expect(weightPath([], { ...g, start: null }, "2027-03-10")).toBeNull();
   });
   it("vindt langzaam afvallen goed bij een gewichtsdoel, stilstaan niet", () => {
     expect(weightVerdict("fat_loss", 80, -0.15)).toBe("above"); expect(weightVerdict("fat_loss", 80, -0.15, true)).toBe("ok"); expect(weightVerdict("fat_loss", 80, 0, true)).toBe("above"); expect(weightVerdict("fat_loss", 80, -1, true)).toBe("below");

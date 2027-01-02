@@ -6,7 +6,7 @@ import { CardioPart, StrengthPart } from "@/components/muscle-attention";
 import { RaceCard } from "@/components/race-card";
 import { LinkButton, PageHeader } from "@/components/ui";
 import { strengthRows } from "@/lib/domain/arm-strength";
-import { bodyGoals, bodyRows, movingAverage } from "@/lib/domain/body";
+import { bodyGoals, bodyRows, movingAverage, weightPath } from "@/lib/domain/body";
 import { addDays } from "@/lib/domain/dates";
 import { cardioMinutes, cardioWeeks, fitnessLine, fitnessRuns } from "@/lib/domain/fitness";
 import { proteinTrend } from "@/lib/domain/protein-trend";
@@ -32,7 +32,7 @@ export default async function Analyse({ searchParams }: { searchParams: Promise<
       {part === "kracht" ? <StrengthPart rows={strength} visits={gymVisits(d.activities, d.aims.strength, ctx.today)} /> : part === "cardio" ? <CardioPart minutes={minutes} target={d.aims.minutes} runs={runs} line={vo2} /> : part === "voeding" ? await foodSection(ctx) : part === "doelen" ? await stepsSection(ctx) : await weightSection(ctx)}
     </div>
   );
-  const [points, food, { outcome }] = await Promise.all([weightPoints(ctx.profileId), foodDays(ctx), goals(ctx.profileId)]), body = bodyRows(points, ctx.today), line = movingAverage(points).filter((p) => p.date >= addDays(ctx.today, -90)), often = perWeek(d.activities, ctx.today), change = [...strength.arms.flatMap((a) => (a.fromSets ? [] : (a.trend ?? []))), ...strength.machines].flatMap((t) => t.change ?? []);
+  const [points, food, { outcome }] = await Promise.all([weightPoints(ctx.profileId), foodDays(ctx), goals(ctx.profileId)]), body = bodyRows(points, ctx.today), aims = bodyGoals(points, outcome, ctx.today, ctx.tz), scale = aims.find((g) => g.id === "weight"), line = movingAverage(points).filter((p) => p.date >= addDays(ctx.today, -90)), often = perWeek(d.activities, ctx.today), change = [...strength.arms.flatMap((a) => (a.fromSets ? [] : (a.trend ?? []))), ...strength.machines].flatMap((t) => t.change ?? []);
   return (
     <div className="mx-auto max-w-xl">
       <PageHeader title="Analyse" />
@@ -41,10 +41,10 @@ export default async function Analyse({ searchParams }: { searchParams: Promise<
         <FitnessTile minutes={minutes} target={d.aims.minutes} line={vo2} runs={runs} perWeek={often.cardio} goal={ctx.weekGoal.cardio} />
         <StrengthTile weeks={gymVisits(d.activities, ctx.weekGoal.strength, ctx.today).weeks} perWeek={often.strength} goal={ctx.weekGoal.strength} stronger={{ up: change.filter((c) => c >= SAME).length, down: change.filter((c) => c <= -SAME).length, of: change.length }} />
         {/* Zonder voeding blijft er één tegel over, die dan de hele breedte krijgt. */}
-        <div className={app.food ? "contents" : "col-span-2 grid"}><BodyTile last={points.at(-1)} line={line} rows={body} goals={bodyGoals(points, outcome, ctx.today, ctx.tz)} today={ctx.today} /></div>
+        <div className={app.food ? "contents" : "col-span-2 grid"}><BodyTile last={points.at(-1)} line={line} rows={body} goals={aims} path={scale ? weightPath(points, scale, ctx.today) : null} today={ctx.today} /></div>
         {app.food && <ProteinTile trend={proteinTrend(food, ctx.today, ctx.protein.grams)} />}
       </div>
-      <div className="mt-3 text-center"><LinkButton href="/coach" variant="ghost">Vraag de coach<ChevronRight /></LinkButton></div>
+      <div className="text-center"><LinkButton href="/coach" variant="ghost">Vraag de coach<ChevronRight /></LinkButton></div>
     </div>
   );
 }

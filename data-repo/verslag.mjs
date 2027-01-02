@@ -546,6 +546,7 @@ var FULL = 0.99;
 var TOO_FAST = 200;
 var kmh = (pace2) => 3600 / pace2;
 var paceAt = (run, km2) => run.km >= km2 * FULL ? run.pace : run.pace * (km2 / run.km) ** (RIEGEL - 1);
+var holdsFor = (run, pace2) => run.km * (pace2 / run.pace) ** (1 / (RIEGEL - 1));
 var raceRuns = (rows2, today) => trusted(rows2).filter((a) => a.category === "run" && a.date <= today && !!a.distanceM && a.durationS > 0).sort((a, b) => a.startedAt.localeCompare(b.startedAt)).map((a) => ({ id: a.id, date: a.date, km: a.distanceM / 1e3, pace: a.durationS / (a.distanceM / 1e3) })).filter((r) => r.pace >= TOO_FAST);
 function raceView(rows2, today, aim) {
   const all = raceRuns(rows2, today), near = all.filter((r) => r.date > addDays(today, -WINDOW));
@@ -554,6 +555,7 @@ function raceView(rows2, today, aim) {
     aim,
     longest: near.reduce((m, r) => !m || r.km > m.km ? r : m, null),
     speed: best2 ? { pace: paceAt(best2, aim.km), from: best2, rough: best2.km < aim.km / 2 } : null,
+    hold: best2 ? Math.min(aim.km, Math.floor(holdsFor(best2, aim.pace) * 2) / 2) : null,
     reached: all.find((r) => r.km >= aim.km * FULL && Math.round(r.pace) <= Math.round(aim.pace))?.date ?? null
   };
 }
