@@ -3,7 +3,7 @@ import { AIMS, toRace, type Race } from "@/lib/domain/aims";
 import { addDays } from "@/lib/domain/dates";
 import { analyse, type CoachData } from "@/lib/domain/insights";
 import { runPlan } from "@/lib/domain/plan";
-import { kmh, paceAt, raceView } from "@/lib/domain/race";
+import { holdsFor, kmh, paceAt, raceView } from "@/lib/domain/race";
 import type { ActivityRow } from "@/lib/domain/types";
 
 const today = "2026-12-28", aim: Race = { km: 10, pace: 400 };
@@ -20,13 +20,18 @@ describe("10 km op 9 km/u", () => {
     expect(Math.round(paceAt({ km: 5, pace: 360 }, 10) * 10)).toBe(3753); expect(paceAt({ km: 10.2, pace: 410 }, 10)).toBe(410);
   });
   it("zegt niets zonder loops, en noemt een korte loop een grove schatting", () => {
-    expect(raceView([], today, aim)).toEqual({ aim, longest: null, speed: null, reached: null });
+    expect(raceView([], today, aim)).toEqual({ aim, longest: null, speed: null, hold: null, reached: null });
     expect(raceView([run(1, 2, 400)], today, aim).speed).toBeNull(); expect(raceView([run(1, 4, 400)], today, aim).speed?.rough).toBe(true); expect(raceView([run(50, 8, 400)], today, aim).longest).toBeNull();
   });
   it("is gehaald bij de hele afstand in het doeltempo", () => {
     expect(raceView([run(3, 10, 400)], today, aim).reached).toBe(addDays(today, -3)); expect(raceView([run(3, 10, 405)], today, aim).reached).toBeNull(); expect(raceView([run(3, 9, 380)], today, aim).reached).toBeNull();
     // Een fietsrit die als hardlopen binnenkwam.
-    expect(raceView([run(3, 11.35, 185)], today, aim)).toEqual({ aim, longest: null, speed: null, reached: null });
+    expect(raceView([run(3, 11.35, 185)], today, aim)).toEqual({ aim, longest: null, speed: null, hold: null, reached: null });
+  });
+  it("schat hoe ver je het doeltempo volhoudt, en is pas vol bij het doel", () => {
+    expect(holdsFor({ km: 5, pace: 400 }, 400)).toBe(5); const hold = (km: number, pace: number) => raceView([run(3, km, pace)], today, aim).hold;
+    // Ver genoeg en bijna snel genoeg is nog lang niet bijna klaar.
+    expect(hold(5.4, 428)).toBe(1.5); expect(hold(8, 420)).toBe(3.5); expect(hold(10, 400)).toBe(10); expect(hold(6, 380)).toBe(10);
   });
 });
 describe("wat je loopt", () => {

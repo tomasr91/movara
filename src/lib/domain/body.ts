@@ -90,7 +90,7 @@ export function bodySteps(id: BodyAimId, points: DayValue[], o: { start: number;
 }
 
 /** Hoe ver je bent met een doel voor je lichaam. `now` is het gemiddelde over zeven dagen. `next` is het tussendoel waar je nu naartoe werkt, `share` het deel van de weg vanaf het vorige. */
-export type BodyGoal = { id: BodyAimId; now: number; /** Waar je begon toen je het doel zette. */ start: number | null; target: number; next: number; date: string | null; share: number | null; reached: boolean; steps: BodyStep[] };
+export type BodyGoal = { id: BodyAimId; now: number; /** Waar je begon toen je het doel zette. */ start: number | null; target: number; /** De dag waarop je het doel zette. */ since: string; next: number; date: string | null; share: number | null; reached: boolean; steps: BodyStep[] };
 export function bodyNow(points: BodyPoint[], id: BodyAimId): number | null {
   return movingAverage(points.flatMap((p) => { const v = OF[id](p); return v === null ? [] : [{ date: p.date, value: v }]; })).at(-1)?.value ?? null;
 }
@@ -98,12 +98,28 @@ export function bodyGoals(points: BodyPoint[], goals: { kind: string; target: nu
   return BODY_AIMS.flatMap((id): BodyGoal[] => {
     const g = goals.find((x) => x.kind === BODY_KIND[id]), now = bodyNow(points, id);
     if (!g || now === null) return [];
-    if (g.startValue === null || g.startValue === g.target) return [{ id, now, start: g.startValue, target: g.target, next: g.target, date: null, share: null, reached: Math.abs(now - g.target) < 0.05, steps: [] }];
-    const steps = bodySteps(id, points.flatMap((p) => { const value = OF[id](p); return value === null ? [] : [{ date: p.date, value }]; }), { start: g.startValue, target: g.target, since: dayInZone(new Date(g.createdAt), tz), today });
+    const since = dayInZone(new Date(g.createdAt), tz);
+    if (g.startValue === null || g.startValue === g.target) return [{ id, now, start: g.startValue, target: g.target, since, next: g.target, date: null, share: null, reached: Math.abs(now - g.target) < 0.05, steps: [] }];
+    const steps = bodySteps(id, points.flatMap((p) => { const value = OF[id](p); return value === null ? [] : [{ date: p.date, value }]; }), { start: g.startValue, target: g.target, since, today });
     const at = steps.findIndex((s) => !s.reached), step = steps[at], from = steps[at - 1]?.value ?? g.startValue;
-    if (!step) return [{ id, now, start: g.startValue, target: g.target, next: g.target, date: null, share: 1, reached: true, steps }];
-    return [{ id, now, start: g.startValue, target: g.target, next: step.value, date: step.date, share: Math.min(1, Math.max(0, (now - from) / (step.value - from))), reached: false, steps }];
+    if (!step) return [{ id, now, start: g.startValue, target: g.target, since, next: g.target, date: null, share: 1, reached: true, steps }];
+    return [{ id, now, start: g.startValue, target: g.target, since, next: step.value, date: step.date, share: Math.min(1, Math.max(0, (now - from) / (step.value - from))), reached: false, steps }];
   });
+}
+
+/** Zoveel mag je gemiddelde naast de geplande lijn liggen. Kleiner is vooral vocht. */
+const ON_PLAN = 0.4;
+export type WeightPath = { /** Het oorspronkelijke plan, van je begin tot je einddoel. */ plan: DayValue[]; /** Je weekgemiddelde sinds het begin. */ line: DayValue[]; /** Losse wegingen. */ raw: DayValue[]; /** Pas vanaf drie metingen in twee weken. */ status: "ahead" | "on" | "behind" | null };
+/** Je route naar een gewicht: wat de planning was toen je begon, en hoe het echt gaat. De planning schuift hier niet mee, anders lig je altijd op schema. */
+export function weightPath(points: DayValue[], g: Pick<BodyGoal, "start" | "target" | "since">, today: string): WeightPath | null {
+  if (g.start === null || g.start === g.target) return null;
+  const plan = [{ date: g.since, value: g.start }, ...bodySteps("weight", [], { start: g.start, target: g.target, since: g.since, today: g.since }).map(({ date, value }) => ({ date, value }))];
+  const here = (p: DayValue) => p.date >= g.since && p.date <= today, raw = points.filter(here).sort((a, b) => a.date.localeCompare(b.date)), line = movingAverage(points).filter(here), last = line.at(-1);
+  const sure = raw.filter((p) => p.date > addDays(today, -SURE_DAYS)).length >= SURE_COUNT;
+  if (!last || !sure) return { plan, line, raw, status: null };
+  const i = plan.findIndex((p) => p.date >= last.date), b = plan[i], a = plan[i - 1], want = i < 0 ? g.target : !a ? b.value : a.value + ((b.value - a.value) * diffDays(last.date, a.date)) / diffDays(b.date, a.date);
+  const ahead = g.target < g.start ? want - last.value : last.value - want;
+  return { plan, line, raw, status: ahead > ON_PLAN ? "ahead" : ahead < -ON_PLAN ? "behind" : "on" };
 }
 
 /* ------------------------------------------------------------------- Eiwit */
