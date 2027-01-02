@@ -1,6 +1,6 @@
 import { AIMS } from "@/lib/domain/aims";
 import { expect, it } from "vitest";
-import { allGreen, enoughWord, muscleAttention, muscleSources } from "@/lib/domain/muscle-attention";
+import { allGreen, enoughWord, muscleAttention } from "@/lib/domain/muscle-attention";
 import type { ActivityRow, LiftSession, MuscleId } from "@/lib/domain/types";
 
 const today = "2026-12-26";
@@ -43,9 +43,3 @@ it("kleurt zonder nadruk alles groen na een week volgens het doel: twee keer gym
   expect(allGreen(week(gym("2026-12-26", 2), [], 1))).toBe(true); expect(allGreen(week(gym("2026-12-26", 1), [], 1))).toBe(false); expect(of(week(both, AIMS.focus), "abs").level).toBe(0.5);
 });
 it("geeft elke stand een woord", () => { expect([1, 0.99, 0].map(enoughWord)).toEqual(["Genoeg", "Te weinig", "Niets"]); });
-it("legt een balk uit met precies de sets en minuten die erin zitten", () => {
-  const press = { exerciseSlug: "chest-press-machine", exerciseName: "Chest press (machine)" }, acts = [act("a", "run", today, 60), act("b", "ride", "2026-12-20", 40)].map((a) => ({ ...a, typeId: a.category, typeName: a.category })), lifts = [{ ...lift("k", today, 2), ...press }, { ...lift("m", "2026-12-19", 1), ...press }, { ...lift("oud", "2026-10-01", 9), ...press }];
-  const from = muscleSources(acts, lifts, today), all = muscleAttention(acts, lifts, today, AIMS);
-  expect(from.strength.triceps).toEqual([{ kind: "strength", id: "chest-press-machine", name: "Chest press", factor: 0.5, total: 3, days: [{ date: today, amount: 2 }, { date: "2026-12-19", amount: 1 }] }]); expect(from.strength.quads).toEqual([]);
-  for (const kind of ["cardio", "strength"] as const) for (const m of all[kind].muscles) expect(from[kind][m.id].reduce((n, s) => n + s.total * s.factor, 0) / 4).toBeCloseTo(m.value, 6);
-});

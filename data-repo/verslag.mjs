@@ -1582,6 +1582,7 @@ function reportPush(r, part) {
 }
 
 // src/lib/domain/coach-notes.ts
+var NOTES_MAX = 12;
 var text2 = (v, max) => typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
 function toNotes(raw) {
   const d = raw, list3 = d && typeof d === "object" && Array.isArray(d.items) ? d.items : null, on = text2(d?.on, 10);
@@ -1596,7 +1597,7 @@ function toNotes(raw) {
       return label2 && value && typeof b.n === "number" && b.n >= 0 ? [{ label: label2, value, n: b.n }] : [];
     }).slice(0, 4);
     return [{ key, title, observation, step, topic: text2(x.topic, 20) ?? "", measure: text2(x.measure, 80) ?? "", bars, tone: x.tone === "attention" || x.tone === "positive" ? x.tone : "neutral" }];
-  }).slice(0, 5);
+  }).slice(0, NOTES_MAX);
   return { on, items };
 }
 

@@ -1,17 +1,12 @@
-import { ChevronDown } from "lucide-react";
 import type { ComponentProps } from "react";
 import type { StrengthRows } from "@/lib/domain/arm-strength";
-import { cn } from "@/lib/cn";
 import { addDays } from "@/lib/domain/dates";
-import { muscleNames } from "@/lib/domain/aims";
-import { enoughWord, type Attention, type MuscleSource } from "@/lib/domain/muscle-attention";
-import { MUSCLE_LABEL, type MuscleId } from "@/lib/domain/types";
+import { enoughWord } from "@/lib/domain/muscle-attention";
 import { dateShort, dec, monthLabels } from "@/lib/format";
 import { VO2_RUNS, type FitnessPoint } from "@/lib/domain/fitness";
 import type { Minutes } from "./analysis";
 import { ChartCard, SimpleBars, Trend } from "./charts";
 import { GymWeeks } from "./gym-weeks";
-import { MUSCLE_GRID, MuscleRows } from "./muscle-rows";
 import { StrengthTrends } from "./strength-trends";
 import { Card, LinkButton } from "./ui";
 
@@ -22,18 +17,7 @@ export const amount = (tab: Tab, m: { value: number; level: number }) => tab ===
 
 const Nothing = ({ text, href, label }: { text: string; href: string; label: string }) => <div className="rounded-2xl border border-dashed border-line-strong px-5 py-8 text-center text-fg-2"><p>{text}</p><LinkButton href={href} className="mt-4">{label}</LinkButton></div>;
 
-type Sources = Record<MuscleId, MuscleSource[]>;
-/** Per spier de sets van de laatste zeven dagen naast het gemiddelde, want die twee kunnen ver uit elkaar liggen. Met een nadruk staan alleen die spieren open, de rest zit achter een tik. */
-export function SetsPerMuscle({ data, week, from, focus }: { data: Attention; week: Attention; from: Sources; focus: MuscleId[] }) {
-  const main = focus.length ? data.muscles.filter((m) => focus.includes(m.id)) : data.muscles.filter((m) => m.value), others = focus.length ? data.muscles.filter((m) => m.value && !focus.includes(m.id)) : [], skipped = data.skipped > 0 && skippedText("strength", data.skipped);
-  const now = (id: MuscleId) => week.muscles.find((m) => m.id === id)!, fine = (list: { level: number }[]) => `${list.filter((m) => m.level >= 1).length} van ${list.length}`;
-  const rows = (list: typeof main) => list.map((m) => ({ id: m.id, name: MUSCLE_LABEL[m.id], level: m.level, value: dec(m.value), week: { level: now(m.id).level, value: dec(now(m.id).value) }, enough: m.enough, sum: `${dec(now(m.id).value)} sets in de laatste 7 dagen. In vier weken ${dec(m.value * 4)}, dus gemiddeld ${dec(m.value)} per week. Genoeg is ${m.enough} per week. Cardio telt hier niet mee.`, sources: from[m.id] }));
-  return <><h2 className="text-base">{focus.length ? `Krijgen je ${muscleNames(focus)} genoeg?` : "Krijgen je spieren genoeg?"}</h2><p className="mb-1 text-sm text-fg-2">Krachtsets per week, bij 4 weken het gemiddelde</p>
-    <div aria-hidden className={cn(MUSCLE_GRID, "text-sm text-fg-2")}><span /><span>7 dagen</span><span>4 weken</span><span className="text-right">Nodig</span></div><MuscleRows rows={rows(main)} />
-    {others.length > 0 && <details className="group -mb-3 mt-1 border-t"><summary className={cn(MUSCLE_GRID, "min-h-11 cursor-pointer list-none [&::-webkit-details-marker]:hidden")}><span className="font-medium">Andere</span><span className="text-sm text-fg-2"><span className="sr-only">7 dagen </span>{fine(others.map((m) => now(m.id)))}</span><span className="text-sm text-fg-2"><span className="sr-only">gemiddeld </span>{fine(others)}</span><ChevronDown aria-hidden strokeWidth={1.75} className="size-4 justify-self-end text-fg-3 group-open:rotate-180" /></summary><div className="pb-2"><MuscleRows rows={rows(others)} /></div></details>}
-    {skipped && <p className="mt-3 text-sm text-fg-2">{skipped}</p>}</>;
-}
-/** Kracht op Analyse beantwoordt twee vragen: word je sterker, en ga je vaak genoeg. Sets per spier staan bij de coach, als je een nadruk koos. */
+/** Kracht op Analyse beantwoordt twee vragen: word je sterker, en ga je vaak genoeg. Sets per spier zie je op Home in het spierfiguur. */
 export function StrengthPart({ rows, visits }: { rows: StrengthRows; visits: ComponentProps<typeof GymWeeks> }) {
   return (
     <div className="space-y-3">

@@ -9,9 +9,12 @@ export type Note = { key: string; tone: "attention" | "positive" | "neutral"; to
 export type Notes = { on: string; items: Note[] };
 /** Na zo lang zegt een bevinding te weinig over nu. */
 export const NOTES_DAYS = 21;
+const NOTES_MAX = 12;
+/** Elke dag een ander punt als voorproefje op Analyse. */
+export const noteOfDay = (items: Note[], today: string): Note | null => items[Math.round(Date.parse(today) / 86_400_000) % items.length] ?? null;
 
 const text = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
-/** Hooguit vijf, de belangrijkste eerst. Een bevinding zonder tekst of advies valt weg. */
+/** Zoveel als er echt opvalt, de belangrijkste eerst. De grens is er alleen tegen een fout in het bestand. Een bevinding zonder tekst of advies valt weg. */
 export function toNotes(raw: unknown): Notes | null {
   const d = raw as Obj | null, list = d && typeof d === "object" && Array.isArray(d.items) ? (d.items as Obj[]) : null, on = text(d?.on, 10);
   if (!list || !on || !/^\d{4}-\d\d-\d\d$/.test(on)) return null;
@@ -22,6 +25,6 @@ export function toNotes(raw: unknown): Notes | null {
     keys.add(key);
     const bars = (Array.isArray(x.bars) ? (x.bars as Obj[]) : []).flatMap((b): Bar[] => { const label = text(b?.label, 30), value = text(b?.value, 16); return label && value && typeof b.n === "number" && b.n >= 0 ? [{ label, value, n: b.n }] : []; }).slice(0, 4);
     return [{ key, title, observation, step, topic: text(x.topic, 20) ?? "", measure: text(x.measure, 80) ?? "", bars, tone: x.tone === "attention" || x.tone === "positive" ? x.tone : "neutral" }];
-  }).slice(0, 5);
+  }).slice(0, NOTES_MAX);
   return { on, items };
 }

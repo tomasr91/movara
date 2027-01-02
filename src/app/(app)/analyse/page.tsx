@@ -1,10 +1,10 @@
 import app from "$app/app.config";
 import { navLabel } from "@/app-config";
-import { ChevronRight } from "lucide-react";
 import { BodyTile, FitnessTile, ProteinTile, StrengthTile } from "@/components/analysis";
 import { CardioPart, StrengthPart } from "@/components/muscle-attention";
+import { CoachCard } from "@/components/coach-notes";
 import { RaceCard } from "@/components/race-card";
-import { LinkButton, PageHeader } from "@/components/ui";
+import { PageHeader } from "@/components/ui";
 import { strengthRows } from "@/lib/domain/arm-strength";
 import { bodyGoals, bodyRows, movingAverage, weightPath } from "@/lib/domain/body";
 import { addDays } from "@/lib/domain/dates";
@@ -13,6 +13,7 @@ import { proteinTrend } from "@/lib/domain/protein-trend";
 import { raceView } from "@/lib/domain/race";
 import { SAME } from "@/lib/domain/strength-tests";
 import { gymVisits, perWeek } from "@/lib/domain/week-goal";
+import { shownNotes } from "@/server/coach-shown";
 import { getContext } from "@/server/context";
 import { foodDays } from "@/server/food-days";
 import { coachData, goals, weightPoints } from "@/server/queries";
@@ -36,6 +37,7 @@ export default async function Analyse({ searchParams }: { searchParams: Promise<
   return (
     <div className="mx-auto max-w-xl">
       <PageHeader title="Analyse" />
+      <CoachCard notes={await shownNotes(ctx, d)} today={ctx.today} />
       {d.aims.race && <RaceCard v={raceView(d.activities, ctx.today, d.aims.race)} />}
       <div className="grid grid-cols-2 gap-3">
         <FitnessTile minutes={minutes} target={d.aims.minutes} line={vo2} runs={runs} perWeek={often.cardio} goal={ctx.weekGoal.cardio} />
@@ -44,7 +46,6 @@ export default async function Analyse({ searchParams }: { searchParams: Promise<
         <div className={app.food ? "contents" : "col-span-2 grid"}><BodyTile last={points.at(-1)} line={line} rows={body} goals={aims} path={scale ? weightPath(points, scale, ctx.today) : null} today={ctx.today} /></div>
         {app.food && <ProteinTile trend={proteinTrend(food, ctx.today, ctx.protein.grams)} />}
       </div>
-      <div className="text-center"><LinkButton href="/coach" variant="ghost">Vraag de coach<ChevronRight /></LinkButton></div>
     </div>
   );
 }
