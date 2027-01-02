@@ -3,7 +3,7 @@ import { AIMS, toRace, type Race } from "@/lib/domain/aims";
 import { addDays } from "@/lib/domain/dates";
 import { analyse, type CoachData } from "@/lib/domain/insights";
 import { runPlan } from "@/lib/domain/plan";
-import { holdsFor, kmh, paceAt, raceView } from "@/lib/domain/race";
+import { holdsFor, kmh, paceAt, raceHistory, raceView } from "@/lib/domain/race";
 import type { ActivityRow } from "@/lib/domain/types";
 
 const today = "2026-12-28", aim: Race = { km: 10, pace: 400 };
@@ -33,6 +33,13 @@ describe("10 km op 9 km/u", () => {
     // Ver genoeg en bijna snel genoeg is nog lang niet bijna klaar.
     expect(hold(5.4, 428)).toBe(1.5); expect(hold(8, 420)).toBe(3.5); expect(hold(10, 400)).toBe(10); expect(hold(6, 380)).toBe(10);
   });
+});
+it("toont het verloop per loop en per maand, met de kaart als laatste punt", () => {
+  const rows = [run(70, 4, 400), run(20, 8, 460), run(10, 2, 380), run(3, 5.4, 428), run(3, 11, 185)], h = raceHistory(rows, today, aim);
+  // Te kort voor een schatting telt wel mee als afstand, een fietsrit nergens.
+  expect(h.speed.map((p) => p.date)).toEqual([70, 20, 3].map((n) => addDays(today, -n))); expect(h.speed.at(-1)!.value).toBeCloseTo(kmh(raceView(rows, today, aim).speed!.pace));
+  expect(h.speed[1].value).toBeCloseTo(h.speed[1].raw); expect(h.months).toEqual([{ month: "2026-10-01", longest: 4, hold: 4 }, { month: "2026-11-01", longest: 0, hold: 0 }, { month: "2026-12-01", longest: 8, hold: 1.5 }]);
+  expect(raceHistory([run(500, 8, 400)], today, aim)).toEqual({ speed: [], months: [] });
 });
 describe("wat je loopt", () => {
   /** Twee keer per week. Zonder eerdere loops telt alles als ineens veel meer. */

@@ -10,9 +10,10 @@ import { PLACE_COLOR, PLACE_LABEL } from "./icons";
 import { Card } from "./ui";
 
 /* Alleen gegevens, geen functies: grafieken krijgen hun eenheid als naam mee. */
-export type Unit = "count" | "hours" | "km" | "kg" | "volume" | "pace" | "bpm" | "sets" | "reps" | "g" | "kcal" | "cm" | "min" | "ms" | "score" | "%";
+export type Unit = "count" | "hours" | "km" | "kg" | "volume" | "pace" | "bpm" | "sets" | "reps" | "g" | "kcal" | "cm" | "min" | "ms" | "score" | "%" | "kmh";
 export function fmt(v: number, u: Unit): string {
   if (u === "%") return `${dec(v)}%`;
+  if (u === "kmh") return `${dec(v)} km/u`;
   switch (u) {
     case "count": return dec(v, 1); case "hours": return `${dec(v)} u`; case "km": return `${dec(v)} km`; case "kg": return `${dec(v)} kg`; case "volume": return `${dec(v, 0)} kg`;
     case "pace": return `${clock(v)} /km`; case "bpm": return `${dec(v, 0)} bpm`; case "sets": return `${dec(v)} sets`; case "reps": return `${dec(v, 0)} herh.`; case "g": return `${dec(v, 0)} g`; case "kcal": return `${dec(v, 0)} kcal`;
@@ -91,6 +92,25 @@ export function SimpleBars({ data, unit, color = "var(--fg-2)", target, height =
           <Tooltip cursor={{ fill: "var(--raised)" }} isAnimationActive={false} content={({ active, payload }) => { const p = payload?.[0]?.payload; return active && p ? <Tip title={p.long} rows={[{ label: "Waarde", value: fmt(p.value, unit), color: p.color ?? color }, ...(target ? [{ label: target.label, value: fmt(target.value, unit) }] : [])]} /> : null; }} />
           <Bar dataKey="value" fill={color} radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false}>{data.map((d) => <Cell key={d.key} fill={d.color ?? color} />)}</Bar>
           {target && <ReferenceLine y={target.value} stroke="var(--fg-2)" strokeWidth={1.5} strokeDasharray="6 4" label={{ value: `${target.label} ${fmt(target.value, unit)}`, position: left ? "insideTopLeft" : "insideTopRight", fill: "var(--fg-2)", fontSize: 12, dy: -18 }} />}
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+type Layer = { label: string; color: string };
+/** Twee waarden in één staaf: `inner` is het deel van `outer` dat vol gekleurd is. */
+export function LayerBars({ data, unit, inner, outer, target, height = 200 }: { data: { key: string; label: string; long: string; inner: number; outer: number }[]; unit: Unit; inner: Layer; outer: Layer; target: { value: number; label: string }; height?: number }) {
+  if (!data.some((d) => d.outer > 0)) return <NoData />;
+  const yt = ticks(0, Math.max(...data.map((d) => d.outer), target.value), unit), rows = data.map((d) => ({ ...d, rest: Math.max(0, d.outer - d.inner) }));
+  return (
+    <div style={{ height }} role="img" aria-label="Staafdiagram. Gebruik de tabelweergave voor alle waarden.">
+      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 340, height }}>
+        <BarChart data={rows} margin={{ top: 16, right: 0, left: -12, bottom: 0 }} barCategoryGap="22%">
+          <CartesianGrid vertical={false} stroke="var(--grid)" /><XAxis dataKey="label" {...axis} minTickGap={4} /><YAxis {...axis} width={48} tickFormatter={(v) => tick(v, unit)} ticks={yt} domain={[0, yt.at(-1)!]} />
+          <Tooltip cursor={{ fill: "var(--raised)" }} isAnimationActive={false} content={({ active, payload }) => { const p = payload?.[0]?.payload as (typeof rows)[number] | undefined; return active && p?.outer ? <Tip title={p.long} rows={[{ label: inner.label, value: fmt(p.inner, unit), color: inner.color }, { label: outer.label, value: fmt(p.outer, unit), color: outer.color }]} /> : null; }} />
+          <Bar dataKey="inner" stackId="a" fill={inner.color} maxBarSize={24} isAnimationActive={false} /><Bar dataKey="rest" stackId="a" fill={outer.color} radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false} />
+          <ReferenceLine y={target.value} stroke="var(--fg-2)" strokeWidth={1.5} strokeDasharray="6 4" label={{ value: `${target.label} ${fmt(target.value, unit)}`, position: "insideTopRight", fill: "var(--fg-2)", fontSize: 12, dy: -18 }} />
         </BarChart>
       </ResponsiveContainer>
     </div>
