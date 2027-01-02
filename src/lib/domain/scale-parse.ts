@@ -19,3 +19,30 @@ export function toWeights(rows: Obj[], after = 0): { days: ScaleDay[]; seen: Sca
   const pick = (list: typeof all) => { const days = new Map<string, ScaleDay>(); for (const { day } of list) if (!days.has(day.date) || (days.get(day.date)!.fatPct === null && day.fatPct !== null)) days.set(day.date, day); return [...days.values()]; };
   return { days: pick(all.filter((x) => x.at > after)), seen: pick(all.filter((x) => x.at <= after)), last: Math.max(after, all.at(-1)?.at ?? 0) };
 }
+
+/** Wie er op de weegschaal staan, als twee mensen er één delen: `inbox/weegschaal-delen.json` in de privé-repo. `folder` is de map in personen/, leeg voor de hoofdmap. */
+export type ScaleShare = { me: number; others: { folder: string; kg: number }[] };
+export function toShare(v: unknown): ScaleShare | null {
+  const o = v as { me?: unknown; others?: unknown } | null, me = within(o?.me, 25, 350);
+  const others = (Array.isArray(o?.others) ? (o.others as Obj[]) : []).flatMap((x) => { const kg = within(x?.kg, 25, 350); return kg !== null && typeof x.folder === "string" && /^[\w-]*$/.test(x.folder) ? [{ folder: x.folder, kg }] : []; });
+  return me !== null && others.length ? { me, others } : null;
+}
+/** Ligt een meting bijna even dicht bij twee mensen, dan telt hij bij niemand mee: liever een gat dan andermans gewicht. */
+const SURE_KG = 2;
+/**
+ * Verdeelt metingen over de mensen die de weegschaal delen, want Health Connect bewaart niet van wie een meting is. Elke meting hoort bij
+ * wie er het laatst het dichtst bij zat. Zo schuift de grens mee als iemand langzaam af- of aankomt.
+ */
+export function shareWeights(rows: Obj[], share: ScaleShare): { mine: Obj[]; theirs: Obj[]; unsure: number } {
+  const last = [share.me, ...share.others.map((o) => o.kg)], mine: Obj[] = [], theirs: Obj[] = [], seen = new Set<string>();
+  let unsure = 0;
+  for (const o of rows.filter((x) => within(x.kg, 25, 350) !== null && !Number.isNaN(Date.parse(String(x.at)))).sort((a, b) => Date.parse(String(a.at)) - Date.parse(String(b.at)))) {
+    const kg = o.kg as number, key = `${Date.parse(String(o.at))}:${kg}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const [a, b] = last.map((w, i) => ({ i, far: Math.abs(w - kg) })).sort((x, y) => x.far - y.far);
+    if (b.far - a.far < SURE_KG) { unsure++; continue; }
+    last[a.i] = kg; (a.i ? theirs : mine).push(o);
+  }
+  return { mine, theirs, unsure };
+}

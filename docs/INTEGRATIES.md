@@ -46,6 +46,7 @@ Fitdays zet gewicht, vetpercentage, vetvrije massa, botmassa, water en rustverbr
 ## Twee mensen in één privé-repo
 
 - De eerste gebruiker houdt de hoofdmap. De tweede vult bij Gegevens `naam/movara-data/map` in, en dan staat alles van die persoon in `personen/map/`. Ook de hulpapp voor de weegschaal schrijft daarheen. Koppelen geeft de map mee.
+- Delen ze ook de weegschaal, dan staat bij elk van beiden `inbox/weegschaal-delen.json`: `{ "me": 90, "others": [{ "folder": "anna", "kg": 80 }] }`, met ieders gewicht en een lege map voor de hoofdmap. Elke app leest dan de metingen van iedereen en houdt alleen die het dichtst bij het eigen laatste gewicht zitten (`shareWeights`). Het maakt dus niet uit aan wie de hulpapp gekoppeld is. Een meting die bijna even dicht bij beiden zit telt niet mee, en dat staat bij Koppelingen.
 - Een sleutel van GitHub geldt voor de hele repo. Beiden kunnen dus elkaars gegevens lezen en wijzigen.
 - De workflow haalt ook Garmin en COMMIT op voor de tweede persoon, met eigen geheimen: `GARMIN_PERSONAL_API_KEY_2`, `COMMIT_EMAIL_2` en `COMMIT_PASSWORD_2` (of `COMMIT_U_2` en `COMMIT_P_2`). Meldingen werken er ook. `tweede.mjs` zoekt de map; bij meer dan één map in `personen/` slaat de workflow ze over, want er is maar één paar geheimen.
 - De tweede persoon heeft een eigen app, zie [Twee apps](APPS.md). Die weigert een repo zonder map, zodat de gegevens van de eerste gebruiker niet vermengd raken.
