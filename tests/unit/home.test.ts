@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FOODS } from "@/db/reference/foods";
-import { dailyLeft, layoutQuickFoods, portionText, putQuickFood, quickFoods, withoutDishes, type QuickFood } from "@/lib/domain/quick-foods";
+import { dailyLeft, layoutQuickFoods, portionText, putQuickFood, quickFoods, servings, withoutDishes, type QuickFood } from "@/lib/domain/quick-foods";
 import { stableId } from "@/lib/uuid";
 
 const foods = FOODS.map((f) => ({ ...f, id: stableId(`product:${f.slug}`) }));
@@ -10,6 +10,7 @@ describe("snelknoppen", () => {
     const { top, more } = layoutQuickFoods(start);
     expect(top.map(({ item: q }) => [q.label, foods.find((f) => f.id === q.foodId)!.name, q.grams])).toEqual([["Yoghurt", "Griekse yoghurt 0%", 150], ["Kwark", "Magere kwark", 250], ["Scoop whey", "Whey-eiwitpoeder", 30], ["Ei", "Ei", 55]]); expect(more).toEqual([]);
   });
+  it("vraagt alleen bij kwark hoeveel", () => { expect(start.map((q) => servings(q).map((x) => x.grams))).toEqual([[], [125, 250], [], []]); });
   it("houdt eerder bewaarde knoppen bovenaan en laat verdwenen producten weg", () => {
     const list = quickFoods([{ foodId: id("magere-kwark"), label: "Kwark", grams: 500 }, { foodId: stableId("weg"), label: "Weg", grams: 10 }], foods);
     expect(layoutQuickFoods(list).top.map((x) => [x.item.label, x.item.grams])).toEqual([["Kwark", 500]]); expect(list).toHaveLength(1); expect(quickFoods([], foods)).toEqual([]);

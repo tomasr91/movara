@@ -2,9 +2,9 @@ import app from "$app/app.config";
 import { navLabel } from "@/app-config";
 import { BodyTile, FitnessTile, ProteinTile, StrengthTile } from "@/components/analysis";
 import { CardioPart, StrengthPart } from "@/components/muscle-attention";
-import { CoachCard } from "@/components/coach-notes";
+import { CoachBar } from "@/components/coach-bar";
 import { RaceCard, RacePart } from "@/components/race-card";
-import { PageHeader } from "@/components/ui";
+import { LinkButton, PageHeader } from "@/components/ui";
 import { strengthRows } from "@/lib/domain/arm-strength";
 import { bodyGoals, bodyRows, movingAverage, weightPath } from "@/lib/domain/body";
 import { addDays } from "@/lib/domain/dates";
@@ -13,6 +13,7 @@ import { proteinTrend } from "@/lib/domain/protein-trend";
 import { raceHistory, raceView } from "@/lib/domain/race";
 import { SAME } from "@/lib/domain/strength-tests";
 import { gymVisits, perWeek } from "@/lib/domain/week-goal";
+import { aiAvailable } from "@/server/ai";
 import { shownNotes } from "@/server/coach-shown";
 import { getContext } from "@/server/context";
 import { foodDays } from "@/server/food-days";
@@ -37,7 +38,7 @@ export default async function Analyse({ searchParams }: { searchParams: Promise<
   return (
     <div className="mx-auto max-w-xl">
       <PageHeader title="Analyse" />
-      <CoachCard notes={(await shownNotes(ctx, d)).long} today={ctx.today} />
+      <CoachBar long notes={(await shownNotes(ctx, d)).long} today={ctx.today} />
       {d.aims.race && <RaceCard v={raceView(d.activities, ctx.today, d.aims.race)} />}
       <div className="grid grid-cols-2 gap-3">
         <FitnessTile minutes={minutes} target={d.aims.minutes} line={vo2} runs={runs} perWeek={often.cardio} goal={ctx.weekGoal.cardio} />
@@ -46,6 +47,7 @@ export default async function Analyse({ searchParams }: { searchParams: Promise<
         <div className={app.food ? "contents" : "col-span-2 grid"}><BodyTile last={points.at(-1)} line={line} rows={body} goals={aims} path={scale ? weightPath(points, scale, ctx.today) : null} today={ctx.today} /></div>
         {app.food && <ProteinTile trend={proteinTrend(food, ctx.today, ctx.protein.grams)} />}
       </div>
+      {aiAvailable(ctx) && <div className="mt-3 text-center"><LinkButton href="/coach/chat" variant="ghost">Vraag de coach</LinkButton></div>}
     </div>
   );
 }

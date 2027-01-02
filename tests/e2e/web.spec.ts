@@ -64,8 +64,8 @@ test("werkt offline en houdt de gegevens vast", async () => {
 });
 
 test("terugknop en scrollstand", async () => {
-  await page.goto("/#/coach"); await page.goto("/#/activiteiten"); await page.getByTestId("rij").first().click(); await expect(page).toHaveURL(/verslag|activiteiten\/0/);
-  await page.goBack(); await expect(page.getByTestId("heatmap")).toBeVisible(); await page.goBack(); await expect(page.getByRole("heading", { name: "Coach" })).toBeVisible();
+  await page.goto("/#/coach/chat"); await page.goto("/#/activiteiten"); await page.getByTestId("rij").first().click(); await expect(page).toHaveURL(/verslag|activiteiten\/0/);
+  await page.goBack(); await expect(page.getByTestId("heatmap")).toBeVisible(); await page.goBack(); await expect(page.getByRole("heading", { name: "Eigen vraag" })).toBeVisible();
 });
 
 test("bewaren in een privé-repo, en een openbare wordt geweigerd", async () => {
@@ -126,7 +126,7 @@ test("bevindingen van de coach komen uit de repo", async () => {
   const key = /Kort (\w)/.exec(await tip.nth(1).innerText())![1]; await tip.nth(1).click(); await expect(more).toContainText(`Doe twee sets ${key}.`);
   await page.goBack(); await expect(more).toHaveCount(0); await expect(bar).toBeVisible(); await tip.nth(1).click(); await expect(more).toBeVisible(); await tip.nth(1).click(); await expect(more).toHaveCount(0); await expect(bar).toBeVisible(); await expect(page).toHaveURL(/#\/$/);
   // De lange termijn staat los daarvan, achter Analyse.
-  put("c1b", [note("a", "Minder sets dan in de zomer")], { on: iso(3), items: [note("l", "Sterker dan een half jaar geleden")] }); await save(page); await page.goto("/#/analyse"); await expect(page.getByTestId("coach")).toContainText("1 punt"); await page.getByTestId("coach").click(); await expect(page.getByTestId("opvallend")).toHaveCount(1); await expect(page.getByText("Sterker dan een half jaar geleden")).toBeVisible();
+  put("c1b", [note("a", "Minder sets dan in de zomer")], { on: iso(3), items: [note("l", "Sterker dan een half jaar geleden")] }); await save(page); await page.goto("/#/analyse"); await expect(tip).toHaveCount(1); await expect(tip).toContainText("Kort l"); await expect(tip).toContainText("Sterker dan een half jaar geleden"); await tip.click(); await expect(more).toContainText("Doe twee sets l."); await page.goBack(); await expect(more).toHaveCount(0); await expect(page).toHaveURL(/#\/analyse$/);
   // Een nieuwe reeks vervangt de vorige.
   put("c2", [note("c", "Iets nieuws")]); await save(page); await page.goto("/#/"); await expect(tip).toHaveCount(1); await expect(tip).toContainText("Kort c"); await expect(tip).toContainText("Iets nieuws");
 });
@@ -136,7 +136,7 @@ test("punten van Claude staan in het verslag van die dag", async () => {
   put("v1", { [day]: [point("a", "record"), point("b", "worse")], "2020-01-01": [point("c", "better")] }); await save(page); await page.goto("/#/"); await page.goto(`/#/verslag?dag=${day}`);
   const points = page.getByTestId("verslagpunt"); await expect(points).toHaveCount(2); await expect(points.first().getByRole("img", { name: "Record" })).toBeVisible(); await expect(page.getByText("Uitleg a.")).toBeHidden(); await points.first().getByRole("heading").click(); await expect(page.getByText("Uitleg a.")).toBeVisible();
   // Ze horen niet bij de bevindingen van de coach.
-  await page.goto("/#/coach"); await expect(page.getByText("Punt a")).toHaveCount(0);
+  await page.goto("/#/analyse"); await expect(page.getByTestId("onderdeel").first()).toBeVisible(); await expect(page.getByText("Punt a")).toHaveCount(0);
 });
 
 test("Garmin uit de repo komt binnen, één keer", async () => {
