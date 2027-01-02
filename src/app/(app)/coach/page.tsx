@@ -1,9 +1,7 @@
 import app from "$app/app.config";
 import { navLabel } from "@/app-config";
 import { CoachNotes } from "@/components/coach-notes";
-import { CoachTabs, CoachWeekCard } from "@/components/coach-week";
 import { Empty, LinkButton, PageHeader } from "@/components/ui";
-import { coachWeek } from "@/lib/domain/week-ahead";
 import { aiAvailable } from "@/server/ai";
 import { shownNotes } from "@/server/coach-shown";
 import { getContext } from "@/server/context";
