@@ -254,4 +254,4 @@ const plain = ({ key, title, why, step, href, machines }: Rule): SportTip => ({ 
 /** Signalen van de coach waarbij zwaarder of langer trainen geen goed idee is. Eén los herstelsignaal is daar te zwak voor. */
 export const rest = (i: Signal) => i.key === "load_total" || (i.key === "recovery_low" && i.confidence !== "low");
 
-export const calmTip = (i: Signal): SportTip => ({ key: "calm", title: "Doe je volgende training rustiger", why: i.observation, step: "Haal er een set af of kies een lichter gewicht. Fiets of loop in een tempo waarin je makkelijk praat.", href: "/coach" });
+export const calmTip = (i: Signal): SportTip => ({ key: "calm", title: "Doe je volgende training rustiger", why: i.observation, step: "Haal er een set af of kies een lichter gewicht. Fiets of loop in een tempo waarin je makkelijk praat.", href: "/week" });
