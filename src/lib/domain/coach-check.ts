@@ -33,7 +33,8 @@ export function checkCoach(raw: unknown, data: CoachData): string[] {
   const check = (name: string, ask: string, text: string) => { if (plans.some((p) => contradicts(ask, text, p))) out.push(`${name}: "${ask}" zegt iets anders dan het schema of de rustdagen`); };
   const notes = toNotes(raw), tips = toSessionTips(raw);
   if (!notes) return ["het bestand heeft geen geldige vorm"];
-  for (const n of notes.items) check(`items/${n.key}`, n.step, n.title);
+  for (const n of notes.items) { check(`items/${n.key}`, n.step, n.title); if (n.now) check(`items/${n.key} (now)`, n.now, n.title); }
+  if (notes.items.length && !notes.items.some((n) => n.now)) out.push("items: geen enkel punt heeft een kort advies (now) voor Home");
   const long = toLongNotes(raw);
   if ((raw as Obj).long && !long) out.push("long: geen geldige vorm");
   for (const n of long?.items ?? []) { check(`long/${n.key}`, n.step, n.title); if (notes.items.some((x) => x.key === n.key)) out.push(`long/${n.key}: staat ook bij deze week`); }

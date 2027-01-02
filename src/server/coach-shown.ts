@@ -10,6 +10,6 @@ export async function shownNotes(ctx: Ctx, d: CoachData): Promise<CoachView> {
   const found = await coachNotes(ctx.profileId, ctx.today);
   if (!found.week && !found.long) return found;
   const signals = analyse(d), plan = { machines: gymPlan(d, signals).machines, run: runPlan(d, signals) };
-  const fits = (x: Notes | null) => { const items = x?.items.filter((n) => !contradicts(n.step, n.title, plan)) ?? []; return x && items.length ? { ...x, items } : null; };
+  const fits = (x: Notes | null) => { const items = x?.items.filter((n) => !contradicts(n.step, n.title, plan) && !(n.now && contradicts(n.now, n.title, plan))) ?? []; return x && items.length ? { ...x, items } : null; };
   return { week: fits(found.week), long: fits(found.long) };
 }

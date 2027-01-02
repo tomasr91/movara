@@ -1,8 +1,9 @@
 import app from "$app/app.config";
 import { justStarted } from "~/started";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Dumbbell, Lightbulb, Settings } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Dumbbell, Settings } from "lucide-react";
 import Link from "~/link";
 import { WeightGoal } from "@/components/analysis";
+import { CoachNow } from "@/components/coach-notes";
 import { DemoButton } from "@/components/demo-button";
 import { FoodDay } from "@/components/food-day";
 import { Mark, Runner } from "@/components/icons";
@@ -20,6 +21,7 @@ import { holdOff, nextUp } from "@/lib/domain/next-up";
 import { quickFoods } from "@/lib/domain/quick-foods";
 import { lastWeek } from "@/lib/domain/week-goal";
 import { dateDay, dateLong, dateRelative, dec, int } from "@/lib/format";
+import { shownNotes } from "@/server/coach-shown";
 import { getContext } from "@/server/context";
 import { dayEntries, foodLibrary, mealList } from "@/server/nutrition";
 import { coachData, goals, nutritionDays, weightPoints } from "@/server/queries";
@@ -30,7 +32,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const day = days.find((x) => x.date === date), goal = day?.goal ?? ctx.protein.grams, top = day?.top ?? ctx.protein.top, sum = (k: "kcal" | "carbs" | "fat") => entries.reduce((n, e) => n + (e[k] ?? 0), 0), protein = dayProtein(entries);
   const cals = ctx.settings.trackCalories, cg = ctx.settings.calorieGoal, fresh = !acts.length && !ctx.weight && !days.length;
   const next = nextUp(d, ctx.weekGoal), now = !holdOff(d, next.key, analyse(d)), busy = { gym: justStarted("gym") || d.activities.some((a) => a.date === today && a.category === "strength" && !a.loose), run: justStarted("run") };
-  const week = muscleAttention(acts, d.lifts, today, d.aims, WEEK_DAYS), green = allGreen(week.both);
+  const coach = (await shownNotes(ctx, d)).week, week = muscleAttention(acts, d.lifts, today, d.aims, WEEK_DAYS), green = allGreen(week.both);
   // Alleen wie op gewicht stuurt ziet het hier. Spier en vet veranderen te langzaam voor Home.
   const weight = app.weightAim ? bodyGoals(await weightPoints(profileId), (await goals(profileId)).outcome, today, ctx.tz).find((g) => g.id === "weight") : undefined;
   return (
@@ -42,9 +44,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
 
       {fresh && <div className="mb-6"><Empty title="Begin met je eerste gegevens" text="Leg een activiteit vast of bekijk eerst hoe Movara eruitziet met demo-gegevens." action={<div className="flex flex-wrap justify-center gap-2"><LinkButton href="/activiteiten/nieuw" variant="primary">Activiteit toevoegen</LinkButton>{!ctx.isDemo && <DemoButton />}</div>} /></div>}
 
-      {!fresh && <nav aria-label="Waar op letten" className="mb-3 grid grid-cols-3 gap-2">{([["gym", "/sportschool", "Gym", <Dumbbell key="i" strokeWidth={1.75} />], ["run", "/hardlopen", "Hardlopen", <Runner key="i" />]] as const).map(([key, to, name, icon]) => { const first = now && key === next.key; return (
+      {!fresh && <nav aria-label="Waar op letten" className="mb-3 grid grid-cols-[4.75rem_5.25rem_minmax(0,1fr)] gap-2">{([["gym", "/sportschool", "Gym", <Dumbbell key="i" strokeWidth={1.75} />], ["run", "/hardlopen", "Hardlopen", <Runner key="i" />]] as const).map(([key, to, name, icon]) => { const first = now && key === next.key; return (
         <LinkButton key={to} href={busy[key] ? `${to}/training` : to} size="lg" aria-label={first ? `${name}, aangeraden voor je volgende keer` : undefined} className={`relative h-14 flex-col gap-1 px-1 text-sm ${first ? "border-accent" : ""}`}>{icon}{name}{first && <span className="absolute -top-2.5 rounded-full bg-accent px-2 text-2xs font-semibold leading-4 text-accent-fg">Volgende</span>}</LinkButton>); })}
-        <LinkButton href="/week" size="lg" className="h-14 flex-col gap-1 px-1 text-sm"><Lightbulb strokeWidth={1.75} />Coach</LinkButton></nav>}
+        <CoachNow notes={coach} today={today} /></nav>}
 
       {weight && <WeightGoal g={weight} today={today} />}
 
