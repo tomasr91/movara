@@ -37,7 +37,7 @@ Deze repo bouwt twee apps. Ze delen de gegevens, de rekenregels en de bouwstenen
 
 ## Het gewichtsdoel
 
-In Twee is bij Doelen ook een gewicht te kiezen (`weightAim` in de configuratie), in Movara alleen spier en vet. De weg ernaartoe gaat in stappen van ongeveer 0,8 kg per maand (`bodySteps`) en telt op het gemiddelde van zeven dagen. De tips gaan ervan uit dat er vet af moet en dat spier blijft.
+In Twee is bij Doelen ook een gewicht te kiezen (`weightAim` in de configuratie), in Movara alleen spier en vet. De weg ernaartoe gaat in stappen van ongeveer 0,8 kg per maand (`bodySteps`) en telt op het gemiddelde van zeven dagen. Het staat ook op Home, boven het spierfiguur. De tips gaan ervan uit dat er vet af moet en dat spier blijft.
 
 ## Draaien
 
