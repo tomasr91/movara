@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronRight, Lightbulb } from "lucide-react";
 import Link from "~/link";
-import { noteOfDay, type Notes } from "@/lib/domain/coach-notes";
+import { noteOfDay, type CoachView, type Notes } from "@/lib/domain/coach-notes";
 import { cn } from "@/lib/cn";
 import { dateShort } from "@/lib/format";
 import { Rows, Section } from "./ui";
@@ -12,7 +12,8 @@ export const CoachCard = ({ notes, today }: { notes: Notes | null; today: string
     <span className="min-w-0 flex-1"><span className="flex items-baseline justify-between gap-2"><h2 className="text-base leading-snug">Lange termijn</h2>{notes && <span className="text-sm text-fg-2">{notes.items.length} {notes.items.length === 1 ? "punt" : "punten"}</span>}</span><span className="block truncate text-sm text-fg-2">{notes ? noteOfDay(notes.items, today)!.title : "Komt na een paar weken trainen"}</span></span>
     <ChevronRight aria-hidden className="-mr-1 size-4 shrink-0 text-fg-3" strokeWidth={1.75} />
   </Link>
-);
+  );
+}
 
 /** De bevindingen van de coach: één regel per punt. Een tik toont wat je ermee doet, het beeld en de uitleg, en klapt het vorige punt dicht. */
 export const CoachNotes = ({ notes }: { notes: Notes }) => (
