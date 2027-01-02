@@ -34,7 +34,7 @@ export function MuscleWeek({ small, ...p }: Record<View, Attention> & { /** Iets
   return (
     <div>
       <div ref={box} className="relative select-none [-webkit-touch-callout:none]" onPointerDown={down} onPointerMove={(e) => { if (e.pointerType === "mouse") show(e.clientX, e.clientY); }} onPointerUp={(e) => { if (e.pointerType !== "mouse") hide(); }} onPointerCancel={hide} onPointerLeave={hide} onContextMenu={(e) => e.preventDefault()}>
-        <EnoughFigure data={d} className={cn("mx-auto", small ? "max-w-[15rem]" : "max-w-[17rem]")} active={tip?.id} label={`Aandacht per spiergroep in de laatste 7 dagen, ${tab === "both" ? "cardio en kracht samen" : tab === "cardio" ? "cardio" : "kracht"}`} />
+        <EnoughFigure data={d} className={cn("mx-auto", small ? "max-w-[12.75rem]" : "max-w-[17rem]")} active={tip?.id} label={`Aandacht per spiergroep in de laatste 7 dagen, ${tab === "both" ? "cardio en kracht samen" : tab === "cardio" ? "cardio" : "kracht"}`} />
         {tip && <div role="tooltip" className="pointer-events-none absolute z-20 w-56 -translate-x-1/2 -translate-y-full rounded-xl border border-line-strong bg-card p-3 shadow-[0_8px_24px_rgb(0_0_0/0.14)]" style={{ left: tip.x, top: tip.y }}>
           <p className="mb-2 font-semibold">{MUSCLE_LABEL[tip.id]}</p>
           <div className="space-y-1.5 text-sm">{TABS.map((t) => { const m = row(t.value, tip.id); return <div key={t.value} className="grid grid-cols-[3.25rem_1fr_4.25rem] items-center gap-2"><span className="text-fg-2">{t.label}</span><EnoughBar level={m.level} className="h-2" /><span className="figure text-right">{amount(t.value, m)}</span></div>; })}</div>

@@ -2,7 +2,7 @@ import app from "$app/app.config";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Dumbbell, Settings } from "lucide-react";
 import Link from "~/link";
 import { WeightGoal } from "@/components/analysis";
-import { CoachNow } from "@/components/coach-now";
+import { CoachBar } from "@/components/coach-bar";
 import { DemoButton } from "@/components/demo-button";
 import { FoodDay } from "@/components/food-day";
 import { Mark, Runner } from "@/components/icons";
@@ -43,20 +43,20 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
 
       {fresh && <div className="mb-6"><Empty title="Begin met je eerste gegevens" text="Leg een activiteit vast of bekijk eerst hoe Movara eruitziet met demo-gegevens." action={<div className="flex flex-wrap justify-center gap-2"><LinkButton href="/activiteiten/nieuw" variant="primary">Activiteit toevoegen</LinkButton>{!ctx.isDemo && <DemoButton />}</div>} /></div>}
 
-      {!fresh && <nav aria-label="Waar op letten" className="mb-3 grid grid-cols-[4.75rem_5.25rem_minmax(0,1fr)] gap-2">{([["gym", "/sportschool", "Gym", <Dumbbell key="i" strokeWidth={1.75} />], ["run", "/hardlopen", "Hardlopen", <Runner key="i" />]] as const).map(([key, to, name, icon]) => { const first = now && key === next.key; return (
-        <LinkButton key={to} href={to} size="lg" aria-label={first ? `${name}, aangeraden voor je volgende keer` : undefined} className={`relative h-14 flex-col gap-1 px-1 text-sm ${first ? "border-accent" : ""}`}>{icon}{name}{first && <span className="absolute -top-2.5 rounded-full bg-accent px-2 text-2xs font-semibold leading-4 text-accent-fg">Volgende</span>}</LinkButton>); })}
-        <CoachNow notes={coach} today={today} /></nav>}
+      {!fresh && <nav aria-label="Waar op letten" className="mb-3 grid grid-cols-2 gap-2">{([["gym", "/sportschool", "Gym", <Dumbbell key="i" strokeWidth={1.75} />], ["run", "/hardlopen", "Hardlopen", <Runner key="i" />]] as const).map(([key, to, name, icon]) => { const first = now && key === next.key; return (
+        <LinkButton key={to} href={to} size="lg" aria-label={first ? `${name}, aangeraden voor je volgende keer` : undefined} className={`relative ${first ? "border-accent" : ""}`}>{icon}{name}{first && <span className="absolute -top-2.5 rounded-full bg-accent px-2 text-2xs font-semibold leading-4 text-accent-fg">Volgende</span>}</LinkButton>); })}</nav>}
 
       {weight && <WeightGoal g={weight} today={today} />}
 
       <div className={app.food ? "grid gap-3 lg:gap-4 lg:grid-cols-2 lg:items-start" : ""}>
         {app.food && <FoodDay date={date} entries={entries} foods={foods} meals={meals} quick={quickFoods(ctx.settings.quickFoods, foods)} kcal={cals}>
-          <div className="-mx-2 -mt-2 mb-1 flex items-center justify-between">
+          {/* Vandaag staat al bovenaan de pagina. Alleen een andere dag krijgt een eigen regel. */}
+          {date === today ? <h2 className="sr-only">Vandaag</h2> : <div className="-mx-2 -mt-2 mb-1 flex items-center justify-between">
             <LinkButton href={href(addDays(date, -1))} variant="ghost" size="icon" aria-label="Vorige dag" scroll={false}><ChevronLeft /></LinkButton>
             <h2 className="font-semibold first-letter:uppercase">{date >= addDays(today, -1) ? dateRelative(date, today) : dateLong(date)}</h2>
-            <LinkButton href={href(addDays(date, 1))} variant="ghost" size="icon" aria-label="Volgende dag" className={date >= today ? "invisible" : ""} scroll={false}><ChevronRight /></LinkButton>
-          </div>
-          <div className="mb-3 flex items-end justify-between"><div><span className="figure text-[2.5rem] leading-none" data-testid="eiwit">{int(protein)}</span><Link href="/instellingen/doelen" className="ml-1.5 text-fg-2 underline decoration-line-strong underline-offset-4">van {goal} tot {top} g eiwit</Link></div>{protein >= goal && <p className="text-sm text-fg-2">Doel gehaald</p>}</div>
+            <LinkButton href={href(addDays(date, 1))} variant="ghost" size="icon" aria-label="Volgende dag" scroll={false}><ChevronRight /></LinkButton>
+          </div>}
+          <div className="mb-3 flex items-end justify-between"><div><span className="figure text-[2.5rem] leading-none" data-testid="eiwit">{int(protein)}</span><Link href="/instellingen/doelen" className="ml-1.5 text-fg-2 underline decoration-line-strong underline-offset-4">van {goal} tot {top} g eiwit</Link></div><div className="flex items-center">{protein >= goal && <p><Check aria-hidden strokeWidth={2.25} className="size-5 text-good" /><span className="sr-only">Doel gehaald</span></p>}{date === today && <LinkButton href={href(addDays(date, -1))} variant="ghost" size="icon" aria-label="Vorige dag" className="-my-2 -mr-2" scroll={false}><ChevronLeft /></LinkButton>}</div></div>
           <ProteinBar value={protein} from={goal} to={top} />
           {cals && <div className="mb-4 border-t pt-3"><KeyValues rows={[{ label: "Energie", value: `${int(sum("kcal"))}${cg ? ` van ${int(cg)}` : ""} kcal` }, { label: "Koolhydraten", value: `${dec(sum("carbs"), 0)} g` }, { label: "Vet", value: `${dec(sum("fat"), 0)} g` }]} />{entries.some((e) => e.kcal === null) && <p className="mt-2 text-2xs text-fg-3">Niet van alle producten zijn deze waarden bekend.</p>}</div>}
         </FoodDay>}
@@ -71,6 +71,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           ) : !fresh && <MuscleWeek {...week} small={!!weight} />}
         </Card>
       </div>
+      {!fresh && <CoachBar notes={coach} today={today} />}
     </>
   );
 }
