@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { cn } from "@/lib/cn";
 import { DINNERS, MEAL_NAME } from "@/lib/domain/food-plan";
-import { dailyLeft, layoutQuickFoods, portionText, proteinOf, putQuickFood, type QuickFood } from "@/lib/domain/quick-foods";
+import { dailyLeft, layoutQuickFoods, portionText, proteinOf, putQuickFood, servings, type QuickFood } from "@/lib/domain/quick-foods";
 import { dec, inputNum, int, parseNum } from "@/lib/format";
 import { addEntries, addFreeEntries, addMeal, deleteEntries, saveQuickFoods } from "@/server/actions/nutrition";
 import type { Entry, Food, Meal } from "@/server/nutrition";
@@ -18,7 +18,7 @@ const and = (n: string[]) => (n.length > 1 ? `${n.slice(0, -1).join(", ")} en ${
 
 /** Vaste porties in één tik op de gekozen dag. Bovenaan wat je vaak neemt, de rest en eigen maaltijden onder Meer. */
 export function QuickFoods({ items, foods, meals, entries, date, grams }: { items: QuickFood[]; foods: Food[]; meals: Meal[]; entries: Entry[]; date: string; grams: () => void }) {
-  const [at, setAt] = useState<At | null>(null), [menu, setMenu] = useState(false), [dinner, setDinner] = useState(false), undo = useAction(deleteEntries, { success: "Weer weggehaald" }), add = useAction(addEntries), meal = useAction(addMeal), free = useAction(addFreeEntries);
+  const [at, setAt] = useState<At | null>(null), [menu, setMenu] = useState(false), [dinner, setDinner] = useState(false), [size, setSize] = useState<QuickFood | null>(null), undo = useAction(deleteEntries, { success: "Weer weggehaald" }), add = useAction(addEntries), meal = useAction(addMeal), free = useAction(addFreeEntries);
   const byId = useMemo(() => new Map(foods.map((f) => [f.id, f])), [foods]), { top, more } = layoutQuickFoods(items), daily = dailyLeft(items, entries);
   const gram = (q: QuickFood) => proteinOf(byId.get(q.foodId)!, q.grams), busy = add.pending || meal.pending || free.pending;
   const added = (text: string) => (d: { ids: string[] }) => { toast.success(`${text} toegevoegd`, { action: { label: "Ongedaan maken", onClick: () => undo.run({ ids: d.ids }) } }); };
@@ -30,19 +30,19 @@ export function QuickFoods({ items, foods, meals, entries, date, grams }: { item
           <CalendarCheck className="size-5 shrink-0 text-accent-text" strokeWidth={1.75} /><span className="min-w-0 flex-1"><span className="block font-semibold">Elke dag</span><span className="block text-sm text-fg-2">{and(daily.map((q, i) => (i ? q.label.toLowerCase() : q.label)))}</span></span><Grams n={daily.reduce((n, q) => n + gram(q), 0)} />
         </button>)}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
-        {top.map(({ item: q, at }) => (
+        {top.map(({ item: q, at }) => servings(q).length ? <Ask key={at} name={q.label} disabled={busy} onClick={() => setSize(q)} /> : (
           <button key={at} type="button" disabled={busy} aria-label={`${q.label} toevoegen, ${int(gram(q))} g eiwit`} onClick={() => take([q], q.label)}
             className={TILE}>
             <Plus className="size-[18px] shrink-0 text-accent-text" /><span className="line-clamp-2 min-w-0 flex-1 font-semibold leading-tight">{q.label}</span><Grams n={gram(q)} />
           </button>))}
-        <button type="button" disabled={busy} onClick={() => setDinner(true)} className={TILE}><Plus className="size-[18px] shrink-0 text-accent-text" /><span className="min-w-0 flex-1 font-semibold leading-tight">{MEAL_NAME}</span><ChevronRight aria-hidden className="size-[18px] shrink-0 text-fg-3" strokeWidth={1.75} /></button>
+        <Ask name={MEAL_NAME} disabled={busy} onClick={() => setDinner(true)} />
       </div>
       {(more.length > 0 || meals.length > 0) && <button type="button" aria-expanded={menu} onClick={() => setMenu(!menu)} className="mt-2 flex min-h-12 w-full items-center justify-between rounded-xl border px-3 text-left font-medium hover:bg-raised">Meer<ChevronDown className={cn("size-5 text-fg-3 transition-transform duration-150", menu && "rotate-180")} strokeWidth={1.75} /></button>}
       {menu && (more.length > 0 || meals.length > 0) && (
         <ul className="mt-2 rounded-xl border py-1">
           {more.map(({ item: q, at }) => { const f = byId.get(q.foodId)!; return (
             <li key={at} className="flex items-center pr-1">
-              <Row name={q.label} sub={portionText(q.grams, f.servingG, f.servingLabel)} n={gram(q)} disabled={busy} onClick={() => take([q], q.label)} />
+              <Row name={q.label} sub={portionText(q.grams, f.servingG, f.servingLabel)} n={gram(q)} disabled={busy} onClick={() => (servings(q).length ? setSize(q) : take([q], q.label))} />
               <Button variant="ghost" size="icon" aria-label={`${q.label} aanpassen`} onClick={() => setAt(at)}><Pencil className="text-fg-3" /></Button>
             </li>); })}
           {meals.map((m) => <li key={m.id}><Row name={m.name} sub={m.items.map((x) => x.name.toLowerCase()).join(", ")} n={m.protein} disabled={busy} onClick={() => meal.run({ mealId: m.id, date }, added(m.name))} /></li>)}
@@ -52,10 +52,15 @@ export function QuickFoods({ items, foods, meals, entries, date, grams }: { item
       <Sheet open={dinner} onOpenChange={setDinner} title={MEAL_NAME}>
         <ul className="-mx-2">{DINNERS.map((x) => <li key={x.label}><Row name={x.label} sub={x.example} n={x.protein} disabled={busy} onClick={() => { setDinner(false); free.run({ date, items: [{ name: MEAL_NAME, grams: null, protein: x.protein, kcal: null }] }, added(MEAL_NAME)); }} /></li>)}</ul>
       </Sheet>
+      <Sheet open={!!size} onOpenChange={(o) => !o && setSize(null)} title={size?.label ?? ""}>
+        {size && <ul className="-mx-2">{servings(size).map((x) => { const q = { ...size, grams: x.grams }; return <li key={x.label}><Row name={x.label} sub={`${dec(x.grams, 0)} g`} n={gram(q)} disabled={busy} onClick={() => { setSize(null); take([q], q.label); }} /></li>; })}</ul>}
+      </Sheet>
       <EditSheet items={items} foods={foods} at={at} close={() => setAt(null)} once={(q) => { take([q], q.label); setAt(null); }} />
     </div>
   );
 }
+/** Een knop die eerst vraagt hoeveel. */
+const Ask = ({ name, ...x }: { name: string } & React.ComponentProps<"button">) => <button type="button" {...x} className={TILE}><Plus className="size-[18px] shrink-0 text-accent-text" /><span className="line-clamp-2 min-w-0 flex-1 font-semibold leading-tight">{name}</span><ChevronRight aria-hidden className="size-[18px] shrink-0 text-fg-3" strokeWidth={1.75} /></button>;
 const Grams = ({ n }: { n: number }) => <span className="figure shrink-0 text-sm text-fg-2">{int(n)} g</span>;
 const Row = ({ name, sub, n, ...x }: { name: string; sub: string; n: number } & React.ComponentProps<"button">) => <button type="button" aria-label={`${name} toevoegen, ${int(n)} g eiwit`} {...x} className="flex min-h-12 w-full min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-1.5 text-left hover:bg-raised active:bg-track"><Plus className="size-[18px] shrink-0 text-accent-text" /><span className="min-w-0 flex-1"><span className="block font-medium leading-snug">{name}</span><span className="block truncate text-sm text-fg-2">{sub}</span></span><Grams n={n} /></button>;
 

@@ -1717,6 +1717,8 @@ function checkCoach(raw, data) {
   if (raw.long && !long) out.push("long: geen geldige vorm");
   for (const n2 of long?.items ?? []) {
     check(`long/${n2.key}`, n2.step, n2.title);
+    if (n2.now) check(`long/${n2.key} (now)`, n2.now, n2.title);
+    else out.push(`long/${n2.key}: heeft geen kort advies (now)`);
     if (notes.items.some((x) => x.key === n2.key)) out.push(`long/${n2.key}: staat ook bij deze week`);
   }
   for (const t of tips) {

@@ -44,7 +44,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       {fresh && <div className="mb-6"><Empty title="Begin met je eerste gegevens" text="Leg een activiteit vast of bekijk eerst hoe Movara eruitziet met demo-gegevens." action={<div className="flex flex-wrap justify-center gap-2"><LinkButton href="/activiteiten/nieuw" variant="primary">Activiteit toevoegen</LinkButton>{!ctx.isDemo && <DemoButton />}</div>} /></div>}
 
       {!fresh && <nav aria-label="Waar op letten" className="mb-3 grid grid-cols-2 gap-2">{([["gym", "/sportschool", "Gym", <Dumbbell key="i" strokeWidth={1.75} />], ["run", "/hardlopen", "Hardlopen", <Runner key="i" />]] as const).map(([key, to, name, icon]) => { const first = now && key === next.key; return (
-        <LinkButton key={to} href={to} size="lg" aria-label={first ? `${name}, aangeraden voor je volgende keer` : undefined} className={`relative ${first ? "border-accent" : ""}`}>{icon}{name}{first && <span className="absolute -top-2.5 rounded-full bg-accent px-2 text-2xs font-semibold leading-4 text-accent-fg">Volgende</span>}</LinkButton>); })}</nav>}
+        <LinkButton key={to} href={to} size="lg" aria-label={first ? `${name}, aangeraden voor je volgende keer` : undefined} >{icon}<span className="leading-tight">{name}{first && <span className="block text-2xs font-normal leading-tight text-fg-2">aan de beurt</span>}</span></LinkButton>); })}</nav>}
       {!fresh && <CoachBar notes={coach} today={today} />}
 
       {weight && <WeightGoal g={weight} today={today} />}

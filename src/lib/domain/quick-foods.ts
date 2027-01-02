@@ -42,6 +42,9 @@ export function portionText(grams: number, servingG: number | null, label: strin
   return `${/^\d/.test(label) ? "" : `${n} `}${n === 1 ? label : PLURAL[label]}, ${weight(grams)}`;
 }
 
+/** Van kwark neem je soms een halve bak. Die knop vraagt eerst hoeveel, de andere voegen meteen hun vaste portie toe. */
+export const servings = (q: QuickFood): { label: string; grams: number }[] => (/kwark/i.test(q.label) ? [{ label: "Halve portie", grams: round(q.grams / 2) }, { label: "Hele portie", grams: q.grams }] : []);
+
 export const proteinOf = (food: { protein: number }, grams: number) => round((food.protein * grams) / 100, 1);
 
 /** De knoppen van de gebruiker. Producten die niet meer bestaan, vallen weg. Oude knoppen zonder `top` stonden altijd in beeld. */
