@@ -165,7 +165,7 @@ function weight(d: CoachData): Insight | null {
   const pts = d.weights.filter((w) => w.date > addDays(d.today, -35));
   const s = weeklySlope(pts);
   if (!s) return null;
-  const cur = movingAverage(pts).at(-1)!.value, v = weightVerdict(d.goal, cur, s.perWeek), aim = d.aims.body.weight;
+  const cur = movingAverage(pts).at(-1)!.value, aim = d.aims.body.weight, v = weightVerdict(d.goal, cur, s.perWeek, aim !== null);
   // Ben je er al, dan hoeft er niets meer af.
   if (!v || (aim !== null && d.goal === "fat_loss" && cur <= aim)) return null;
   const change = `${s.perWeek >= 0 ? "+" : "−"}${n1(Math.abs(s.perWeek), 2)} kg per week`;
