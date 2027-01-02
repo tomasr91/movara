@@ -2,7 +2,8 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-:root {
+/* `tegenkleur` draait licht en donker om voor één vlak, zoals de balk van de coach. */
+:root, .dark .tegenkleur {
   color-scheme: light;
   --bg: #f7f7f6; --card: #ffffff; --raised: #efefed; --line: rgb(23 23 22 / 0.1); --line-strong: rgb(23 23 22 / 0.2);
   --fg: #171716; --fg-2: #52524f; --fg-3: #6b6b67;
@@ -12,7 +13,7 @@
   /* Sportkleuren: vaste volgorde, gecontroleerd op kleurenblindheid. */
   --c-strength: #d9482b; --c-run: #2f7fd6; --c-walk: #2f9e63; --c-ride: #b97f00; --c-swim: #0a9fb0; --c-other: #8a6bd8;
 }
-.dark {
+.dark, .tegenkleur {
   color-scheme: dark;
   --bg: #121213; --card: #19191b; --raised: #242427; --line: rgb(237 237 235 / 0.09); --line-strong: rgb(237 237 235 / 0.2);
   --fg: #ededeb; --fg-2: #a9a9a6; --fg-3: #8d8d8a;

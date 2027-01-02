@@ -116,19 +116,20 @@ test("de weegschaal komt binnen uit de hulpapp, elke dag één keer", async () =
 
 test("bevindingen van de coach komen uit de repo", async () => {
   const note = (key: string, title: string) => ({ key, title, tone: "attention", topic: "Kracht", measure: "Sets per week", bars: [{ label: "Zomer", n: 30, value: "30" }, { label: "Nu", n: 15, value: "15" }], observation: "Je deed de helft.", step: `Doe twee sets ${key}.`, now: `Kort ${key}` }), put = (sha: string, items: unknown[], long?: unknown) => repo.set("inbox/coach.json", { sha, content: Buffer.from(JSON.stringify({ on: iso(1), items, long })).toString("base64") });
-  const sheet = page.getByRole("dialog"), tip = page.getByTestId("tip"), now = page.getByTestId("coach-nu");
-  put("c1", [note("a", "Minder sets dan in de zomer"), note("b", "Nog iets")]); await save(page); await page.goto("/#/"); await expect(now).toContainText(/Kort [ab]/);
-  // Een tik opent een laag venster, met het advies van Home bovenaan. Home blijft erachter in beeld.
-  const said = (await now.innerText()).trim().slice(-6); await now.click(); await expect(tip).toHaveCount(2); await expect(tip.first()).toContainText(said); expect((await sheet.boundingBox())!.height).toBeLessThanOrEqual(page.viewportSize()!.height / 2 + 1);
-  await expect(tip.first().getByText(/Doe twee sets/)).toBeHidden(); await tip.first().getByText(said).click(); await expect(tip.first().getByText(/Doe twee sets/)).toBeVisible();
-  // De terugknop, ernaast tikken en omlaag vegen sluiten het, en je blijft op Home.
-  await page.goBack(); await expect(sheet).toHaveCount(0); await expect(now).toBeVisible(); await now.click(); await expect(sheet).toBeVisible(); await page.waitForTimeout(350); await page.mouse.click(200, 60); await expect(sheet).toHaveCount(0); await expect(page).toHaveURL(/#\/$/);
-  await now.click(); await page.waitForTimeout(350); const title = sheet.getByRole("heading", { name: "Coach" }), at = (await title.boundingBox())!, touch = await page.context().newCDPSession(page), x = at.x + 20, y = at.y + 5;
-  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] }); for (const d of [30, 60, 120]) await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + d }] }); await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await expect(sheet).toHaveCount(0); await expect(now).toBeVisible();
+  const bar = page.getByTestId("coach-balk"), tip = page.getByTestId("tip"), more = page.getByTestId("uitleg"), shown = async () => tip.evaluateAll((els) => els.findIndex((e) => Math.abs(e.getBoundingClientRect().left - e.parentElement!.getBoundingClientRect().left) < 2));
+  put("c1", [note("a", "Minder sets dan in de zomer"), note("b", "Nog iets")]); await save(page); await page.goto("/#/"); await expect(tip).toHaveCount(2); await expect(tip.first()).toContainText(/Kort [ab]/);
+  // De balk staat boven het menu en laat de laatste kaart vrij.
+  const at = (await bar.boundingBox())!, menu = (await page.getByRole("navigation", { name: "Hoofdmenu" }).last().boundingBox())!; expect(at.y + at.height).toBeLessThanOrEqual(menu.y);
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight)); const last = (await page.getByRole("main").locator(".bg-card:not(.tegenkleur)").last().boundingBox())!; expect(last.y + last.height).toBeLessThanOrEqual(at.y);
+  // Opzij vegen met een vinger geeft de volgende tip, zonder iets te openen.
+  const touch = await page.context().newCDPSession(page), y = at.y + 20; await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 330, y }] }); for (const x of [280, 200, 120, 60]) { await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y }] }); await page.waitForTimeout(16); } await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await expect.poll(shown).toBe(1); await expect(more).toHaveCount(0);
+  // Een tik toont de uitleg van die tip. De terugknop, nog een tik en ernaast tikken klappen hem in, en je blijft op Home.
+  const key = /Kort (\w)/.exec(await tip.nth(1).innerText())![1]; await tip.nth(1).click(); await expect(more).toContainText(`Doe twee sets ${key}.`); expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(page.viewportSize()!.height / 2 + 1);
+  await page.goBack(); await expect(more).toHaveCount(0); await expect(bar).toBeVisible(); await tip.nth(1).click(); await expect(more).toBeVisible(); await tip.nth(1).click(); await expect(more).toHaveCount(0); await tip.nth(1).click(); await expect(more).toBeVisible(); await page.mouse.click(200, 60); await expect(more).toHaveCount(0); await expect(bar).toBeVisible(); await expect(page).toHaveURL(/#\/$/);
   // De lange termijn staat los daarvan, achter Analyse.
   put("c1b", [note("a", "Minder sets dan in de zomer")], { on: iso(3), items: [note("l", "Sterker dan een half jaar geleden")] }); await save(page); await page.goto("/#/analyse"); await expect(page.getByTestId("coach")).toContainText("1 punt"); await page.getByTestId("coach").click(); await expect(page.getByTestId("opvallend")).toHaveCount(1); await expect(page.getByText("Sterker dan een half jaar geleden")).toBeVisible();
   // Een nieuwe reeks vervangt de vorige.
-  put("c2", [note("c", "Iets nieuws")]); await save(page); await page.goto("/#/"); await expect(now).toContainText("Kort c"); await now.click(); await expect(tip).toHaveCount(1); await expect(tip).toContainText("Iets nieuws"); await page.goBack(); await expect(sheet).toHaveCount(0);
+  put("c2", [note("c", "Iets nieuws")]); await save(page); await page.goto("/#/"); await expect(tip).toHaveCount(1); await expect(tip).toContainText("Kort c"); await expect(tip).toContainText("Iets nieuws");
 });
 
 test("punten van Claude staan in het verslag van die dag", async () => {
