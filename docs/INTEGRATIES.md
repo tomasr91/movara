@@ -54,7 +54,7 @@ Fitdays zet gewicht, vetpercentage, vetvrije massa, botmassa, water en rustverbr
 
 ## Bevindingen van de coach
 
-De coach heeft twee schermen, die allebei Coach heten. Deze week (`/week`, een knop op Home) toont zeven dagen terug en een voorstel voor zeven dagen vooruit (`week-ahead.ts`, met dezelfde regels als Home, Gym en Hardlopen), met de punten die na elke training ververst worden. Lange termijn (`/coach`, bovenaan Analyse) heeft punten die maanden terug en vooruit kijken, en wordt elke week ververst.
+De coach zit op twee plekken. Op Home staat het advies van nu (`coach-now.tsx`); een tik opent een laag venster met alle tips voor deze week, die na elke training ververst worden. Lange termijn (`/coach`, bovenaan Analyse) heeft punten die maanden terug en vooruit kijken, en wordt elke week ververst.
 
 De punten onder "Wat me opvalt" zijn geen rekenregels: Claude bekijkt de gegevens in de privé-repo en schrijft zijn bevindingen in `inbox/coach.json`. Er is geen vast aantal: alles wat interessant of opvallend is of helpt een doel te halen mag erbij, en is er weinig, dan blijft het kort. De app leest dat bestand bij het openen (`coach-notes.ts`, `saveNotes` in `web/sync.ts`), een nieuwe reeks vervangt de vorige, en na 10 dagen (deze week) of 35 dagen (lange termijn) verdwijnen ze van het scherm.
 

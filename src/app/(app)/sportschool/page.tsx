@@ -26,7 +26,7 @@ export default async function GymBrief() {
             {!p.rode && p.cardio.map((t) => (t.key === "ride_blocks" ? <Step key={t.key} n={2 + p.extras.length} title="Fietsen in korte blokken" sub="6 keer 1 minuut hard" mark="25 min" /> : <Step key={t.key} n={2 + p.extras.length} title="Rustig fietsen" mark="15 min" />))}
           </ol></Card>)}
       </Section>
-      <StartButton session="gym" href="/sportschool/training" />
+      <StartButton href="/sportschool/training" />
     </div>
   );
 }

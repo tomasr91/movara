@@ -18,7 +18,7 @@ export default async function RunBrief() {
       <WhyNext next={next.key === "run" ? next : null} hold={holdOff(d, "run", signals)} />
       <SessionTips tips={tipsForNext(tips, "run", d.activities, ctx.today).filter((t) => !contradicts(t.title, t.text, { machines: [], run: p }))} />
       <Section title="Je training"><RunSummary p={p} /></Section>
-      <StartButton session="run" href="/hardlopen/training" />
+      <StartButton href="/hardlopen/training" />
     </div>
   );
 }

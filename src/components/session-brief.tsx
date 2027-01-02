@@ -1,9 +1,8 @@
 import { ArrowDown, ArrowUp, Play } from "lucide-react";
 import type { ReactNode } from "react";
 import type { MachineAdvice } from "@/lib/domain/plan";
-import type { Session, SessionTip } from "@/lib/domain/session-brief";
+import type { SessionTip } from "@/lib/domain/session-brief";
 import { cn } from "@/lib/cn";
-import { markStarted } from "~/started";
 import { MachineIcon } from "./machine-picture";
 import { Card, LinkButton, Section } from "./ui";
 
@@ -18,7 +17,7 @@ export const WhyNext = ({ next, hold }: { next: { reason: string; helps: string 
   const why = hold ?? next!.reason;
   return <p data-testid="waarom" className={cn("mb-5 rounded-2xl px-4 py-3", hold ? "border border-enough-low bg-card" : "bg-raised")}><span className="font-semibold">{hold ? "Nu liever niet: " : "Nu het handigst: "}</span>{why[0].toLowerCase() + why.slice(1)}.{next && !hold && ` ${next.helps}.`}</p>;
 };
-export const StartButton = ({ session, href }: { session: Session; href: string }) => <div className="pointer-events-none sticky bottom-20 z-10 mt-5 lg:bottom-6"><LinkButton href={href} variant="primary" size="lg" className="pointer-events-auto w-full shadow-[0_6px_20px_rgb(0_0_0/0.18)]" onClick={() => markStarted(session)}><Play />Start training</LinkButton></div>;
+export const StartButton = ({ href }: { href: string }) => <div className="pointer-events-none sticky bottom-20 z-10 mt-5 lg:bottom-6"><LinkButton href={href} variant="primary" size="lg" className="pointer-events-auto w-full shadow-[0_6px_20px_rgb(0_0_0/0.18)]"><Play />Start training</LinkButton></div>;
 
 /** Eén stap van de training, met de volgorde ervoor. */
 export const Step = ({ n, title, sub, mark, children }: { n: number; title: string; sub?: string; mark?: ReactNode; children?: ReactNode }) => (
