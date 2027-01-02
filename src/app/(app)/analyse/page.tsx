@@ -20,7 +20,7 @@ import { foodSection } from "./food";
 import { stepsSection, weightSection } from "./weight";
 
 export const metadata = { title: "Analyse" };
-const TITLE = { kracht: "Kracht", cardio: "Conditie", gewicht: "Lichaam", voeding: "Voeding", doelen: "Op weg naar je doel" };
+const TITLE = { kracht: "Kracht", cardio: "Conditie", gewicht: "Lichaam", voeding: "Voeding", doelen: app.bodyTitle };
 
 /** Het dashboard: vier onderwerpen met de belangrijkste cijfers; achter elk zit een eigen pagina (`deel`). */
 export default async function Analyse({ searchParams }: { searchParams: Promise<{ deel?: string }> }) {

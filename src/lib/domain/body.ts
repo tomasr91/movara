@@ -30,8 +30,10 @@ export function weeklySlope(points: DayValue[]): { perWeek: number; n: number; d
 const WEIGHT_BAND: Record<Goal, [number, number] | null> = {
   muscle: [0.001, 0.005], strength: [-0.001, 0.005], fat_loss: [-0.01, -0.0025], maintain: [-0.002, 0.002], endurance: null,
 };
-export function weightVerdict(goal: Goal, weight: number, perWeek: number): "ok" | "below" | "above" | null {
-  const band = WEIGHT_BAND[goal];
+/** Met een gewichtsdoel gaat afvallen in kleine stappen (`STEP`). Dan is ongeveer de helft van dat tempo al genoeg. */
+const SLOW_LOSS = -0.0014;
+export function weightVerdict(goal: Goal, weight: number, perWeek: number, hasAim = false): "ok" | "below" | "above" | null {
+  const own = WEIGHT_BAND[goal], band = own && hasAim && goal === "fat_loss" ? [own[0], SLOW_LOSS] : own;
   if (!band) return null;
   const r = perWeek / weight;
   return r < band[0] ? "below" : r > band[1] ? "above" : "ok";
@@ -62,10 +64,10 @@ export function bodyRows(points: BodyPoint[], today: string): BodyRow[] {
   });
 }
 /**
- * Zoveel verandert er realistisch per stap, met het aantal maanden van een stap. Gewicht: een kilo per maand, rustig genoeg om vooral vet te verliezen. Spier: krachttraining geeft in onderzoek gemiddeld 1,1 kg vetvrije massa in
+ * Zoveel verandert er realistisch per stap, met het aantal maanden van een stap. Gewicht: ongeveer 0,8 kg per maand, rustig genoeg om vooral vet te verliezen. Spier: krachttraining geeft in onderzoek gemiddeld 1,1 kg vetvrije massa in
  * 13 weken (Morton e.a., 2018), maar zo snel blijft het geen jaar gaan en vet verliezen remt. Vet: ruim haalbaar bij een klein tekort.
  */
-const STEP: Record<BodyAimId, [number, number]> = { weight: [1, 1], muscle: [0.6, 3], fat: [1.3, 3] };
+const STEP: Record<BodyAimId, [number, number]> = { weight: [0.8, 1], muscle: [0.6, 3], fat: [1.3, 3] };
 /** Een stap is pas gehaald op het gemiddelde van minstens zoveel metingen in twee weken, want één weging schommelt te veel. */
 const SURE_DAYS = 14, SURE_COUNT = 3;
 /** Een tussendoel. `date` is wanneer je het haalde, of wanneer het op de planning staat. */

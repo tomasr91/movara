@@ -524,8 +524,9 @@ var WEIGHT_BAND = {
   maintain: [-2e-3, 2e-3],
   endurance: null
 };
-function weightVerdict(goal, weight2, perWeek) {
-  const band = WEIGHT_BAND[goal];
+var SLOW_LOSS = -14e-4;
+function weightVerdict(goal, weight2, perWeek, hasAim = false) {
+  const own2 = WEIGHT_BAND[goal], band = own2 && hasAim && goal === "fat_loss" ? [own2[0], SLOW_LOSS] : own2;
   if (!band) return null;
   const r = perWeek / weight2;
   return r < band[0] ? "below" : r > band[1] ? "above" : "ok";
@@ -819,7 +820,7 @@ function weight(d) {
   const pts = d.weights.filter((w) => w.date > addDays(d.today, -35));
   const s = weeklySlope(pts);
   if (!s) return null;
-  const cur = movingAverage(pts).at(-1).value, v = weightVerdict(d.goal, cur, s.perWeek), aim = d.aims.body.weight;
+  const cur = movingAverage(pts).at(-1).value, aim = d.aims.body.weight, v = weightVerdict(d.goal, cur, s.perWeek, aim !== null);
   if (!v || aim !== null && d.goal === "fat_loss" && cur <= aim) return null;
   const change = `${s.perWeek >= 0 ? "+" : "−"}${n1(Math.abs(s.perWeek), 2)} kg per week`;
   const base = {

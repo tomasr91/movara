@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AIMS, toBodyAim } from "@/lib/domain/aims";
-import { bodyGoals, bodySteps, type BodyPoint } from "@/lib/domain/body";
+import { bodyGoals, bodySteps, type BodyPoint, weightVerdict } from "@/lib/domain/body";
 import { analyse } from "@/lib/domain/insights";
 import { ownGoals } from "@/lib/domain/inbox";
 
@@ -25,10 +25,13 @@ describe("doel voor je lichaam", () => {
     expect(line(bodySteps("muscle", [], { ...o, today: "2026-05-03" }))[0]).toBe("2026-06-01 60.6");
     expect(bodySteps("fat", [], { ...o, start: 20, target: 19.5 })).toEqual([{ value: 19.5, date: "2026-04-01", reached: false }]);
   });
-  it("volgt een gewicht als doel in stappen van een kilo per maand, vanaf het begin", () => {
+  it("volgt een gewicht als doel in stappen van een maand, vanaf het begin", () => {
     const [g] = bodyGoals([at("2026-10-01", 80, null, null), at("2026-10-05", 79.6, null, null)], [goal("body_weight", 77, 80)], "2026-10-05", TZ);
-    expect(g).toMatchObject({ id: "weight", start: 80, target: 77, next: 79, date: "2026-11-01", reached: false }); expect(g.now).toBeCloseTo(79.8); expect(g.share).toBeCloseTo(0.2);
-    expect(g.steps.map((s) => `${s.date} ${s.value}`)).toEqual(["2026-11-01 79", "2026-12-01 78", "2027-01-01 77"]);
+    expect(g).toMatchObject({ id: "weight", start: 80, target: 77, next: 79.3, date: "2026-11-01", reached: false }); expect(g.now).toBeCloseTo(79.8); expect(g.share).toBeCloseTo(0.286);
+    expect(g.steps.map((s) => `${s.date} ${s.value}`)).toEqual(["2026-11-01 79.3", "2026-12-01 78.5", "2027-01-01 77.8", "2027-02-01 77"]);
+  });
+  it("vindt langzaam afvallen goed bij een gewichtsdoel, stilstaan niet", () => {
+    expect(weightVerdict("fat_loss", 80, -0.15)).toBe("above"); expect(weightVerdict("fat_loss", 80, -0.15, true)).toBe("ok"); expect(weightVerdict("fat_loss", 80, 0, true)).toBe("above"); expect(weightVerdict("fat_loss", 80, -1, true)).toBe("below");
   });
   it("oordeelt niet over je gewicht als je een doel voor spier of vet hebt", () => {
     const weights = Array.from({ length: 12 }, (_, i) => ({ date: `2026-12-${String(4 + i * 2).padStart(2, "0")}`, value: 80 - i * 0.1 }));

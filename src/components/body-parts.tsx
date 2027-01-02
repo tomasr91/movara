@@ -1,6 +1,7 @@
 import { Check, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import Link from "~/link";
+import app from "$app/app.config";
 import { cn } from "@/lib/cn";
 import type { BodyAimId } from "@/lib/domain/aims";
 import type { BodyGoal, BodyRow, DayValue } from "@/lib/domain/body";
@@ -47,7 +48,7 @@ export function GoalTrack({ g, small, bare, today }: { g: BodyGoal; small?: bool
 /** Je eerstvolgende tussendoel voor spier en vet, naast elkaar. Een tik opent alle stappen en je einddoel. */
 export const BodyGoals = ({ goals, today }: { goals: BodyGoal[]; today: string }) => (
   <Link href="/analyse?deel=doelen" data-testid="lichaamsdoel" className="mb-3 block rounded-2xl border bg-card p-4 transition-colors duration-150 hover:bg-raised">
-    <span className="mb-3 flex items-center justify-between"><h3 className="leading-snug">Op weg naar je doel</h3><ChevronRight aria-hidden className="-mr-1 size-4 text-fg-3" strokeWidth={1.75} /></span>
+    <span className="mb-3 flex items-center justify-between"><h3 className="leading-snug">{app.bodyTitle}</h3><ChevronRight aria-hidden className="-mr-1 size-4 text-fg-3" strokeWidth={1.75} /></span>
     <span className={cn("grid gap-6", goals.length > 1 && "grid-cols-2")}>{goals.map((g) => <GoalTrack key={g.id} g={g} today={today} />)}</span>
   </Link>
 );
