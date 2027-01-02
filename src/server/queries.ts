@@ -192,7 +192,7 @@ export const coachNotes = cache(async (profileId: string, today: string): Promis
   const list = await db.select().from(s.coachInsights).where(and(eq(s.coachInsights.profileId, profileId), eq(s.coachInsights.origin, "ai"), notLike(s.coachInsights.topic, `${BRIEF}%`), notLike(s.coachInsights.topic, `${REPORT}%`))).orderBy(desc(s.coachInsights.generatedOn), desc(s.coachInsights.priority));
   const pick = (long: boolean): Notes | null => {
     const own = list.filter((x) => x.topic.startsWith(LONG) === long && x.generatedOn > addDays(today, -NOTES_DAYS[long ? "long" : "week"])), on = own[0]?.generatedOn;
-    return on ? { on, items: own.filter((x) => x.generatedOn === on).map((x) => ({ key: x.key, tone: x.tone as Note["tone"], topic: long ? x.topic.slice(LONG.length) : x.topic, title: x.title, measure: x.confidenceReason, bars: x.evidence.map((e) => ({ label: e.label, value: e.value, n: e.n ?? 0 })), observation: x.observation, step: x.nextStep })) } : null;
+    return on ? { on, items: own.filter((x) => x.generatedOn === on).map((x) => ({ key: x.key, tone: x.tone as Note["tone"], topic: long ? x.topic.slice(LONG.length) : x.topic, title: x.title, measure: x.confidenceReason, bars: x.evidence.map((e) => ({ label: e.label, value: e.value, n: e.n ?? 0 })), observation: x.observation, step: x.nextStep, now: x.cause })) } : null;
   };
   return { week: pick(false), long: pick(true) };
 });

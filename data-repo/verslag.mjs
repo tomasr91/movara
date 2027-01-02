@@ -1597,7 +1597,7 @@ function toNotes(raw) {
       const label2 = text2(b?.label, 30), value = text2(b?.value, 16);
       return label2 && value && typeof b.n === "number" && b.n >= 0 ? [{ label: label2, value, n: b.n }] : [];
     }).slice(0, 4);
-    return [{ key, title, observation, step, topic: text2(x.topic, 20) ?? "", measure: text2(x.measure, 80) ?? "", bars, tone: x.tone === "attention" || x.tone === "positive" ? x.tone : "neutral" }];
+    return [{ key, title, observation, step, now: text2(x.now, 60) ?? "", topic: text2(x.topic, 20) ?? "", measure: text2(x.measure, 80) ?? "", bars, tone: x.tone === "attention" || x.tone === "positive" ? x.tone : "neutral" }];
   }).slice(0, NOTES_MAX);
   return { on, items };
 }
@@ -1708,7 +1708,11 @@ function checkCoach(raw, data) {
   };
   const notes = toNotes(raw), tips = toSessionTips(raw);
   if (!notes) return ["het bestand heeft geen geldige vorm"];
-  for (const n2 of notes.items) check(`items/${n2.key}`, n2.step, n2.title);
+  for (const n2 of notes.items) {
+    check(`items/${n2.key}`, n2.step, n2.title);
+    if (n2.now) check(`items/${n2.key} (now)`, n2.now, n2.title);
+  }
+  if (notes.items.length && !notes.items.some((n2) => n2.now)) out.push("items: geen enkel punt heeft een kort advies (now) voor Home");
   const long = toLongNotes(raw);
   if (raw.long && !long) out.push("long: geen geldige vorm");
   for (const n2 of long?.items ?? []) {

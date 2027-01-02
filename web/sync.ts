@@ -139,7 +139,7 @@ async function askFetch(gh: ReturnType<typeof github>) {
   for (const s of [40, 80, 150]) setTimeout(() => { if (document.visibilityState === "visible" && navigator.onLine) void syncNow().catch(() => {}); }, s * 1000);
 }
 /** De bevindingen van de coach. Een nieuwe reeks vervangt de vorige. */
-const NOTES = "sync:coach:4";
+const NOTES = "sync:coach:5";
 async function saveNotes(bytes: Uint8Array): Promise<boolean> {
   let n: ReturnType<typeof toNotes>, long: typeof n, tips: SessionTip[], points: ReportNote[];
   try { const raw = JSON.parse(new TextDecoder().decode(bytes)); n = toNotes(raw); long = toLongNotes(raw); tips = toSessionTips(raw); points = toReportNotes(raw); } catch { return false; }
@@ -147,7 +147,7 @@ async function saveNotes(bytes: Uint8Array): Promise<boolean> {
   const { profileId } = await loadContext(false), t = s.coachInsights;
   await db.transaction(async (tx) => {
     await tx.delete(t).where(and(eq(t.profileId, profileId), eq(t.origin, "ai")));
-    for (const [from, pre] of [[n, ""], [long, LONG]] as const) for (const [i, x] of (from?.items ?? []).entries()) await tx.insert(t).values({ id: stableId(`coach:${profileId}:${from!.on}:${pre}${x.key}`), profileId, key: pre + x.key, origin: "ai", tone: x.tone, priority: 100 - i, topic: pre + x.topic, title: x.title, observation: x.observation, evidence: x.bars, cause: "", confidence: "medium", confidenceReason: x.measure, nextStep: x.step, generatedOn: from!.on });
+    for (const [from, pre] of [[n, ""], [long, LONG]] as const) for (const [i, x] of (from?.items ?? []).entries()) await tx.insert(t).values({ id: stableId(`coach:${profileId}:${from!.on}:${pre}${x.key}`), profileId, key: pre + x.key, origin: "ai", tone: x.tone, priority: 100 - i, topic: pre + x.topic, title: x.title, observation: x.observation, evidence: x.bars, cause: x.now, confidence: "medium", confidenceReason: x.measure, nextStep: x.step, generatedOn: from!.on });
     for (const [i, x] of tips.entries()) await tx.insert(t).values({ id: stableId(`vooraf:${profileId}:${x.session}:${x.after}:${x.key}`), profileId, key: `${BRIEF}${x.session}:${x.key}`, origin: "ai", tone: "neutral", priority: 100 - i, topic: `${BRIEF}${x.session}`, title: x.title, observation: x.text, evidence: [], cause: "", confidence: "medium", confidenceReason: x.after, nextStep: "", generatedOn: n.on });
     for (const [i, x] of points.entries()) await tx.insert(t).values({ id: stableId(`verslag:${profileId}:${x.date}:${x.key}`), profileId, key: `${REPORT}${x.date}:${x.key}`, origin: "ai", tone: "neutral", priority: -i, topic: `${REPORT}${x.date}`, title: x.title, observation: x.text, evidence: [], cause: "", confidence: "medium", confidenceReason: x.kind, nextStep: "", generatedOn: n.on });
   });

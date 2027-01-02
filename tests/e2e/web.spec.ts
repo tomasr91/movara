@@ -115,12 +115,14 @@ test("de weegschaal komt binnen uit de hulpapp, elke dag één keer", async () =
 });
 
 test("bevindingen van de coach komen uit de repo", async () => {
-  const note = (key: string, title: string) => ({ key, title, tone: "attention", topic: "Kracht", measure: "Sets per week", bars: [{ label: "Zomer", n: 30, value: "30" }, { label: "Nu", n: 15, value: "15" }], observation: "Je deed de helft.", step: "Doe twee sets." }), put = (sha: string, items: unknown[], long?: unknown) => repo.set("inbox/coach.json", { sha, content: Buffer.from(JSON.stringify({ on: iso(1), items, long })).toString("base64") });
+  const note = (key: string, title: string) => ({ key, title, tone: "attention", topic: "Kracht", measure: "Sets per week", bars: [{ label: "Zomer", n: 30, value: "30" }, { label: "Nu", n: 15, value: "15" }], observation: "Je deed de helft.", step: "Doe twee sets.", now: `Kort ${key}` }), put = (sha: string, items: unknown[], long?: unknown) => repo.set("inbox/coach.json", { sha, content: Buffer.from(JSON.stringify({ on: iso(1), items, long })).toString("base64") });
   put("c1", [note("a", "Minder sets dan in de zomer"), note("b", "Nog iets")]); await save(page); await page.goto("/#/week"); await expect(page.getByTestId("opvallend")).toHaveCount(2);
   const first = page.getByTestId("opvallend").first(); await expect(first).toContainText("Minder sets dan in de zomer"); await expect(first.getByText("Doe twee sets.")).toBeHidden(); await first.getByRole("heading").click(); await expect(first.getByText("Doe twee sets.")).toBeVisible();
   await expect(page.getByTestId("coachweek").getByRole("listitem")).toHaveCount(14);
   // De lange termijn staat los daarvan, achter Analyse.
   put("c1b", [note("a", "Minder sets dan in de zomer")], { on: iso(3), items: [note("l", "Sterker dan een half jaar geleden")] }); await save(page); await page.goto("/#/"); await page.goto("/#/week"); const long = page.getByText("Sterker dan een half jaar geleden"); await expect(page.getByTestId("opvallend").filter({ visible: true })).toHaveCount(1); await expect(long).toBeHidden(); await page.goto("/#/analyse"); await expect(page.getByTestId("coach")).toContainText("1 punt"); await page.getByTestId("coach").click(); await expect(page.getByTestId("opvallend")).toHaveCount(1); await expect(long).toBeVisible(); await expect(page.getByTestId("coachweek")).toHaveCount(0);
+  // Het advies staat meteen op Home en opent dat punt.
+  await page.goto("/#/"); await expect(page.getByTestId("coach-nu")).toContainText("Kort a"); await page.getByTestId("coach-nu").click(); await expect(page.getByText("Doe twee sets.")).toBeVisible();
   // Een nieuwe reeks vervangt de vorige.
   put("c2", [note("c", "Iets nieuws")]); await save(page); await page.goto("/#/"); await page.goto("/#/week"); await expect(page.getByTestId("opvallend")).toHaveCount(1); await expect(page.getByTestId("opvallend")).toContainText("Iets nieuws");
 });
