@@ -2,6 +2,7 @@ import app from "$app/app.config";
 import { justStarted } from "~/started";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Dumbbell, Settings } from "lucide-react";
 import Link from "~/link";
+import { WeightGoal } from "@/components/analysis";
 import { DemoButton } from "@/components/demo-button";
 import { FoodDay } from "@/components/food-day";
 import { Mark, Runner } from "@/components/icons";
@@ -10,6 +11,7 @@ import { ProteinBar } from "@/components/protein-bar";
 import { Card, Empty, KeyValues, LinkButton, More } from "@/components/ui";
 import { Updated } from "@/components/updated";
 import { WeekGoal } from "@/components/week-goal";
+import { bodyGoals } from "@/lib/domain/body";
 import { addDays, isDay, isoWeek } from "@/lib/domain/dates";
 import { dayProtein } from "@/lib/domain/food-plan";
 import { allGreen, muscleAttention, WEEK_DAYS } from "@/lib/domain/muscle-attention";
@@ -20,7 +22,7 @@ import { lastWeek } from "@/lib/domain/week-goal";
 import { dateDay, dateLong, dateRelative, dec, int } from "@/lib/format";
 import { getContext } from "@/server/context";
 import { dayEntries, foodLibrary, mealList } from "@/server/nutrition";
-import { coachData, nutritionDays } from "@/server/queries";
+import { coachData, goals, nutritionDays, weightPoints } from "@/server/queries";
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ dag?: string }> }) {
   const ctx = await getContext(), { today, profileId } = ctx, q = await searchParams, date = isDay(q.dag) && q.dag <= today ? q.dag : today, href = (d: string) => (d === today ? "/" : `/?dag=${d}`);
@@ -29,6 +31,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const cals = ctx.settings.trackCalories, cg = ctx.settings.calorieGoal, fresh = !acts.length && !ctx.weight && !days.length;
   const next = nextUp(d, ctx.weekGoal), now = !holdOff(d, next.key, analyse(d)), busy = { gym: justStarted("gym") || d.activities.some((a) => a.date === today && a.category === "strength" && !a.loose), run: justStarted("run") };
   const week = muscleAttention(acts, d.lifts, today, d.aims, WEEK_DAYS), green = allGreen(week.both);
+  // Alleen wie op gewicht stuurt ziet het hier. Spier en vet veranderen te langzaam voor Home.
+  const weight = app.weightAim ? bodyGoals(await weightPoints(profileId), (await goals(profileId)).outcome, today, ctx.tz).find((g) => g.id === "weight") : undefined;
   return (
     <>
       <header className="mb-3 flex items-center justify-between">
@@ -40,6 +44,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
 
       {!fresh && <nav aria-label="Waar op letten" className="mb-3 grid grid-cols-2 gap-2">{([["gym", "/sportschool", "Gym", <Dumbbell key="i" strokeWidth={1.75} />], ["run", "/hardlopen", "Hardlopen", <Runner key="i" />]] as const).map(([key, to, name, icon]) => { const first = now && key === next.key; return (
         <LinkButton key={to} href={busy[key] ? `${to}/training` : to} size="lg" aria-label={first ? `${name}, aangeraden voor je volgende keer` : undefined} className={`relative h-14 flex-col gap-1 px-1 text-sm ${first ? "border-accent" : ""}`}>{icon}{name}{first && <span className="absolute -top-2.5 rounded-full bg-accent px-2 text-2xs font-semibold leading-4 text-accent-fg">Volgende</span>}</LinkButton>); })}</nav>}
+
+      {weight && <WeightGoal g={weight} today={today} />}
 
       <div className={app.food ? "grid gap-3 lg:gap-4 lg:grid-cols-2 lg:items-start" : ""}>
         {app.food && <FoodDay date={date} entries={entries} foods={foods} meals={meals} quick={quickFoods(ctx.settings.quickFoods, foods)} kcal={cals}>

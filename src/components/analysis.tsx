@@ -85,6 +85,14 @@ export function BodyTile({ last, line, rows, goals, today }: { last: { date: str
   );
 }
 
+/** Je gewichtsdoel op Home: hetzelfde cijfer en dezelfde balk als bij Analyse, in twee regels zodat het spierfiguur in beeld blijft. */
+export const WeightGoal = ({ g, today }: { g: BodyGoal; today: string }) => (
+  <Link href="/analyse?deel=gewicht" data-testid="gewichtsdoel" className="mb-3 block rounded-2xl border bg-card px-3.5 py-3 transition-colors duration-150 hover:bg-raised">
+    <span className="mb-2 flex items-center justify-between"><span className="text-sm text-fg-2"><span className="figure text-[1.625rem] leading-tight text-fg">{dec(g.now)}</span> kg, gemiddeld over 7 dagen</span><ChevronRight aria-hidden className="-mr-1 size-4 text-fg-3" strokeWidth={1.75} /></span>
+    <GoalTrack g={g} today={today} small bare />
+  </Link>
+);
+
 /** Voeding: eiwit per dag, groen op dagen met genoeg. Een dag die niet af is ingevuld blijft grijs. Het doel zelf staat op Home. */
 export function ProteinTile({ trend }: { trend: ProteinTrend }) {
   const week = trend.days.slice(-7), any = week.some((d) => d.grams);

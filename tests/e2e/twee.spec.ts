@@ -28,11 +28,11 @@ test("een gewicht is als doel te kiezen, in Movara niet", async ({ page }) => {
   await page.goto("/#/instellingen/doelen"); await expect(page.getByRole("button", { name: /^Spier/ })).toBeVisible({ timeout: 30_000 }); await expect(page.getByRole("button", { name: /^Gewicht/ })).toHaveCount(0);
 });
 test("met demo-gegevens: dezelfde onderdelen als Movara, min voeding", async ({ page }) => {
-  await open(page); await page.getByRole("button", { name: /demo/i }).click(); await expect(page.getByText("Demo-gegevens.")).toBeVisible({ timeout: 30_000 }); await expect(page.getByRole("navigation", { name: "Waar op letten" }).getByRole("link")).toHaveText([/Gym/, /Hardlopen/]); const tabs = await nav(page).innerText();
+  await open(page); await page.getByRole("button", { name: /demo/i }).click(); await expect(page.getByText("Demo-gegevens.")).toBeVisible({ timeout: 30_000 }); await expect(page.getByRole("navigation", { name: "Waar op letten" }).getByRole("link")).toHaveText([/Gym/, /Hardlopen/]); await expect(page.getByTestId("gewichtsdoel")).toContainText(/kg, gemiddeld over 7 dagen.*Doel/s); const tabs = await nav(page).innerText();
   await go(page, "/analyse"); await expect(page.getByTestId("onderdeel")).toHaveCount(3); await expect(page.getByTestId("loopdoel")).toContainText(/10 km op 9 km\/u.*van 10 km.*van 9 km\/u/s); await all(page);
   // Zonder nadruk op armen en schouders is het rondje genoeg.
   await go(page, "/sportschool"); await expect(page.getByTestId("samenvatting")).toContainText("Alle apparaten"); await expect(page.getByText(/ussendoor of erna/)).toHaveCount(0);
   await go(page, "/sportschool/training"); await expect(page.getByTestId("losse-sets")).toBeVisible(); await expect(page.getByTestId("extra")).toHaveCount(0); await expect(page.getByTestId("thuis")).toHaveCount(0);
  
-  await page.goto("/"); await expect(page.getByText("Begin met je eerste gegevens")).toBeVisible({ timeout: 30_000 }); await page.goto("/#/analyse"); await expect(page.getByTestId("onderdeel")).toHaveCount(4); await expect(page.getByTestId("loopdoel")).toHaveCount(0); await page.goto("/#/"); await expect(page.getByTestId("eiwit")).toBeVisible(); expect(await nav(page).innerText()).toBe(tabs);
+  await page.goto("/"); await expect(page.getByText("Begin met je eerste gegevens")).toBeVisible({ timeout: 30_000 }); await page.goto("/#/analyse"); await expect(page.getByTestId("onderdeel")).toHaveCount(4); await expect(page.getByTestId("loopdoel")).toHaveCount(0); await page.goto("/#/"); await expect(page.getByTestId("eiwit")).toBeVisible(); await expect(page.getByTestId("gewichtsdoel")).toHaveCount(0); expect(await nav(page).innerText()).toBe(tabs);
 });
