@@ -5,10 +5,11 @@ import { cn } from "@/lib/cn";
 import type { BodyGoal, BodyRow } from "@/lib/domain/body";
 import { weekdayShort } from "@/lib/domain/dates";
 import { VO2_RUNS, type FitnessPoint } from "@/lib/domain/fitness";
-import { setsPerWeek, type SetWeek } from "@/lib/domain/muscle-attention";
 import type { ProteinTrend } from "@/lib/domain/protein-trend";
+import type { GymWeek } from "@/lib/domain/week-goal";
 import { dateRelative, dec } from "@/lib/format";
 import { GoalTrack } from "./body-parts";
+import { GymDots } from "./gym-weeks";
 
 /** Een kerncijfer onder de grafiek. `good` kleurt alleen als er een doel bij hoort. */
 type Kpi = { label: string; value: string; good?: boolean };
@@ -41,13 +42,13 @@ function Bars({ items, goal, text }: { items: BarItem[]; goal?: number; text: st
   );
 }
 
-/** Kracht: hoeveel je doet, hoe vaak je gaat en of je er sterker van wordt. */
-export function StrengthTile({ weeks, perWeek, goal, stronger }: { weeks: SetWeek[]; perWeek: number; goal: number; /** Apparaten met een krachtmeting, tegenover drie maanden geleden. */ stronger: { up: number; down: number; of: number } }) {
-  const any = weeks.some((w) => w.sets);
+/** Kracht: hoe vaak je gaat tegenover je doel, en of je er sterker van wordt. */
+export function StrengthTile({ weeks, perWeek, goal, stronger }: { weeks: GymWeek[]; perWeek: number; goal: number; /** Apparaten met een krachtmeting, tegenover drie maanden geleden. */ stronger: { up: number; down: number; of: number } }) {
+  const any = weeks.some((w) => w.times);
   return (
-    <Tile href="/analyse?deel=kracht" title="Kracht" value={any ? dec(setsPerWeek(weeks)) : null} unit={any ? "sets per week, gemiddeld over 4 weken" : "Nog geen sets in vier weken"}
-      kpis={[{ label: "Keer per week", value: `${dec(perWeek)} van ${goal}`, good: perWeek >= goal }, ...([["Sterker", stronger.up], ["Minder sterk", stronger.down]] as const).flatMap(([label, n]) => (n ? [{ label, value: `${n} van ${stronger.of}` }] : []))]}>
-      {any && <Bars text={`Sets per week, van oud naar nieuw: ${weeks.map((w) => w.sets).join(", ")}`} items={weeks.map((w) => ({ key: w.to, value: w.sets, color: "var(--c-strength)", top: String(w.sets) }))} />}
+    <Tile href="/analyse?deel=kracht" title="Kracht" value={any ? dec(perWeek) : null} unit={any ? "keer gym per week, gemiddeld over 4 weken" : "Nog niet naar de gym in acht weken"} caption={any ? `8 weken, doel ${goal}` : undefined}
+      kpis={([["Sterker", stronger.up], ["Minder sterk", stronger.down]] as const).flatMap(([label, n]) => (n ? [{ label, value: `${n} van ${stronger.of}` }] : []))}>
+      {any && <GymDots weeks={weeks} goal={goal} small />}
     </Tile>
   );
 }
