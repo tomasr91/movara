@@ -1,18 +1,10 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "~/link";
 import type { CoachWeek as Week } from "@/lib/domain/week-ahead";
 import { cn } from "@/lib/cn";
 import { dateLong } from "@/lib/format";
-import { Choice } from "./client";
 import { PLACE_COLOR, PLACE_LABEL } from "./icons";
 import { Card } from "./ui";
-
-export type CoachTab = "week" | "lang";
-/** Twee coaches: één voor deze week en één die verder kijkt. */
-export function CoachTabs({ start, week, long }: { start: CoachTab; week: ReactNode; long: ReactNode }) {
-  const [tab, set] = useState<CoachTab>(start);
-  return <><Choice label="Periode" value={tab} onChange={set} options={[{ value: "week", label: "Deze week" }, { value: "lang", label: "Lange termijn" }]} className="mb-4" /><div hidden={tab !== "week"}>{week}</div><div hidden={tab !== "lang"}>{long}</div></>;
-}
 
 const DAY = ["zo", "ma", "di", "wo", "do", "vr", "za"], weekday = (d: string) => DAY[new Date(`${d}T12:00:00Z`).getUTCDay()];
 const NEXT = { gym: { label: "Gym", href: "/sportschool", color: PLACE_COLOR.gym }, run: { label: "Lopen", href: "/hardlopen", color: PLACE_COLOR.cardio } };

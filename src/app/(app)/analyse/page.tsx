@@ -37,7 +37,7 @@ export default async function Analyse({ searchParams }: { searchParams: Promise<
   return (
     <div className="mx-auto max-w-xl">
       <PageHeader title="Analyse" />
-      <CoachCard notes={await shownNotes(ctx, d)} today={ctx.today} />
+      <CoachCard notes={(await shownNotes(ctx, d)).long} today={ctx.today} />
       {d.aims.race && <RaceCard v={raceView(d.activities, ctx.today, d.aims.race)} />}
       <div className="grid grid-cols-2 gap-3">
         <FitnessTile minutes={minutes} target={d.aims.minutes} line={vo2} runs={runs} perWeek={often.cardio} goal={ctx.weekGoal.cardio} />

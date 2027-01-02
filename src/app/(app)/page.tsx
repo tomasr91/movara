@@ -1,6 +1,6 @@
 import app from "$app/app.config";
 import { justStarted } from "~/started";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Dumbbell, Settings } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Dumbbell, Settings } from "lucide-react";
 import Link from "~/link";
 import { WeightGoal } from "@/components/analysis";
 import { DemoButton } from "@/components/demo-button";
@@ -42,8 +42,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
 
       {fresh && <div className="mb-6"><Empty title="Begin met je eerste gegevens" text="Leg een activiteit vast of bekijk eerst hoe Movara eruitziet met demo-gegevens." action={<div className="flex flex-wrap justify-center gap-2"><LinkButton href="/activiteiten/nieuw" variant="primary">Activiteit toevoegen</LinkButton>{!ctx.isDemo && <DemoButton />}</div>} /></div>}
 
-      {!fresh && <nav aria-label="Waar op letten" className="mb-3 grid grid-cols-2 gap-2">{([["gym", "/sportschool", "Gym", <Dumbbell key="i" strokeWidth={1.75} />], ["run", "/hardlopen", "Hardlopen", <Runner key="i" />]] as const).map(([key, to, name, icon]) => { const first = now && key === next.key; return (
-        <LinkButton key={to} href={busy[key] ? `${to}/training` : to} size="lg" aria-label={first ? `${name}, aangeraden voor je volgende keer` : undefined} className={`relative h-14 flex-col gap-1 px-1 text-sm ${first ? "border-accent" : ""}`}>{icon}{name}{first && <span className="absolute -top-2.5 rounded-full bg-accent px-2 text-2xs font-semibold leading-4 text-accent-fg">Volgende</span>}</LinkButton>); })}</nav>}
+      {!fresh && <nav aria-label="Waar op letten" className="mb-3 grid grid-cols-3 gap-2">{([["gym", "/sportschool", "Gym", <Dumbbell key="i" strokeWidth={1.75} />], ["run", "/hardlopen", "Hardlopen", <Runner key="i" />]] as const).map(([key, to, name, icon]) => { const first = now && key === next.key; return (
+        <LinkButton key={to} href={busy[key] ? `${to}/training` : to} size="lg" aria-label={first ? `${name}, aangeraden voor je volgende keer` : undefined} className={`relative h-14 flex-col gap-1 px-1 text-sm ${first ? "border-accent" : ""}`}>{icon}{name}{first && <span className="absolute -top-2.5 rounded-full bg-accent px-2 text-2xs font-semibold leading-4 text-accent-fg">Volgende</span>}</LinkButton>); })}
+        <LinkButton href="/week" size="lg" className="h-14 flex-col gap-1 px-1 text-sm"><CalendarDays strokeWidth={1.75} />Deze week</LinkButton></nav>}
 
       {weight && <WeightGoal g={weight} today={today} />}
 

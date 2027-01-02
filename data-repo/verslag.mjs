@@ -1334,7 +1334,7 @@ function tipsFor(d, kind) {
 }
 var plain = ({ key, title, why, step, href, machines }) => ({ key, title, why, step, href, ...machines?.length ? { machines } : {} });
 var rest = (i) => i.key === "load_total" || i.key === "recovery_low" && i.confidence !== "low";
-var calmTip = (i) => ({ key: "calm", title: "Doe je volgende training rustiger", why: i.observation, step: "Haal er een set af of kies een lichter gewicht. Fiets of loop in een tempo waarin je makkelijk praat.", href: "/coach" });
+var calmTip = (i) => ({ key: "calm", title: "Doe je volgende training rustiger", why: i.observation, step: "Haal er een set af of kies een lichter gewicht. Fiets of loop in een tempo waarin je makkelijk praat.", href: "/week" });
 
 // src/lib/domain/run-analysis.ts
 var mean3 = (n2) => n2.reduce((a, b) => a + b, 0) / n2.length;

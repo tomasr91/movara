@@ -13,7 +13,7 @@ export function flows(o: { page: () => Page }) {
   const basis = () => {
     test("lege app toont een begin, geen cijfers", async () => {
       await go("/"); await expect(page.getByText("Begin met je eerste gegevens")).toBeVisible();
-      for (const p of ["/activiteiten", "/instellingen/voeding", "/analyse", "/lichaam", "/coach", "/coach/chat", "/doelen", "/instellingen", "/instellingen/doelen", "/instellingen/integraties", "/instellingen/gegevens"]) {
+      for (const p of ["/activiteiten", "/instellingen/voeding", "/analyse", "/lichaam", "/coach", "/week", "/coach/chat", "/doelen", "/instellingen", "/instellingen/doelen", "/instellingen/integraties", "/instellingen/gegevens"]) {
         await go(p); await expect(page.locator("main h1").first()).toBeVisible(); await expect(page.getByText(/^(Niet gevonden|Deze pagina laadt niet)$/), p).toHaveCount(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${p} loopt buiten beeld`).toBeLessThanOrEqual(0);
       }
@@ -64,7 +64,7 @@ export function flows(o: { page: () => Page }) {
         await go("/"); await expect(page.getByRole("button", { name: /toevoegen$/i }).and(page.locator(".fixed *"))).toHaveCount(0);
         await expect(page.getByText("Afgelopen 7 dagen")).toBeVisible();
         await expect.poll(() => page.evaluate(() => { scrollTo(0, document.documentElement.scrollHeight); return innerHeight - 60 - document.querySelector("main")!.lastElementChild!.getBoundingClientRect().bottom; })).toBeLessThan(24);
-        await page.setViewportSize({ ...size, height: 700 }); await go("/coach"); await expect(page.locator("main h1").first()).toBeVisible(); await expect.poll(room).toBe(0); await page.setViewportSize(size);
+        await page.setViewportSize({ ...size, height: 700 }); for (const p of ["/coach", "/week"]) { await go(p); await expect(page.locator("main h1").first()).toBeVisible(); await expect.poll(room).toBe(0); } await page.setViewportSize(size);
       }
     });
 
@@ -158,7 +158,8 @@ export function flows(o: { page: () => Page }) {
 
     test("grafieken komen uit de database, met vergelijking", async () => {
       // Een melding sluit pas als de muis er niet op staat. Op een telefoon is er geen muis.
-      await page.mouse.move(5, 500);
+      // Meldingen van de vorige test liggen anders nog over de knop terug: ga er één keer overheen en weer af, en wacht tot ze weg zijn.
+      await page.mouse.move(200, 40); await page.mouse.move(5, 500); await expect(page.locator("[data-sonner-toast]")).toHaveCount(0, { timeout: 15_000 });
       // Op Home staan de cijfers alleen in beeld zolang je een spier ingedrukt houdt.
       await go("/"); const figure = page.getByRole("img", { name: /^Aandacht per spiergroep/ }), tip = page.getByRole("tooltip"); await expect(figure).toBeVisible(); await expect(tip).toHaveCount(0);
       await figure.evaluate((e) => e.scrollIntoView({ block: "center" })); const thigh = (await figure.locator('[data-muscle="quads"]').first().boundingBox())!, at = { clientX: thigh.x + thigh.width / 2, clientY: thigh.y + thigh.height / 2, pointerType: "touch", pointerId: 1, isPrimary: true, bubbles: true };
@@ -177,7 +178,7 @@ export function flows(o: { page: () => Page }) {
     test("weekdoel op Home, zonder tip", async () => {
       // Twee krachttrainingen vandaag zijn samen één keer. De rit van gisteren en de loop van vandaag zijn twee keer cardio.
       await go("/"); await expect(page.getByRole("button", { name: "Weekdoel aanpassen. Kracht 1 van 2, Cardio 2 van 1" })).toBeVisible(); await expect(page.getByText(/tip gelukt|vraag de coach/i)).toHaveCount(0); await expect(page.getByRole("link", { name: /aangeraden voor je volgende keer$/ })).toHaveCount(0);
-      await expect(page.getByRole("navigation", { name: "Waar op letten" }).getByRole("link")).toHaveCount(2); await go("/voeding"); await expect(page.getByTestId("eiwit")).toBeVisible(); await go("/sportschool"); await expect(page.getByTestId("waarom")).toHaveText("Nu liever niet: je deed vandaag al kracht. Je spieren groeien juist in de rust erna, dus overmorgen is beter."); await go("/");
+      await expect(page.getByRole("navigation", { name: "Waar op letten" }).getByRole("link")).toHaveCount(3); await page.getByRole("link", { name: "Deze week" }).click(); await expect(page.getByRole("heading", { name: "Deze week", exact: true })).toBeVisible(); await go("/voeding"); await expect(page.getByTestId("eiwit")).toBeVisible(); await go("/sportschool"); await expect(page.getByTestId("waarom")).toHaveText("Nu liever niet: je deed vandaag al kracht. Je spieren groeien juist in de rust erna, dus overmorgen is beter."); await go("/");
       await page.getByRole("link", { name: /^Gym/ }).click(); await expect(page.getByRole("heading", { name: "Gym", exact: true })).toBeVisible(); await expect(page.getByText("Nog geen apparaten")).toBeVisible();
       // Een set buiten EGYM: eerst via het formulier, daarna met één tik, en ook weer weg te halen.
       const loose = page.getByTestId("losse-sets"); await expect(loose.getByTestId("extra")).toHaveText([/Shoulder press.*2x/]); await expect(page.getByTestId("thuis").getByTestId("extra")).toHaveText([/Dumbbell curl.*2x/, /Overhead triceps extension.*2x/]); await loose.getByRole("button", { name: "Andere", exact: true }).click(); await sheet().getByLabel("Oefening zoeken").fill("shoulder press"); await expect(sheet().getByRole("listitem")).toHaveCount(2); await page.keyboard.press("Escape"); await expect(sheet()).toHaveCount(0); await loose.getByRole("button", { name: "Set Shoulder press toevoegen" }).click();
@@ -195,7 +196,7 @@ export function flows(o: { page: () => Page }) {
       await go("/"); await page.getByRole("link", { name: /^Hardlopen/ }).click(); await expect(page.getByTestId("samenvatting")).toContainText("Loop in korte blokken"); await page.getByRole("link", { name: "Start training" }).click(); await expect(page.getByTestId("loop")).toContainText("Loop in korte blokken"); await expect(page.getByRole("link", { name: /^Laatste loop/ })).toBeVisible(); await go("/");
       await page.getByRole("button", { name: /^Weekdoel aanpassen/ }).click(); await sheet().getByRole("radiogroup", { name: "Kracht" }).getByRole("radio", { name: "1", exact: true }).click(); await sheet().getByRole("radiogroup", { name: "Cardio" }).getByRole("radio", { name: "3", exact: true }).click(); await sheet().getByRole("button", { name: "Opslaan" }).click(); await expect(sheet()).toHaveCount(0);
       await expect(page.getByRole("button", { name: /Kracht 1 van 1, Cardio 2 van 3$/ })).toBeVisible();
-      await go("/analyse"); await page.getByTestId("coach").click(); await expect(page.getByRole("heading", { name: "Coach", exact: true })).toBeVisible(); await expect(page.getByTestId("keuze")).toHaveCount(0);
+      await go("/analyse"); await page.getByTestId("coach").click(); await expect(page.getByRole("heading", { name: "Lange termijn", exact: true })).toBeVisible(); await expect(page.getByTestId("keuze")).toHaveCount(0);
     });
 
     test("doelen sturen de tips", async () => {
