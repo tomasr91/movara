@@ -38,6 +38,8 @@ export function flows(o: { page: () => Page }) {
       await page.getByRole("button", { name: /verwijderen/i }).click();
       await expect(page).toHaveURL(/\/activiteiten$/); await expect(page.getByRole("button", { name: "Ongedaan maken" })).toBeVisible();
       await addActivity("Hardlopen", iso(), "30:00", "6"); await addActivity("Hardlopen", iso(400), "35:00", "6"); await addActivity("Fietsen", iso(1), "1:30:00", "40");
+      // In de eerste dagen van een maand telt de grafiek die maand nog niet mee, dus ook iets in een eerdere maand.
+      await addActivity("Fietsen", iso(45), "1:00:00", "25");
     });
 
     test("heatmap opent een dag, met gemiddelde en trend eronder", async () => {
@@ -155,6 +157,8 @@ export function flows(o: { page: () => Page }) {
     });
 
     test("grafieken komen uit de database, met vergelijking", async () => {
+      // Een melding sluit pas als de muis er niet op staat. Op een telefoon is er geen muis.
+      await page.mouse.move(5, 500);
       // Op Home staan de cijfers alleen in beeld zolang je een spier ingedrukt houdt.
       await go("/"); const figure = page.getByRole("img", { name: /^Aandacht per spiergroep/ }), tip = page.getByRole("tooltip"); await expect(figure).toBeVisible(); await expect(tip).toHaveCount(0);
       await figure.evaluate((e) => e.scrollIntoView({ block: "center" })); const thigh = (await figure.locator('[data-muscle="quads"]').first().boundingBox())!, at = { clientX: thigh.x + thigh.width / 2, clientY: thigh.y + thigh.height / 2, pointerType: "touch", pointerId: 1, isPrimary: true, bubbles: true };

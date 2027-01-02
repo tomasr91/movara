@@ -6,7 +6,7 @@ import { dayInZone, lastFetched } from "@/lib/domain/dates";
 import { toNotes } from "@/lib/domain/coach-notes";
 import { toReportNotes, type ReportNote } from "@/lib/domain/report-notes";
 import { toSessionTips, type SessionTip } from "@/lib/domain/session-brief";
-import { toWeights, type ScaleDay } from "@/lib/domain/scale-parse";
+import { shareWeights, toShare, toWeights, type ScaleDay, type ScaleShare } from "@/lib/domain/scale-parse";
 import { importActivities, type IncomingActivity } from "@/server/activities";
 import { loadContext, sourceId } from "@/server/context";
 import { BRIEF, REPORT } from "@/server/queries";
@@ -92,7 +92,7 @@ async function syncPhotos(gh: ReturnType<typeof github>, mine: Docs, base: Docs)
   for (const id of had) if (!want.includes(id) && there.has(id)) await gh.remove(`fotos/${id}`, there.get(id)!, "Foto verwijderd");
 }
 
-type Inbox = { activities?: Obj[]; nights?: Obj[]; workouts?: Obj[]; strength?: Obj[]; weights?: Obj[]; zones?: Obj[]; rest?: Obj; details?: Record<string, Parameters<typeof toActivity>[1]>; error?: string; at?: string };
+type Inbox = { activities?: Obj[]; nights?: Obj[]; workouts?: Obj[]; strength?: Obj[]; weights?: Obj[]; /** Deelt iemand de weegschaal, dan staan in `weights` de metingen van iedereen. */ share?: ScaleShare; zones?: Obj[]; rest?: Obj; details?: Record<string, Parameters<typeof toActivity>[1]>; error?: string; at?: string };
 const rows = (v: unknown) => (Array.isArray(v) ? (v as Obj[]).filter((x) => x && typeof x === "object") : []);
 /** Per bron: wat er in de database komt, en de regel die bij Koppelingen staat. */
 type Kind = "garmin" | "commit" | "health_connect";
@@ -110,15 +110,17 @@ const SOURCES: Record<Kind, (tx: never, ctx: Awaited<ReturnType<typeof loadConte
   },
   // De weegschaal, via de hulpapp op de telefoon (android/). Wat je zelf invulde wint; wat daar nog bij ontbreekt komt erbij.
   async health_connect(tx, ctx, d) {
-    const { days, seen, last } = toWeights(rows(d.weights), scaleRead), t = s.bodyWeights, by = (x: ScaleDay) => ({ fatPct: x.fatPct, leanKg: x.leanKg, boneKg: x.boneKg, waterKg: x.waterKg, bmrKcal: x.bmrKcal });
+    const split = d.share && shareWeights(rows(d.weights), d.share), { days, seen, last } = toWeights(split ? split.mine : rows(d.weights), scaleRead), t = s.bodyWeights, by = (x: ScaleDay) => ({ fatPct: x.fatPct, leanKg: x.leanKg, boneKg: x.boneKg, waterKg: x.waterKg, bmrKcal: x.bmrKcal });
+    // Kwam een meting van de ander hier eerder binnen, dan gaat die weer weg.
+    for (const o of split?.theirs ?? []) await (tx as typeof db).delete(t).where(and(eq(t.profileId, ctx.profileId), eq(t.localDate, String(o.day)), eq(t.weightKg, o.kg as number)));
     for (const x of seen) await (tx as typeof db).update(t).set({ fatPct: sql`coalesce(${t.fatPct}, ${x.fatPct})`, leanKg: sql`coalesce(${t.leanKg}, ${x.leanKg})`, boneKg: sql`coalesce(${t.boneKg}, ${x.boneKg})`, waterKg: sql`coalesce(${t.waterKg}, ${x.waterKg})`, bmrKcal: sql`coalesce(${t.bmrKcal}, ${x.bmrKcal})` }).where(and(eq(t.profileId, ctx.profileId), eq(t.localDate, x.date)));
     for (const x of days) await (tx as typeof db).insert(s.bodyWeights).values({ id: stableId(`gewicht:${ctx.profileId}:${x.date}`), profileId: ctx.profileId, localDate: x.date, weightKg: x.kg, ...by(x) }).onConflictDoUpdate({ target: [s.bodyWeights.profileId, s.bodyWeights.localDate], set: { fatPct: sql`coalesce(${t.fatPct}, excluded.fat_pct)`, leanKg: sql`coalesce(${t.leanKg}, excluded.lean_kg)`, boneKg: sql`coalesce(${t.boneKg}, excluded.bone_kg)`, waterKg: sql`coalesce(${t.waterKg}, excluded.water_kg)`, bmrKcal: sql`coalesce(${t.bmrKcal}, excluded.bmr_kcal)` } });
     scaleRead = last;
-    return days.length === 1 ? "1 dag met een meting" : `${days.length} dagen met een meting`;
+    return `${days.length === 1 ? "1 dag" : `${days.length} dagen`} met een meting${split?.unsure ? `, ${split.unsure} niet zeker van wie` : ""}`;
   },
 };
 /** Tot welke meting de weegschaal al gelezen is. Binnen een transactie is getMeta niet te gebruiken, dus vooraf gelezen. */
-const SCALE = "sync:weegschaal:tot";
+const SCALE = "sync:weegschaal:tot", SHARED = "weegschaal-delen.json";
 let scaleRead = 0;
 /** Onthoudt per bron welk bestand al gelezen is. Een nieuwe naam laat iedereen het bestand één keer opnieuw lezen, zoals voor de krachtmetingen en de VO2 max. */
 const READ = { garmin: "sync:garmin:4", commit: "sync:commit:3", health_connect: "sync:weegschaal:1" } as const;
@@ -151,29 +153,51 @@ async function saveNotes(bytes: Uint8Array): Promise<boolean> {
   });
   return true;
 }
+/**
+ * Delen mensen één weegschaal, dan maakt het niet uit aan wie de hulpapp gekoppeld is: elke app leest de bestanden van iedereen en houdt
+ * alleen de eigen metingen. Null als je de weegschaal niet deelt.
+ */
+async function sharedScale(gh: ReturnType<typeof github>, files: { name: string; sha: string }[]) {
+  const file = files.find((f) => f.name === SHARED), cfg = config(), raw = file && cfg && (await gh.read(`inbox/${SHARED}`));
+  if (!file || !cfg || !raw) return null;
+  let share: ScaleShare | null = null;
+  try { share = toShare(JSON.parse(new TextDecoder().decode(raw.bytes))); } catch { /* dan leest de app alleen het eigen bestand */ }
+  if (!share) return null;
+  const main = cfg.repo.split("/").slice(0, 2).join("/"), all = [{ gh, sha: files.find((f) => f.name === FILES.health_connect)?.sha }];
+  for (const o of share.others) { const other = github({ ...cfg, repo: o.folder ? `${main}/${o.folder}` : main }); all.push({ gh: other, sha: (await other.list("inbox")).find((f) => f.name === FILES.health_connect)?.sha }); }
+  const there = all.filter((x) => x.sha);
+  if (!there.length) return null;
+  return {
+    sha: [file.sha, ...all.map((x) => x.sha ?? "")].join(":"),
+    async read(): Promise<Inbox> {
+      const found = await Promise.all(there.map(async (x) => { const f = await x.gh.read(`inbox/${FILES.health_connect}`); return f ? (JSON.parse(new TextDecoder().decode(f.bytes)) as Inbox) : {}; }));
+      return { share, weights: found.flatMap((f) => rows(f.weights)), at: found.flatMap((f) => f.at ?? []).sort().at(-1) };
+    },
+  };
+}
 /** Wat de repo ophaalde bij Garmin en COMMIT. */
 async function readInbox(gh: ReturnType<typeof github>) {
-  const files = await gh.list("inbox"), stamp = files.some((f) => f.name === "laatst.json") && (await gh.read("inbox/laatst.json"));
+  const files = await gh.list("inbox"), scale = await sharedScale(gh, files), stamp = files.some((f) => f.name === "laatst.json") && (await gh.read("inbox/laatst.json"));
   let any = false;
   if (stamp) try { put(K.fetched, lastFetched(JSON.parse(new TextDecoder().decode(stamp.bytes)))); } catch { /* dan blijft de vorige staan */ }
   const notes = files.find((f) => f.name === "coach.json");
   if (notes && notes.sha !== (await getMeta(NOTES))) { const raw = await gh.read("inbox/coach.json"); if (raw) { any = (await saveNotes(raw.bytes)) || any; await setMeta(NOTES, notes.sha); } }
   for (const kind of ["garmin", "commit", "health_connect"] as const) {
-    const name = FILES[kind], file = files.find((f) => f.name === name);
+    const name = FILES[kind], shared = kind === "health_connect" ? scale : null, file = shared ?? files.find((f) => f.name === name);
     if (!file || file.sha === (await getMeta(READ[kind]))) continue;
-    const raw = await gh.read(`inbox/${name}`);
-    if (!raw) continue;
+    const raw = shared ? null : await gh.read(`inbox/${name}`);
+    if (!shared && !raw) continue;
     let d: Inbox;
-    try { d = JSON.parse(new TextDecoder().decode(raw.bytes)); } catch { continue; }
+    try { d = shared ? await shared.read() : JSON.parse(new TextDecoder().decode(raw!.bytes)); } catch (e) { if (e instanceof SyncError) throw e; continue; }
     const ctx = await loadContext(false), source = await sourceId(db as never, ctx.profileId, kind);
-    if (kind === "health_connect") scaleRead = Number(await getMeta(SCALE));
+    if (kind === "health_connect") scaleRead = Number(await getMeta(shared ? `${SCALE}:samen` : SCALE));
     await db.transaction(async (tx) => {
       const lastResult = await SOURCES[kind](tx as never, ctx, d);
       await rebuildRecords(tx as never, ctx.profileId);
       await tx.update(s.activitySources).set(d.error ? { status: "error", lastError: d.error } : { status: "ok", lastError: null, lastSyncAt: new Date(d.at ?? Date.now()), lastResult }).where(eq(s.activitySources.id, source));
     });
     if (kind === "commit") await setMeta(BUSY, String(lastSeen(rows(d.workouts)) + REST_MS));
-    if (kind === "health_connect") await setMeta(SCALE, String(scaleRead));
+    if (kind === "health_connect") await setMeta(shared ? `${SCALE}:samen` : SCALE, String(scaleRead));
     await setMeta(READ[kind], file.sha);
     any = true;
   }

@@ -82,6 +82,11 @@ test("een tweede persoon in dezelfde repo houdt alles in een eigen map", async (
   expect(repo.get("data/movara.json")!.content).toBe(main); expect([...repo.keys()].filter((k) => !k.startsWith("personen/")).length).toBe(had);
   // Een eigen map heeft eigen geheimen.
   await p.goto("/#/instellingen/integraties"); await expect(p.getByText("1 dag met een meting")).toBeVisible(); for (const name of ["GARMIN_PERSONAL_API_KEY_2", "COMMIT_EMAIL_2", "COMMIT_PASSWORD_2"]) await expect(p.getByText(name)).toBeVisible();
+  // Delen ze de weegschaal, dan houdt elke app alleen de eigen metingen, ook als de hulpapp aan de ander gekoppeld is. Wat hier verkeerd binnenkwam gaat weg.
+  const put = (name: string, sha: string, v: unknown) => repo.set(`personen/anna/inbox/${name}`, { sha, content: Buffer.from(JSON.stringify(v)).toString("base64") });
+  put("weegschaal-delen.json", "d1", { me: 52, others: [{ folder: "", kg: 61 }] });
+  put("weegschaal.json", "a2", { at: new Date().toISOString(), weights: [{ at: `${iso(5)}T06:00:00Z`, day: iso(5), kg: 61.3, fat: 24.1 }, { at: `${iso(4)}T06:00:00Z`, day: iso(4), kg: 52.4, fat: 25 }] });
+  await save(p); const after = Buffer.from(repo.get(file)!.content, "base64").toString(); expect(after).toContain("52.4"); expect(after).not.toContain("61.3");
   await c.close(); for (const k of [...repo.keys()]) if (k.startsWith("personen/")) repo.delete(k);
 });
 

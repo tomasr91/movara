@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bodyRows, type BodyPoint } from "@/lib/domain/body";
-import { toWeights } from "@/lib/domain/scale-parse";
+import { shareWeights, toShare, toWeights } from "@/lib/domain/scale-parse";
 
 const none = { fatPct: null, leanKg: null, boneKg: null, waterKg: null, bmrKcal: null };
 const row = (at: string, kg: unknown, fat?: unknown) => ({ at, day: at.slice(0, 10), kg, fat });
@@ -30,4 +30,13 @@ describe("metingen van de weegschaal", () => {
     const seen = Date.parse("2026-03-02T06:00:00Z");
     expect(toWeights([row("2026-03-02T06:00:00Z", 70), row("2026-03-05T06:00:00Z", 69.8, 90)], seen)).toEqual({ seen: [{ ...none, date: "2026-03-02", kg: 70 }], days: [{ ...none, date: "2026-03-05", kg: 69.8 }], last: Date.parse("2026-03-05T06:00:00Z") });
   });
+});
+describe("een weegschaal met twee mensen", () => {
+  const share = toShare({ me: 90, others: [{ folder: "anna", kg: 80 }] })!, kgs = (l: { kg?: unknown }[]) => l.map((x) => x.kg);
+  it("geeft elke meting aan wie er het dichtst bij zit, één keer", () => {
+    const r = shareWeights([row("2026-03-02T06:10:00Z", 80.4), row("2026-03-02T06:00:00Z", 89.7), row("2026-03-02T06:00:00Z", 89.7), row("2026-03-03T06:00:00Z", 85.2), row("2026-03-03T06:05:00Z", "90")], share);
+    expect([kgs(r.mine), kgs(r.theirs), r.unsure]).toEqual([[89.7], [80.4], 1]);
+  });
+  it("schuift mee als iemand langzaam afvalt", () => { expect(kgs(shareWeights([88.5, 87, 86, 85].map((kg, i) => row(`2026-03-0${i + 1}T06:00:00Z`, kg)), share).mine)).toEqual([88.5, 87, 86, 85]); });
+  it("leest alleen een bruikbare verdeling", () => { expect(toShare({ me: 90, others: [] })).toBeNull(); expect(toShare({ me: 90, others: [{ folder: "../weg", kg: 80 }] })).toBeNull(); expect(toShare(null)).toBeNull(); });
 });
