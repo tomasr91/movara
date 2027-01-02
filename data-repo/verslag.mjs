@@ -1601,6 +1601,7 @@ function toNotes(raw) {
   }).slice(0, NOTES_MAX);
   return { on, items };
 }
+var toLongNotes = (raw) => toNotes(raw?.long);
 
 // src/lib/domain/next-up.ts
 var RUNS = 1;
@@ -1708,6 +1709,12 @@ function checkCoach(raw, data) {
   const notes = toNotes(raw), tips = toSessionTips(raw);
   if (!notes) return ["het bestand heeft geen geldige vorm"];
   for (const n2 of notes.items) check(`items/${n2.key}`, n2.step, n2.title);
+  const long = toLongNotes(raw);
+  if (raw.long && !long) out.push("long: geen geldige vorm");
+  for (const n2 of long?.items ?? []) {
+    check(`long/${n2.key}`, n2.step, n2.title);
+    if (notes.items.some((x) => x.key === n2.key)) out.push(`long/${n2.key}: staat ook bij deze week`);
+  }
   for (const t of tips) {
     check(`next/${t.session}/${t.key}`, t.title, t.text);
     const last = lastSession(d.activities, t.session, d.today);

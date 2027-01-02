@@ -7,11 +7,13 @@ import type { Obj } from "./garmin-parse";
 export type Bar = { label: string; /** Lengte van de balk. */ n: number; /** Wat er achter staat, met eenheid. */ value: string };
 export type Note = { key: string; tone: "attention" | "positive" | "neutral"; topic: string; title: string; /** Wat de balken zijn: maat en periode. */ measure: string; bars: Bar[]; observation: string; step: string };
 export type Notes = { on: string; items: Note[] };
+/** Twee coaches: `week` kijkt naar deze week en wordt na elke training ververst, `long` kijkt maanden terug en vooruit en wordt elke week ververst. */
+export type CoachView = { week: Notes | null; long: Notes | null };
 /** Na zo lang zegt een bevinding te weinig over nu. */
-export const NOTES_DAYS = 21;
+export const NOTES_DAYS = { week: 10, long: 35 };
 const NOTES_MAX = 12;
 /** Elke dag een ander punt als voorproefje op Analyse. */
-export const noteOfDay = (items: Note[], today: string): Note | null => items[Math.round(Date.parse(today) / 86_400_000) % items.length] ?? null;
+export const noteOfDay = <T,>(items: T[], today: string): T | null => items[Math.round(Date.parse(today) / 86_400_000) % items.length] ?? null;
 
 const text = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
 /** Zoveel als er echt opvalt, de belangrijkste eerst. De grens is er alleen tegen een fout in het bestand. Een bevinding zonder tekst of advies valt weg. */
@@ -28,3 +30,5 @@ export function toNotes(raw: unknown): Notes | null {
   }).slice(0, NOTES_MAX);
   return { on, items };
 }
+/** De punten voor de lange termijn staan onder `long`, met een eigen datum. */
+export const toLongNotes = (raw: unknown): Notes | null => toNotes((raw as Obj | null)?.long);

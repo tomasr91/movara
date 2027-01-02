@@ -1,5 +1,5 @@
 import { clock } from "@/lib/format";
-import { toNotes } from "./coach-notes";
+import { toLongNotes, toNotes } from "./coach-notes";
 import { addDays } from "./dates";
 import type { Obj } from "./garmin-parse";
 import { analyse, type CoachData } from "./insights";
@@ -34,6 +34,9 @@ export function checkCoach(raw: unknown, data: CoachData): string[] {
   const notes = toNotes(raw), tips = toSessionTips(raw);
   if (!notes) return ["het bestand heeft geen geldige vorm"];
   for (const n of notes.items) check(`items/${n.key}`, n.step, n.title);
+  const long = toLongNotes(raw);
+  if ((raw as Obj).long && !long) out.push("long: geen geldige vorm");
+  for (const n of long?.items ?? []) { check(`long/${n.key}`, n.step, n.title); if (notes.items.some((x) => x.key === n.key)) out.push(`long/${n.key}: staat ook bij deze week`); }
   for (const t of tips) {
     check(`next/${t.session}/${t.key}`, t.title, t.text);
     const last = lastSession(d.activities, t.session, d.today); if (t.after !== last) out.push(`next/${t.session}/${t.key}: "after" hoort ${last} te zijn`);
