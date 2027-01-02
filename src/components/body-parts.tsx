@@ -2,13 +2,16 @@ import { Check, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import Link from "~/link";
 import { cn } from "@/lib/cn";
-import type { BodyGoal, BodyPart, BodyRow, DayValue } from "@/lib/domain/body";
+import type { BodyAimId } from "@/lib/domain/aims";
+import type { BodyGoal, BodyRow, DayValue } from "@/lib/domain/body";
 import { dateShort } from "@/lib/format";
 import { ChartCard, fmt, Trend, type Unit } from "./charts";
 import { Choice } from "./client";
 import { Card } from "./ui";
 
-const PART: Record<BodyPart, { name: string; unit: Unit; digits: number; color: string }> = {
+const PART: Record<BodyAimId, { name: string; unit: Unit; digits: number; color: string }> = {
+  // Het doel telt op het gemiddelde, want één weging schommelt te veel.
+  weight: { name: "Gemiddeld gewicht", unit: "kg", digits: 1, color: "var(--c-run)" },
   muscle: { name: "Spier", unit: "kg", digits: 1, color: "var(--c-strength)" },
   fat: { name: "Vet", unit: "%", digits: 1, color: "var(--c-ride)" },
 };
@@ -29,12 +32,12 @@ export function BodyChart({ weight, rows, goals }: { weight: Points; rows: BodyR
 }
 const planned = (date: string, today: string) => `${dateShort(date)}${date.slice(0, 4) === today.slice(0, 4) ? "" : ` ${date.slice(0, 4)}`}`;
 /** Waar je nu staat, met de weg naar je eerstvolgende tussendoel. */
-export function GoalTrack({ g, small, today }: { g: BodyGoal; small?: boolean; today: string }) {
+export function GoalTrack({ g, small, bare, today }: { g: BodyGoal; small?: boolean; /** Alleen de balk, als het cijfer er al boven staat. */ bare?: boolean; today: string }) {
   const p = PART[g.id], at = (g.share ?? 0) * 100, text = (n: number) => value(n, p.unit, p.digits), last = g.next === g.target;
   return (
     <span className="block">
-      <span className="flex items-baseline justify-between gap-2"><span className={small ? "text-[13px] text-fg-2" : "font-medium"}>{p.name}</span><span className={cn("figure whitespace-nowrap", small ? "text-sm" : "text-lg")}>{text(g.now)}</span></span>
-      <span role="img" aria-label={g.share === null ? "Nog geen beginpunt" : `${Math.round(at)}% van de weg naar je ${last ? "doel" : "tussendoel"}`} className={cn("relative block rounded-full bg-track", small ? "my-1.5 h-1.5" : "my-2 h-2")}>
+      {!bare && <span className="flex items-baseline justify-between gap-2"><span className={small ? "text-[13px] text-fg-2" : "font-medium"}>{p.name}</span><span className={cn("figure whitespace-nowrap", small ? "text-sm" : "text-lg")}>{text(g.now)}</span></span>}
+      <span role="img" aria-label={g.share === null ? "Nog geen beginpunt" : `${Math.round(at)}% van de weg naar je ${last ? "doel" : "tussendoel"}`} className={cn("relative block rounded-full bg-track", small ? (bare ? "mb-1.5 h-1.5" : "my-1.5 h-1.5") : "my-2 h-2")}>
         <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `max(${at}%, ${small ? 6 : 8}px)`, background: g.reached ? "var(--good)" : p.color }} />
       </span>
       <span className="flex justify-between gap-2 whitespace-nowrap text-2xs text-fg-2">{g.reached ? <span className="ml-auto text-good">Gehaald</span> : <><span>{g.date && `Doel ${planned(g.date, today)}`}</span><span className={small ? undefined : "font-medium text-fg"}>{last ? `doel ${text(g.target)}` : text(g.next)}</span></>}</span>
@@ -52,7 +55,7 @@ export const BodyGoals = ({ goals, today }: { goals: BodyGoal[]; today: string }
 export const GoalSteps = ({ goals, today }: { goals: BodyGoal[]; today: string }) => (
   <div className="space-y-3">
     {goals.map((g) => { const p = PART[g.id], text = (n: number) => value(n, p.unit, p.digits); return (
-      <Card key={g.id} data-testid="stappen"><div className="mb-2 flex items-baseline justify-between"><h2 className="text-base">{p.name}</h2><span className="text-sm text-fg-2">Nu <span className="figure font-medium text-fg">{text(g.now)}</span></span></div>
+      <Card key={g.id} data-testid="stappen"><div className="mb-2"><div className="flex items-baseline justify-between"><h2 className="text-base">{p.name}</h2><span className="text-sm text-fg-2">Nu <span className="figure font-medium text-fg">{text(g.now)}</span></span></div>{g.id === "weight" && g.start !== null && <p className="text-sm text-fg-2">{text(Math.abs(g.target - g.start))} {g.target < g.start ? "vet eraf" : "erbij"}, vanaf {text(g.start)}</p>}</div>
         <ul>{g.steps.map((x) => { const next = !g.reached && x.value === g.next; return (
           <li key={x.value} className={cn("flex min-h-9 items-center gap-3", !next && !x.reached && x.value !== g.target && "text-fg-2")}>
             {x.reached ? <Check role="img" aria-label="Gehaald" strokeWidth={2.5} className="size-3 shrink-0 text-good" /> : <span aria-hidden className="size-3 shrink-0 rounded-full border-2" style={{ borderColor: next ? p.color : "var(--track)", background: next ? p.color : undefined }} />}

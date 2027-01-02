@@ -37,7 +37,7 @@ function summarizeForAi(d: CoachData) {
   return {
     vandaag: d.today, doelen: {
       hoofddoel: GOAL_LABEL[d.goal], nadruk_bij_kracht: d.aims.focus.length ? muscleNames(d.aims.focus) : "alles even belangrijk", kracht_per_week: d.aims.strength, cardio_per_week: d.aims.cardio, cardio_minuten_per_week: d.aims.minutes,
-      hoogstens_herhalingen_per_set: d.aims.maxReps, spier_kg: d.aims.body.muscle, vetpercentage: d.aims.body.fat, rustig_lopen_onder_hartslag: d.easyHr ?? null, ...(d.aims.race && { hardlopen: `${d.aims.race.km} km op ${round(3600 / d.aims.race.pace)} km per uur` }), ...(d.food !== false && { eiwit_per_dag_vanaf_gram: d.proteinGoal }),
+      hoogstens_herhalingen_per_set: d.aims.maxReps, gewicht_kg: d.aims.body.weight, spier_kg: d.aims.body.muscle, vetpercentage: d.aims.body.fat, rustig_lopen_onder_hartslag: d.easyHr ?? null, ...(d.aims.race && { hardlopen: `${d.aims.race.km} km op ${round(3600 / d.aims.race.pace)} km per uur` }), ...(d.food !== false && { eiwit_per_dag_vanaf_gram: d.proteinGoal }),
     },
     laatste_4_weken: { sportmomenten_per_week: round(averagePerWeek(recent, since(27), d.today)), per_sport: Object.fromEntries(CATEGORIES.filter((c) => t.byCategory[c].count || before.byCategory[c].count).map((c) => [CATEGORY_LABEL[c], { keer: t.byCategory[c].count, uren: round(t.byCategory[c].seconds / 3600), km: round(t.byCategory[c].meters / 1000), vier_weken_ervoor_keer: before.byCategory[c].count }])) },
     sets_per_spiergroep_per_week: Object.fromEntries(MUSCLE_IDS.map((m) => [MUSCLE_LABEL[m], muscle[m].sets])),

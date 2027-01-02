@@ -7,7 +7,7 @@ import { dateShort, dec } from "@/lib/format";
 export function RaceCard({ v: { aim, longest, speed, reached } }: { v: RaceView }) {
   const goal = kmh(aim.pace), rows = [
     { name: "Afstand", now: longest?.km ?? null, to: aim.km, unit: "km", note: longest ? `Je langste loop, ${dateShort(longest.date)}` : "Nog geen loop in de laatste 6 weken" },
-    { name: "Snelheid", now: speed ? kmh(speed.pace) : null, to: goal, unit: "km/u", note: speed ? `${speed.rough ? "Grof geschat" : "Geschat"} voor ${dec(aim.km)} km, uit je loop van ${dateShort(speed.from.date)}` : "Komt na een loop van minstens 3 km" },
+    { name: "Snelheid", now: speed ? kmh(speed.pace) : null, to: goal, unit: "km/u", note: speed ? `${speed.rough ? "Grof geschat" : "Geschat"} uit je loop, ${dateShort(speed.from.date)}` : "Komt na een loop van minstens 3 km" },
   ];
   return (
     <Link href="/hardlopen" data-testid="loopdoel" className="mb-3 block rounded-2xl border bg-card p-3.5 transition-colors duration-150 hover:bg-raised">

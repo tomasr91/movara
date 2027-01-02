@@ -138,7 +138,7 @@ export async function fillDemo() {
     const [meal] = await tx.insert(s.meals).values({ profileId, name: "Ontbijt met kwark" }).returning({ id: s.meals.id });
     await tx.insert(s.mealItems).values([["magere-kwark", 250], ["muesli", 45], ["blauwe-bessen", 75]].map(([slug, grams]) => ({ mealId: meal.id, foodId: foods.get(slug as string)!.id, grams: grams as number })));
     await tx.insert(s.activityGoals).values([{ profileId, category: "strength", metric: "count", period: "week", target: 3 }, { profileId, category: "run", metric: "count", period: "week", target: 2 }, { profileId, category: "walk", metric: "distance_km", period: "month", target: 40 }]);
-    await tx.insert(s.userGoals).values([{ profileId, kind: "lift_1rm", exerciseId: exs.get("back-squat")!.id, target: 130, startValue: 82 }, { profileId, kind: "body_weight", target: 82, startValue: 77.4 }]);
+    await tx.insert(s.userGoals).values([{ profileId, kind: "lift_1rm", exerciseId: exs.get("back-squat")!.id, target: 130, startValue: 82 }, ...(app.weightAim ? [{ profileId, kind: "body_weight", target: 78, startValue: 84 }] : [])]);
     await rebuildRecords(tx, profileId);
   }, { isolationLevel: "read committed" });
 }

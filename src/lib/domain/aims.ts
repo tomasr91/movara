@@ -1,15 +1,15 @@
 import { MUSCLE_IDS, MUSCLE_LABEL, type MuscleId } from "./types";
 
-/** Spier in kg, vet als percentage. Leeg: geen doel. Je gewicht is bewust geen doel: dat volgt uit deze twee. */
-export type BodyAim = { muscle: number | null; fat: number | null };
+/** Gewicht en spier in kg, vet als percentage. Leeg: geen doel. Een gewicht kiezen kan alleen in een app met `weightAim`: wie op spier en vet stuurt, heeft er geen nodig. */
+export type BodyAim = { weight: number | null; muscle: number | null; fat: number | null };
 export type BodyAimId = keyof BodyAim;
 /** Zo heten ze in `user_goals`. */
-export const BODY_KIND = { muscle: "muscle_mass", fat: "body_fat" } as const satisfies Record<BodyAimId, string>;
+export const BODY_KIND = { weight: "body_weight", muscle: "muscle_mass", fat: "body_fat" } as const satisfies Record<BodyAimId, string>;
 export const BODY_AIMS = Object.keys(BODY_KIND) as BodyAimId[];
 /** Uit de lopende doelen van `user_goals`. */
 export function toBodyAim(goals: { kind: unknown; target: unknown }[]): BodyAim {
   const of = (id: BodyAimId) => { const t = goals.find((g) => g.kind === BODY_KIND[id])?.target; return typeof t === "number" ? t : null; };
-  return { muscle: of("muscle"), fat: of("fat") };
+  return { weight: of("weight"), muscle: of("muscle"), fat: of("fat") };
 }
 
 /** Een afstand die je in een bepaald tempo wilt lopen, in seconden per kilometer. In `user_goals` is dat `run_pace` met de afstand in meters. */
@@ -34,7 +34,7 @@ export type Aims = {
   /** Een afstand in een tempo. Dan stuurt dit wat je loopt. */ race: Race | null;
 };
 /** Zolang je zelf niets kiest. Tien herhalingen is een standaardrondje EGYM: langer bezig zijn houdt anderen op. */
-export const AIMS: Aims = { focus: ["shoulders", "biceps", "triceps"], strength: 2, cardio: 1, minutes: 60, maxReps: 10, body: { muscle: null, fat: null }, race: null };
+export const AIMS: Aims = { focus: ["shoulders", "biceps", "triceps"], strength: 2, cardio: 1, minutes: 60, maxReps: 10, body: { weight: null, muscle: null, fat: null }, race: null };
 
 /** Zoveel herhalingen doe je als er gewicht bij komt: 6 tot 8, en wie langere sets doet blijft dichter bij wat die gewend is. */
 export const fewer = (maxReps: number) => { const to = Math.max(Math.min(8, maxReps), Math.round(maxReps * 0.8)); return { to, text: `${Math.max(1, to - 2)} tot ${to}` }; };

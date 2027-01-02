@@ -195,11 +195,12 @@ function bodyTip({ weights, tests, lifts, today, aims }: CoachData): SportTip | 
   const fat = weights.filter((w) => w.fat), now = fat.filter((w) => w.date > addDays(today, -14)), old = fat.filter((w) => w.date > addDays(today, -56) && w.date <= addDays(today, -28));
   if (now.length < 4 || old.length < 4) return null;
   const kilos = mean(now.map((w) => w.value)) - mean(old.map((w) => w.value)), pct = mean(now.map((w) => w.fat!)) - mean(old.map((w) => w.fat!));
-  // Met een doel voor spier of vet telt dat, en niet of je zwaarder of lichter werd.
-  if (aims.body.muscle !== null || aims.body.fat !== null) {
+  // Met een doel voor je lichaam telt wat er met spier en vet gebeurt, en niet of je zwaarder of lichter werd.
+  if (aims.body.muscle !== null || aims.body.fat !== null || aims.body.weight !== null) {
+    const keep = aims.body.muscle === null && aims.body.weight !== null;
     const lean = (xs: typeof weights) => { const m = xs.flatMap((w) => w.muscle ?? []); return m.length >= 4 ? mean(m) : null; }, a = lean(old), b = lean(now), muscle = a === null || b === null ? null : b - a;
     const one = (n: number) => dec(Math.abs(n)), fell = pct <= -0.5;
-    if (muscle !== null && muscle <= -0.7) return { key: "too_fast", title: "Blijf zwaar trainen, je wilt spier erbij", href, why: `Je spiermassa daalde mogelijk ${one(muscle)} kg in ongeveer zes weken.`, step: "Houd je gewichten gelijk of iets zwaarder, en sla geen eiwit over." };
+    if (muscle !== null && muscle <= -0.7) return { key: "too_fast", title: keep ? "Blijf zwaar trainen, zo verlies je vet en geen spier" : "Blijf zwaar trainen, je wilt spier erbij", href, why: `Je spiermassa daalde mogelijk ${one(muscle)} kg in ongeveer zes weken.`, step: keep ? "Houd je gewichten gelijk of iets zwaarder, en val wat langzamer af." : "Houd je gewichten gelijk of iets zwaarder, en sla geen eiwit over." };
     if (pct >= 1) return { key: "fat_gain", title: "Fiets of loop wat langer na je krachttraining", href, why: `Je vetpercentage steeg mogelijk ${one(pct)} punt, en je wilt minder vet.`, step: "Plak er een kwartier rustig fietsen of lopen aan vast." };
     if (fell && muscle !== null) return { key: "lean_gain", title: "Houd je krachttraining zo vast", href, why: `Je vetpercentage daalde mogelijk ${one(pct)} punt en je ${muscle >= 0.5 ? `kreeg er ${one(muscle)} kg spier bij` : "hield je spier"}.`, step: "Verhoog steeds één apparaat tegelijk, zodra je alle herhalingen haalt." };
     return null;

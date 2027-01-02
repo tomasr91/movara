@@ -22,6 +22,11 @@ test("het loopdoel is aan te passen", async ({ page }) => {
   await sheet.getByLabel("Snelheid").fill("10"); await sheet.getByRole("button", { name: "Opslaan" }).click(); await expect(sheet).toHaveCount(0); await expect(page.getByRole("button", { name: /^Loopdoel/ })).toContainText("10 km op 10 km/u");
   await page.getByRole("button", { name: /^Loopdoel/ }).click(); await page.getByRole("button", { name: "Geen loopdoel" }).click(); await expect(page.getByRole("button", { name: /^Loopdoel/ })).toContainText("Geen doel");
 });
+test("een gewicht is als doel te kiezen, in Movara niet", async ({ page }) => {
+  await open(page); await go(page, "/instellingen/doelen"); const row = page.getByRole("button", { name: /^Gewicht/ }); await expect(row).toContainText("Geen doel"); await row.click(); const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Doel voor gewicht").fill("70,5"); await sheet.getByRole("button", { name: "Opslaan" }).click(); await expect(sheet).toHaveCount(0); await expect(row).toContainText("70,5 kg");
+  await page.goto("/#/instellingen/doelen"); await expect(page.getByRole("button", { name: /^Spier/ })).toBeVisible({ timeout: 30_000 }); await expect(page.getByRole("button", { name: /^Gewicht/ })).toHaveCount(0);
+});
 test("met demo-gegevens: dezelfde onderdelen als Movara, min voeding", async ({ page }) => {
   await open(page); await page.getByRole("button", { name: /demo/i }).click(); await expect(page.getByText("Demo-gegevens.")).toBeVisible({ timeout: 30_000 }); await expect(page.getByRole("navigation", { name: "Waar op letten" }).getByRole("link")).toHaveText([/Gym/, /Hardlopen/]); const tabs = await nav(page).innerText();
   await go(page, "/analyse"); await expect(page.getByTestId("onderdeel")).toHaveCount(3); await expect(page.getByTestId("loopdoel")).toContainText(/10 km op 9 km\/u.*van 10 km.*van 9 km\/u/s); await all(page);

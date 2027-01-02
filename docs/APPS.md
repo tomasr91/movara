@@ -35,6 +35,10 @@ Deze repo bouwt twee apps. Ze delen de gegevens, de rekenregels en de bouwstenen
 - Bovenaan Analyse staat hoe ver je bent (`RaceCard`): je langste loop van zes weken tegenover de afstand, en je geschatte snelheid op die afstand tegenover je doel.
 - Zonder loopdoel gelden de gewone regels. Movara heeft er geen, dus daar verandert niets.
 
+## Het gewichtsdoel
+
+In Twee is bij Doelen ook een gewicht te kiezen (`weightAim` in de configuratie), in Movara alleen spier en vet. De weg ernaartoe gaat in stappen van ongeveer een kilo per maand (`bodySteps`) en telt op het gemiddelde van zeven dagen. De tips gaan ervan uit dat er vet af moet en dat spier blijft.
+
 ## Draaien
 
 - `npm run dev:twee` opent Twee, `npm run dev` Movara.

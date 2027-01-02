@@ -80,7 +80,7 @@ function Protein({ goal, weight, own, done }: { goal: Goal; weight: number | nul
 }
 
 export function Goals({ goal, aims, easyHr, protein, weight, own, body }: Props) {
-  const BODY = [["muscle", "Spier", "kg", "Je einddoel. De tussendoelen staan bij Analyse, Lichaam. De tips over kracht letten erop dat er spier bij komt."], ["fat", "Vet", "%", "Je einddoel. De tussendoelen staan bij Analyse, Lichaam. Hier stuurt je hardlopen op: rustig, en steeds iets langer."]] as const;
+  const BODY = ([["weight", "Gewicht", "kg", "Je einddoel. De tussendoelen staan bij Analyse, Lichaam. Het is de bedoeling dat er vet af gaat en je spier blijft."], ["muscle", "Spier", "kg", "Je einddoel. De tussendoelen staan bij Analyse, Lichaam. De tips over kracht letten erop dat er spier bij komt."], ["fat", "Vet", "%", "Je einddoel. De tussendoelen staan bij Analyse, Lichaam. Hier stuurt je hardlopen op: rustig, en steeds iets langer."]] as const).filter(([id]) => id !== "weight" || app.weightAim);
   const times = (n: number) => (n ? `${n} keer` : "Geen doel");
   return (
     <>

@@ -25,13 +25,18 @@ describe("doel voor je lichaam", () => {
     expect(line(bodySteps("muscle", [], { ...o, today: "2026-05-03" }))[0]).toBe("2026-06-01 60.6");
     expect(bodySteps("fat", [], { ...o, start: 20, target: 19.5 })).toEqual([{ value: 19.5, date: "2026-04-01", reached: false }]);
   });
+  it("volgt een gewicht als doel in stappen van een kilo per maand, vanaf het begin", () => {
+    const [g] = bodyGoals([at("2026-10-01", 80, null, null), at("2026-10-05", 79.6, null, null)], [goal("body_weight", 77, 80)], "2026-10-05", TZ);
+    expect(g).toMatchObject({ id: "weight", start: 80, target: 77, next: 79, date: "2026-11-01", reached: false }); expect(g.now).toBeCloseTo(79.8); expect(g.share).toBeCloseTo(0.2);
+    expect(g.steps.map((s) => `${s.date} ${s.value}`)).toEqual(["2026-11-01 79", "2026-12-01 78", "2027-01-01 77"]);
+  });
   it("oordeelt niet over je gewicht als je een doel voor spier of vet hebt", () => {
     const weights = Array.from({ length: 12 }, (_, i) => ({ date: `2026-12-${String(4 + i * 2).padStart(2, "0")}`, value: 80 - i * 0.1 }));
     const keys = (body: typeof AIMS.body) => analyse({ today: "2026-12-27", goal: "muscle", aims: { ...AIMS, body }, activities: [], lifts: [], tests: [], protein: [], proteinGoal: 0, weights, recovery: [] }).map((x) => x.key);
-    expect(keys(AIMS.body)).toContain("weight_below"); expect(keys({ muscle: null, fat: 15 }).filter((k) => k.startsWith("weight"))).toEqual([]);
+    expect(keys(AIMS.body)).toContain("weight_below"); expect(keys({ weight: null, muscle: null, fat: 15 }).filter((k) => k.startsWith("weight"))).toEqual([]);
   });
   it("leest de doelen uit de app en uit het bestand", () => {
-    expect(toBodyAim([goal("muscle_mass", 62, null)])).toEqual({ muscle: 62, fat: null }); expect(AIMS.body).toEqual({ muscle: null, fat: null });
+    expect(toBodyAim([goal("muscle_mass", 62, null)])).toEqual({ weight: null, muscle: 62, fat: null }); expect(AIMS.body).toEqual({ weight: null, muscle: null, fat: null });
     const row = (kind: string, target: number, archived_at: string | null = null) => ({ row: { kind, target, archived_at } });
     expect(ownGoals({ "user_goals/a": row("body_fat", 18, "2026-12-01"), "user_goals/b": row("body_fat", 16), "user_goals/c": row("vo2max", 50) }).aims).toMatchObject({ body: { fat: 16, muscle: null } });
   });

@@ -19,7 +19,7 @@ const ago = (n: number) => (n === 0 ? "vandaag" : n === 1 ? "gisteren" : `${n} d
 function helps(key: NextUp["key"], { aims, goal }: CoachData): string {
   if (key === "gym") return `Kracht brengt je dichter bij ${aims.body.muscle !== null ? `${dec(aims.body.muscle)} kg spier` : `je doel, ${GOAL_LABEL[goal].toLowerCase()}`}`;
   if (aims.race) return `Hardlopen brengt je dichter bij ${dec(aims.race.km)} km op ${dec(kmh(aims.race.pace))} km/u`;
-  return `Hardlopen brengt je dichter bij ${aims.body.fat !== null ? `${dec(aims.body.fat)}% vet` : "een betere conditie"}`;
+  return `Hardlopen brengt je dichter bij ${aims.body.fat !== null ? `${dec(aims.body.fat)}% vet` : aims.body.weight !== null ? `${dec(aims.body.weight)} kg` : "een betere conditie"}`;
 }
 
 /** Altijd precies één van de twee, ook als er deze week niets meer ontbreekt. */

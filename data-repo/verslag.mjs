@@ -44,21 +44,21 @@ var GOAL_LABEL = {
 };
 
 // src/lib/domain/aims.ts
-var BODY_KIND = { muscle: "muscle_mass", fat: "body_fat" };
+var BODY_KIND = { weight: "body_weight", muscle: "muscle_mass", fat: "body_fat" };
 var BODY_AIMS = Object.keys(BODY_KIND);
 function toBodyAim(goals) {
   const of = (id) => {
     const t = goals.find((g) => g.kind === BODY_KIND[id])?.target;
     return typeof t === "number" ? t : null;
   };
-  return { muscle: of("muscle"), fat: of("fat") };
+  return { weight: of("weight"), muscle: of("muscle"), fat: of("fat") };
 }
 var RACE_KIND = "run_pace";
 function toRace(goals) {
   const g = goals.find((x) => x.kind === RACE_KIND), m = g?.distanceM ?? g?.distance_m;
   return typeof g?.target === "number" && typeof m === "number" && m > 0 ? { km: m / 1e3, pace: g.target } : null;
 }
-var AIMS = { focus: ["shoulders", "biceps", "triceps"], strength: 2, cardio: 1, minutes: 60, maxReps: 10, body: { muscle: null, fat: null }, race: null };
+var AIMS = { focus: ["shoulders", "biceps", "triceps"], strength: 2, cardio: 1, minutes: 60, maxReps: 10, body: { weight: null, muscle: null, fat: null }, race: null };
 var fewer = (maxReps) => {
   const to = Math.max(Math.min(8, maxReps), Math.round(maxReps * 0.8));
   return { to, text: `${Math.max(1, to - 2)} tot ${to}` };
@@ -530,6 +530,12 @@ function weightVerdict(goal, weight2, perWeek) {
   const r = perWeek / weight2;
   return r < band[0] ? "below" : r > band[1] ? "above" : "ok";
 }
+var muscleKg = (p) => p.lean !== null && p.bone !== null ? p.lean - p.bone : null;
+var PART = {
+  muscle: muscleKg,
+  fat: (p) => p.fat
+};
+var OF = { weight: (p) => p.value, ...PART };
 
 // src/lib/domain/race.ts
 var WINDOW = 42;
@@ -813,12 +819,12 @@ function weight(d) {
   const pts = d.weights.filter((w) => w.date > addDays(d.today, -35));
   const s = weeklySlope(pts);
   if (!s) return null;
-  const cur = movingAverage(pts).at(-1).value, v = weightVerdict(d.goal, cur, s.perWeek);
-  if (!v) return null;
+  const cur = movingAverage(pts).at(-1).value, v = weightVerdict(d.goal, cur, s.perWeek), aim = d.aims.body.weight;
+  if (!v || aim !== null && d.goal === "fat_loss" && cur <= aim) return null;
   const change = `${s.perWeek >= 0 ? "+" : "−"}${n1(Math.abs(s.perWeek), 2)} kg per week`;
   const base = {
     topic: "gewicht",
-    evidence: [{ label: "Trend", value: change }, { label: "Gemiddelde laatste 7 dagen", value: `${n1(cur)} kg` }, { label: "Doel", value: GOAL_LABEL[d.goal] }],
+    evidence: [{ label: "Trend", value: change }, { label: "Gemiddelde laatste 7 dagen", value: `${n1(cur)} kg` }, { label: "Doel", value: aim === null ? GOAL_LABEL[d.goal] : `${n1(aim)} kg` }],
     confidence: s.n >= 12 ? "high" : s.n >= 8 ? "medium" : "low",
     confidenceReason: `Gebaseerd op ${s.n} wegingen in ${s.days} dagen. Vocht en maaginhoud geven dagelijks ruis.`,
     metric: "weight_slope"
@@ -1276,13 +1282,14 @@ function bodyTip({ weights, tests, lifts, today, aims }) {
   const fat = weights.filter((w) => w.fat), now = fat.filter((w) => w.date > addDays(today, -14)), old = fat.filter((w) => w.date > addDays(today, -56) && w.date <= addDays(today, -28));
   if (now.length < 4 || old.length < 4) return null;
   const kilos3 = mean2(now.map((w) => w.value)) - mean2(old.map((w) => w.value)), pct = mean2(now.map((w) => w.fat)) - mean2(old.map((w) => w.fat));
-  if (aims.body.muscle !== null || aims.body.fat !== null) {
+  if (aims.body.muscle !== null || aims.body.fat !== null || aims.body.weight !== null) {
+    const keep = aims.body.muscle === null && aims.body.weight !== null;
     const lean = (xs) => {
       const m = xs.flatMap((w) => w.muscle ?? []);
       return m.length >= 4 ? mean2(m) : null;
     }, a = lean(old), b = lean(now), muscle = a === null || b === null ? null : b - a;
     const one = (n2) => dec(Math.abs(n2)), fell = pct <= -0.5;
-    if (muscle !== null && muscle <= -0.7) return { key: "too_fast", title: "Blijf zwaar trainen, je wilt spier erbij", href, why: `Je spiermassa daalde mogelijk ${one(muscle)} kg in ongeveer zes weken.`, step: "Houd je gewichten gelijk of iets zwaarder, en sla geen eiwit over." };
+    if (muscle !== null && muscle <= -0.7) return { key: "too_fast", title: keep ? "Blijf zwaar trainen, zo verlies je vet en geen spier" : "Blijf zwaar trainen, je wilt spier erbij", href, why: `Je spiermassa daalde mogelijk ${one(muscle)} kg in ongeveer zes weken.`, step: keep ? "Houd je gewichten gelijk of iets zwaarder, en val wat langzamer af." : "Houd je gewichten gelijk of iets zwaarder, en sla geen eiwit over." };
     if (pct >= 1) return { key: "fat_gain", title: "Fiets of loop wat langer na je krachttraining", href, why: `Je vetpercentage steeg mogelijk ${one(pct)} punt, en je wilt minder vet.`, step: "Plak er een kwartier rustig fietsen of lopen aan vast." };
     if (fell && muscle !== null) return { key: "lean_gain", title: "Houd je krachttraining zo vast", href, why: `Je vetpercentage daalde mogelijk ${one(pct)} punt en je ${muscle >= 0.5 ? `kreeg er ${one(muscle)} kg spier bij` : "hield je spier"}.`, step: "Verhoog steeds één apparaat tegelijk, zodra je alle herhalingen haalt." };
     return null;
@@ -1597,7 +1604,7 @@ var ago = (n2) => n2 === 0 ? "vandaag" : n2 === 1 ? "gisteren" : `${n2} dagen ge
 function helps(key, { aims, goal }) {
   if (key === "gym") return `Kracht brengt je dichter bij ${aims.body.muscle !== null ? `${dec(aims.body.muscle)} kg spier` : `je doel, ${GOAL_LABEL[goal].toLowerCase()}`}`;
   if (aims.race) return `Hardlopen brengt je dichter bij ${dec(aims.race.km)} km op ${dec(kmh(aims.race.pace))} km/u`;
-  return `Hardlopen brengt je dichter bij ${aims.body.fat !== null ? `${dec(aims.body.fat)}% vet` : "een betere conditie"}`;
+  return `Hardlopen brengt je dichter bij ${aims.body.fat !== null ? `${dec(aims.body.fat)}% vet` : aims.body.weight !== null ? `${dec(aims.body.weight)} kg` : "een betere conditie"}`;
 }
 function nextUp(d, goal) {
   const acts = d.activities.filter((a) => a.date <= d.today), days2 = (key) => [...new Set(acts.filter((a) => key === "gym" ? a.category === "strength" && !a.loose : a.category === "run" && a.durationS >= CARDIO_MIN_S).map((a) => a.date))].sort().reverse();
