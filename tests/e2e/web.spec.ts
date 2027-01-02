@@ -65,7 +65,7 @@ test("werkt offline en houdt de gegevens vast", async () => {
 
 test("terugknop en scrollstand", async () => {
   await page.goto("/#/coach"); await page.goto("/#/activiteiten"); await page.getByTestId("rij").first().click(); await expect(page).toHaveURL(/verslag|activiteiten\/0/);
-  await page.goBack(); await expect(page.getByTestId("heatmap")).toBeVisible(); await page.goBack(); await expect(page.getByRole("heading", { name: "Lange termijn" })).toBeVisible();
+  await page.goBack(); await expect(page.getByTestId("heatmap")).toBeVisible(); await page.goBack(); await expect(page.getByRole("heading", { name: "Coach" })).toBeVisible();
 });
 
 test("bewaren in een privé-repo, en een openbare wordt geweigerd", async () => {

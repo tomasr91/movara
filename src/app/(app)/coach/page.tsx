@@ -7,14 +7,14 @@ import { shownNotes } from "@/server/coach-shown";
 import { getContext } from "@/server/context";
 import { coachData } from "@/server/queries";
 
-export const metadata = { title: "Lange termijn" };
+export const metadata = { title: "Coach" };
 
 /** De coach die maanden terug en vooruit kijkt, achter de kaart op Analyse. Deze week staat achter een knop op Home. */
 export default async function Coach() {
   const ctx = await getContext(), { long } = await shownNotes(ctx, await coachData(ctx));
   return (
     <div className="mx-auto max-w-xl">
-      <PageHeader back={{ href: "/analyse", label: navLabel(app, "/analyse") }} title="Lange termijn" />
+      <PageHeader back={{ href: "/analyse", label: navLabel(app, "/analyse") }} title="Coach" sub="Lange termijn" />
       {long ? <CoachNotes notes={long} /> : <Empty title="Nog niets opgevallen" text="Na een paar weken trainen staat hier wat er over langere tijd opvalt." />}
       {aiAvailable(ctx) && <div className="mt-3 text-center"><LinkButton href="/coach/chat" variant="ghost">Eigen vraag</LinkButton></div>}
     </div>
