@@ -29,7 +29,7 @@ test("een gewicht is als doel te kiezen, in Movara niet", async ({ page }) => {
 });
 test("met demo-gegevens: dezelfde onderdelen als Movara, min voeding", async ({ page }) => {
   await open(page); await page.getByRole("button", { name: /demo/i }).click(); await expect(page.getByText("Demo-gegevens.")).toBeVisible({ timeout: 30_000 }); await expect(page.getByRole("navigation", { name: "Waar op letten" }).getByRole("link")).toHaveText([/Gym/, /Hardlopen/]); await expect(page.getByTestId("gewichtsdoel")).toContainText(/kg, gemiddeld over 7 dagen.*Doel/s); const tabs = await nav(page).innerText();
-  await go(page, "/analyse"); await expect(page.getByTestId("onderdeel")).toHaveCount(3); await expect(page.getByTestId("loopdoel")).toContainText(/10 km op 9 km\/u.*Verste loop.*Verwachte tijd.*doel 67.*doel 9/s); await all(page);
+  await go(page, "/analyse"); await expect(page.getByTestId("onderdeel")).toHaveCount(3); await expect(page.getByTestId("loopdoel")).toContainText(/10 km op 9 km\/u.*vol te houden.*Verste loop.*Verwachte snelheid op 10 km.*doel 9/s); await all(page);
   // Zonder nadruk op armen en schouders is het rondje genoeg.
   await go(page, "/sportschool"); await expect(page.getByTestId("samenvatting")).toContainText("Alle apparaten"); await expect(page.getByText(/ussendoor of erna/)).toHaveCount(0);
   await go(page, "/sportschool/training"); await expect(page.getByTestId("losse-sets")).toBeVisible(); await expect(page.getByTestId("extra")).toHaveCount(0); await expect(page.getByTestId("thuis")).toHaveCount(0);

@@ -1,7 +1,6 @@
 import { addDays } from "./dates";
-import { cleanName } from "./loose-sets";
 import { enoughSets, type Aims } from "./aims";
-import { muscleStats, SECONDARY_SET_FACTOR, workSets } from "./strength";
+import { muscleStats } from "./strength";
 import { MUSCLE_IDS, type ActivityRow, type LiftSession, type MuscleId } from "./types";
 
 type Share = Partial<Record<MuscleId, number>>;
@@ -39,28 +38,6 @@ export type Attention = {
 export const allGreen = (a: Attention) => a.muscles.every((m) => m.level >= 1);
 /** Overal in de app hetzelfde oordeel over een spier. */
 export const enoughWord = (level: number) => (level >= 1 ? "Genoeg" : level > 0 ? "Te weinig" : "Niets");
-/** Eén oefening of sport achter de balk van een spier. `amount` en `total` zijn sets of seconden, `factor` is het deel dat meetelt. */
-export type MuscleSource = { id: string; name: string; factor: number; total: number; days: { date: string; amount: number }[] } & ({ kind: "strength" } | { kind: "cardio"; icon: string; category: ActivityRow["category"] });
-/** Waar de waarde van elke spier vandaan komt: samen zijn `total` keer `factor` precies wat `muscleAttention` telt. Wat het meeste bijdraagt staat bovenaan, de nieuwste dag vooraan. */
-export function muscleSources(activities: ActivityRow[], lifts: LiftSession[], today: string, days = ATTENTION_DAYS): { cardio: Record<MuscleId, MuscleSource[]>; strength: Record<MuscleId, MuscleSource[]> } {
-  const empty = () => Object.fromEntries(MUSCLE_IDS.map((m) => [m, []])) as unknown as Record<MuscleId, MuscleSource[]>, out = { cardio: empty(), strength: empty() }, recent = (d: string) => d > addDays(today, -days) && d <= today;
-  const add = (list: MuscleSource[], one: MuscleSource, date: string, amount: number) => {
-    let s = list.find((x) => x.id === one.id && x.factor === one.factor); if (!s) list.push((s = one));
-    const day = s.days.find((x) => x.date === date); if (day) day.amount += amount; else s.days.push({ date, amount });
-    s.total += amount;
-  };
-  for (const l of lifts) {
-    const n = workSets(l).length; if (!n || !recent(l.date)) continue;
-    for (const [muscles, factor] of [[l.primary, 1], [l.secondary, SECONDARY_SET_FACTOR]] as const) for (const m of muscles) add(out.strength[m], { kind: "strength", id: l.exerciseSlug, name: cleanName(l.exerciseName), factor, total: 0, days: [] }, l.date, n);
-  }
-  for (const a of activities) {
-    if (a.category === "strength" || !recent(a.date)) continue;
-    const share = BY_CATEGORY[a.category] ?? BY_ICON[a.icon] ?? {};
-    for (const m of MUSCLE_IDS) if (share[m]) add(out.cardio[m], { kind: "cardio", id: a.typeId, name: a.typeName, icon: a.icon, category: a.category, factor: share[m], total: 0, days: [] }, a.date, a.durationS);
-  }
-  for (const kind of [out.cardio, out.strength]) for (const m of MUSCLE_IDS) { kind[m].sort((a, b) => b.total * b.factor - a.total * a.factor); for (const s of kind[m]) s.days.sort((a, b) => b.date.localeCompare(a.date)); }
-  return out;
-}
 function rank(counted: number, skipped: number, value: (m: MuscleId) => number, enough: (m: MuscleId) => number): Attention {
   return { counted, skipped, muscles: MUSCLE_IDS.map((id) => ({ id, value: value(id), level: Math.min(1, value(id) / enough(id)), enough: enough(id) })).sort((a, b) => b.value - a.value) };
 }

@@ -14,11 +14,11 @@ import { GymDots } from "./gym-weeks";
 /** Een kerncijfer onder de grafiek. `good` kleurt alleen als er een doel bij hoort. */
 type Kpi = { label: string; value: string; good?: boolean };
 /** Eén onderwerp: het belangrijkste cijfer, een klein beeld met de periode eronder en een paar kerncijfers. Een tik opent de rest. */
-function Tile({ href, title, value, unit, status, inline, caption, kpis, children }: { href: string; title: string; value: string | null; /** Wat het cijfer is, of waarom het er nog niet is. */ unit: string; /** Hoe je ervoor staat, naast het cijfer. */ status?: { text: string; good: boolean }; /** Cijfer en uitleg op één regel, voor een brede tegel. */ inline?: boolean; caption?: string; kpis: Kpi[]; children?: ReactNode }) {
+function Tile({ href, title, value, unit, status, inline, caption, kpis, children }: { href: string; title: string; value: string | null; /** Wat het cijfer is, of waarom het er nog niet is. */ unit: string; /** Hoe je ervoor staat, naast het cijfer. */ status?: { text: string; good: boolean }; /** Cijfer en uitleg naast de titel, voor een brede tegel. */ inline?: boolean; caption?: string; kpis: Kpi[]; children?: ReactNode }) {
   return (
     <Link href={href} data-testid="onderdeel" className="flex min-w-0 flex-col rounded-2xl border bg-card p-3.5 transition-colors duration-150 hover:bg-raised">
-      <span className="flex items-center justify-between"><h2 className="text-base">{title}</h2><ChevronRight aria-hidden className="-mr-1 size-4 text-fg-3" strokeWidth={1.75} /></span>
-      {value !== null && !inline && <span className="figure mt-1 text-3xl leading-tight">{value}</span>}<span className={cn("flex items-baseline justify-between gap-2 text-sm text-fg-2", value === null && "mt-1")}><span>{inline && value !== null && <span className="figure mr-1 text-3xl leading-tight text-fg">{value}</span>}{unit}</span>{status && <span className={status.good ? "text-good" : undefined}>{status.text}</span>}</span>
+      <span className="flex items-center justify-between"><h2 className="text-base">{title}</h2>{inline && value !== null && <span className="ml-auto mr-2 text-sm text-fg-2"><span className="figure mr-1 text-2xl leading-none text-fg">{value}</span>{unit}</span>}<ChevronRight aria-hidden className="-mr-1 size-4 text-fg-3" strokeWidth={1.75} /></span>
+      {value !== null && !inline && <span className="figure mt-1 text-3xl leading-tight">{value}</span>}{!(inline && value !== null) && <span className={cn("text-sm text-fg-2", value === null && "mt-1")}>{unit}</span>}{status && <span className={cn("text-right text-sm", inline && "-mb-5", status.good ? "text-good" : "text-fg-2")}>{status.text}</span>}
       {children && <span className={cn("block", inline ? "mt-1.5" : "mt-3")}>{children}</span>}
       {caption && <span className="mt-1.5 text-2xs text-fg-2">{caption}</span>}
       {kpis.length > 0 && <dl className="mt-auto pt-3">{kpis.map((k) => <div key={k.label} className="flex items-baseline justify-between gap-1 border-t py-1.5 text-sm last:pb-0"><dt className="text-[13px] text-fg-2">{k.label}</dt><dd className={cn("figure whitespace-nowrap text-right", k.good && "text-good")}>{k.value}</dd></div>)}</dl>}
@@ -26,7 +26,7 @@ function Tile({ href, title, value, unit, status, inline, caption, kpis, childre
   );
 }
 
-const HIGH = 52;
+const HIGH = 46;
 type BarItem = { key: string; value: number; color: string; top?: string; label?: string };
 /** Kleine staven, met een stippellijn op je doel als dat er is. */
 function Bars({ items, goal, text }: { items: BarItem[]; goal?: number; text: string }) {
@@ -72,7 +72,7 @@ function Line({ line }: { line: { date: string; value: number }[] }) {
   const x = (i: number) => PAD + ((t[i] - t[0]) / long) * (W - 2 * PAD), y = (n: number) => HIGH - PAD - ((n - lo) / high) * (HIGH - 2 * PAD);
   return <svg viewBox={`0 0 ${W} ${HIGH}`} role="img" aria-label={`Van ${dec(line[0].value)} naar ${dec(line.at(-1)!.value)} kg`} className="w-full"><polyline points={line.map((p, i) => `${x(i)},${y(p.value)}`).join(" ")} fill="none" stroke="var(--fg-2)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /><circle cx={x(line.length - 1)} cy={y(line.at(-1)!.value)} r="3.5" fill="var(--fg-2)" /></svg>;
 }
-const RW = 352, RH = 74, LEFT = 4, RIGHT = 30, TOP = 8, FOOT = 18;
+const RW = 352, RH = 66, LEFT = 4, RIGHT = 30, TOP = 8, FOOT = 18;
 /** De route naar je gewichtsdoel in het klein: de planning als stippellijn, je weekgemiddelde eroverheen. De grafiek met assen en tabel staat op de pagina erachter. */
 function Route({ path: { plan, line, raw }, today }: { path: WeightPath; today: string }) {
   const first = plan[0], goal = plan.at(-1)!, until = goal.date > today ? goal.date : today, all = [...plan, ...line, ...raw].map((p) => p.value), lo = Math.min(...all), high = Math.max(...all) - lo || 1, long = diffDays(until, first.date) || 1, last = line.at(-1);

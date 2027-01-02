@@ -2,7 +2,6 @@ import { AIMS } from "@/lib/domain/aims";
 import { expect, it } from "vitest";
 import { strengthGroups, strengthRows } from "@/lib/domain/arm-strength";
 import { cardioMinutes, cardioWeeks, fitnessRuns } from "@/lib/domain/fitness";
-import { reply } from "@/lib/domain/focus";
 import type { CoachData } from "@/lib/domain/insights";
 import type { ActivityRow, LiftSession, MuscleId } from "@/lib/domain/types";
 
@@ -16,13 +15,11 @@ it("zet armen en schouders voorop, ook als er nog weinig te zien is", () => {
   expect(strengthRows(data({}))).toEqual({ arms: [], machines: [] });
   const first = data({ tests: row, lifts: [lift("press", "shoulders", today, 20)] });
   expect(words(first)).toEqual([["press", "Nieuw"], ["Dumbbell curl", "Nog niet"], ["Overhead triceps extension", "Nog niet"]]); expect(strengthRows(first).machines.map((m) => m.slug)).toEqual(["row"]);
-  expect(reply("sterker", first)!.text).toBe("1 van 1 apparaten sterker dan drie maanden geleden. Je armen en schouders volg je pas net.");
 });
 it("toont het verschil na twee weken, uit je sets of uit een krachtmeting", () => {
   expect(words(data({ lifts: [lift("press", "shoulders", "2026-12-20", 20), lift("press", "shoulders", today, 25)] }))[0]).toEqual(["press", "Nieuw"]);
   const d = data({ tests: [...row, test("curl", "2026-09-20", 40), test("curl", "2026-12-20", 44)], lifts: [lift("press", "shoulders", "2026-12-10", 20), lift("press", "shoulders", today, 25), lift("curl", "biceps", "2026-12-20", 30)] }), r = strengthRows(d);
   expect(words(d)).toEqual([["press", "25%"], ["curl", "10%"], ["Overhead triceps extension", "Nog niet"]]); expect(r.arms.map((a) => a.fromSets)).toEqual([true, false, true]); expect(r.machines.map((m) => m.slug)).toEqual(["row"]);
-  expect(reply("sterker", d)!.text).toBe("3 van 3 oefeningen sterker dan eerst.");
 });
 it("telt cardio per week en wacht met VO2 max op genoeg goede loops", () => {
   const act = (category: ActivityRow["category"], date: string, min: number, o: Partial<ActivityRow> = {}) => ({ category, date, durationS: min * 60, ...o }) as ActivityRow;

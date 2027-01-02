@@ -54,7 +54,7 @@ Fitdays zet gewicht, vetpercentage, vetvrije massa, botmassa, water en rustverbr
 
 ## Bevindingen van de coach
 
-Bij Coach staat bovenaan "Wat me opvalt". Dat zijn geen rekenregels: Claude bekijkt de gegevens in de privé-repo en schrijft hooguit vijf bevindingen in `inbox/coach.json`. De app leest dat bestand bij het openen (`coach-notes.ts`, `saveNotes` in `web/sync.ts`), een nieuwe reeks vervangt de vorige, en na 21 dagen verdwijnt ze van het scherm.
+Bij Coach staat bovenaan "Wat me opvalt". Dat zijn geen rekenregels: Claude bekijkt de gegevens in de privé-repo en schrijft zijn bevindingen in `inbox/coach.json`. Er is geen vast aantal: alles wat interessant of opvallend is of helpt een doel te halen mag erbij, en is er weinig, dan blijft het kort. De app leest dat bestand bij het openen (`coach-notes.ts`, `saveNotes` in `web/sync.ts`), een nieuwe reeks vervangt de vorige, en na 21 dagen verdwijnt ze van het scherm.
 
 - Vorm: `{ "on": "JJJJ-MM-DD", "items": [{ "key", "tone": "attention|positive|neutral", "topic", "title", "measure", "bars": [{ "label", "n", "value" }], "observation", "step" }] }`, de belangrijkste eerst.
 - Elk getal is nagerekend uit de bestanden in `inbox/` en `data/`. Een advies spreekt de regels achter Gym en Hardlopen niet tegen en volgt de doelen bij Instellingen.

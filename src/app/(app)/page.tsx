@@ -60,13 +60,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         </FoodDay>}
         <Card className={green ? "pb-0 sm:pb-0" : ""}>
           <div className="mb-2 flex items-start justify-between"><h2 className="font-semibold">Afgelopen 7 dagen</h2><More href="/analyse">Meer</More></div>
-          <div className={green ? "mb-2" : fresh ? "" : "mb-4"}><WeekGoal done={lastWeek(acts, today)} goal={ctx.weekGoal} /></div>
+          <div className={green ? "mb-2" : fresh ? "" : weight ? "mb-2" : "mb-4"}><WeekGoal done={lastWeek(acts, today)} goal={ctx.weekGoal} /></div>
           {green ? (
             <details data-testid="week-klaar" className="group border-t">
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm [&::-webkit-details-marker]:hidden"><Check aria-hidden strokeWidth={2.25} className="size-4 text-good" /><span className="flex-1 text-fg-2">Alle spieren genoeg getraind in 7 dagen</span><ChevronDown aria-hidden strokeWidth={1.75} className="size-4 shrink-0 text-fg-3 group-open:rotate-180" /></summary>
               <div className="pb-5 pt-2"><MuscleWeek {...week} /></div>
             </details>
-          ) : !fresh && <MuscleWeek {...week} />}
+          ) : !fresh && <MuscleWeek {...week} small={!!weight} />}
         </Card>
       </div>
     </>
