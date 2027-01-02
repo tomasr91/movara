@@ -75,10 +75,12 @@ function Line({ line }: { line: { date: string; value: number }[] }) {
 /** Lichaam: je gewicht, en met een doel hoe ver je bent met spier en vet. Zonder doel het verloop van je gewicht. */
 export function BodyTile({ last, line, rows, goals, today }: { last: { date: string; value: number } | undefined; /** Het gemiddelde over zeven dagen. */ line: { date: string; value: number }[]; rows: BodyRow[]; goals: BodyGoal[]; today: string }) {
   const muscle = rows.find((r) => r.id === "muscle"), fat = rows.find((r) => r.id === "fat"), has = (id: string) => goals.some((g) => g.id === id);
+  // Een doel voor je gewicht telt op het weekgemiddelde, dus dan is dat het cijfer. Anders staan er twee verschillende gewichten.
+  const mean = goals.find((g) => g.id === "weight");
   return (
-    <Tile href="/analyse?deel=gewicht" title="Lichaam" value={last ? dec(last.value) : null} unit={last ? `kg, ${dateRelative(last.date, today).toLowerCase()}` : "Nog geen meting"} caption={!goals.length && line.length > 1 ? `Gewicht, ${line.length} metingen` : undefined}
+    <Tile href="/analyse?deel=gewicht" title="Lichaam" value={mean ? dec(mean.now) : last ? dec(last.value) : null} unit={mean ? "kg, gemiddeld over 7 dagen" : last ? `kg, ${dateRelative(last.date, today).toLowerCase()}` : "Nog geen meting"} caption={!goals.length && line.length > 1 ? `Gewicht, ${line.length} metingen` : undefined}
       kpis={[...(muscle && !has("muscle") ? [{ label: "Spier", value: `${dec(muscle.now)} kg` }] : []), ...(fat && !has("fat") ? [{ label: "Vet", value: `${dec(fat.now)}%` }] : [])]}>
-      {goals.length ? <span className="flex flex-col gap-7 pt-3">{goals.map((g) => <GoalTrack key={g.id} g={g} today={today} small />)}</span> : line.length > 1 && <Line line={line} />}
+      {goals.length ? <span className={cn("flex flex-col gap-7", !mean && "pt-3")}>{goals.map((g) => <GoalTrack key={g.id} g={g} today={today} small bare={g === mean} />)}</span> : line.length > 1 && <Line line={line} />}
     </Tile>
   );
 }

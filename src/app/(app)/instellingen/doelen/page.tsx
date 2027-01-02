@@ -11,7 +11,7 @@ export default async function GoalSettings() {
   return (
     <div className="mx-auto max-w-2xl"><SettingsTabs />
       <p className="mb-6 text-fg-2">Alle tips gaan uit van deze doelen. Tik op een regel om hem aan te passen.</p>
-      <Goals goal={ctx.goal} aims={d.aims} easyHr={s.easyHr} protein={ctx.protein} weight={ctx.weekWeight} body={{ muscle: bodyNow(w, "muscle"), fat: bodyNow(w, "fat") }} own={{ mode: s.proteinMode === "manual" ? "manual" : "auto", perKg: s.proteinPerKg, manual: s.proteinManualG }} />
+      <Goals goal={ctx.goal} aims={d.aims} easyHr={s.easyHr} protein={ctx.protein} weight={ctx.weekWeight} body={{ weight: bodyNow(w, "weight"), muscle: bodyNow(w, "muscle"), fat: bodyNow(w, "fat") }} own={{ mode: s.proteinMode === "manual" ? "manual" : "auto", perKg: s.proteinPerKg, manual: s.proteinManualG }} />
     </div>
   );
 }

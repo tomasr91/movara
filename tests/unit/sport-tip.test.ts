@@ -62,7 +62,7 @@ describe("sporttips over herstel, opbouw en lichaam", () => {
     const thin = sportTips(data({ lifts, weights: now })).map((t) => t.key); expect(thin).not.toContain("lean_gain"); expect(find({ weights: [...old, ...now] }, "lean_gain")).toBeUndefined();
   });
   it("volgt een doel voor spier en vet, ook als je gewicht daalt", () => {
-    const aims = { ...AIMS, body: { muscle: 66, fat: 15 } }, old = days(11, 6, 80, 18).map((w) => ({ ...w, muscle: 64 })), now = (fat: number, muscle: number | null) => [15, 18, 21, 24, 27].map((d) => ({ date: `2026-12-${d}`, value: 79.4, fat, muscle }));
+    const aims = { ...AIMS, body: { weight: null, muscle: 66, fat: 15 } }, old = days(11, 6, 80, 18).map((w) => ({ ...w, muscle: 64 })), now = (fat: number, muscle: number | null) => [15, 18, 21, 24, 27].map((d) => ({ date: `2026-12-${d}`, value: 79.4, fat, muscle }));
     expect(find({ lifts, aims, weights: [...old, ...now(17, 64.8)] }, "lean_gain")?.why).toBe("Je vetpercentage daalde mogelijk 1 punt en je kreeg er 0,8 kg spier bij.");
     expect(find({ lifts, aims, weights: [...old, ...now(17, 63)] }, "too_fast")?.why).toContain("1 kg");
     expect(find({ lifts, aims, weights: [...old, ...now(19.2, 64)] }, "fat_gain")?.why).toContain("minder vet");

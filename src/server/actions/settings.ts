@@ -43,8 +43,8 @@ export const saveEasyHr = action(z.object({ easyHr: z.number().int(EASY).min(90,
   await db.update(s.userSettings).set(i).where(eq(s.userSettings.profileId, ctx.profileId));
 });
 
-const BODY_RANGE = { muscle: [20, 120, "Kies een spiermassa tussen 20 en 120 kg."], fat: [3, 60, "Kies een vetpercentage tussen 3 en 60."] } as const;
-/** Een doel voor spier of vet. Leeg haalt het weg. De voortgang telt vanaf het moment dat je het doel zet. */
+const BODY_RANGE = { weight: [40, 200, "Kies een gewicht tussen 40 en 200 kg."], muscle: [20, 120, "Kies een spiermassa tussen 20 en 120 kg."], fat: [3, 60, "Kies een vetpercentage tussen 3 en 60."] } as const;
+/** Een doel voor gewicht, spier of vet. Leeg haalt het weg. De voortgang telt vanaf het moment dat je het doel zet. */
 export const saveBodyGoal = action(z.object({ id: z.enum(BODY_AIMS), target: z.number().nullable() }).superRefine((v, c) => { const [lo, hi, message] = BODY_RANGE[v.id]; if (v.target !== null && (v.target < lo || v.target > hi)) c.addIssue({ code: "custom", message }); }), async ({ id, target }, ctx) => {
   const kind = BODY_KIND[id], startValue = target === null ? null : bodyNow(await weightPoints(ctx.profileId), id);
   await db.transaction(async (tx) => {
