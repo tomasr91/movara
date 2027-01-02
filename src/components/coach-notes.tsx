@@ -5,10 +5,10 @@ import { cn } from "@/lib/cn";
 import { dateShort } from "@/lib/format";
 import { Rows, Section } from "./ui";
 
-/** De weg naar de coach, bovenaan Analyse: hoeveel er opvalt, met elke dag een ander punt als voorproefje. */
+/** De weg naar de coach, bovenaan Analyse. Bewust geen rood of oranje, want dat leest als een fout: hoeveel er opvalt, met elke dag een ander punt als voorproefje. */
 export const CoachCard = ({ notes, today }: { notes: Notes | null; today: string }) => (
-  <Link href="/coach" data-testid="coach" className="mb-3 flex items-center gap-3 rounded-2xl border border-accent bg-card px-3.5 py-2.5 transition-colors duration-150 hover:bg-raised">
-    <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-accent-fg"><Lightbulb className="size-5" strokeWidth={1.75} /></span>
+  <Link href="/coach" data-testid="coach" className="mb-3 flex items-center gap-3 rounded-2xl border px-3.5 py-2.5" style={{ background: "color-mix(in srgb, var(--c-other) 8%, var(--card))", borderColor: "color-mix(in srgb, var(--c-other) 22%, var(--card))" }}>
+    <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full" style={{ background: "color-mix(in srgb, var(--c-other) 18%, var(--card))", color: "var(--c-other)" }}><Lightbulb className="size-5" strokeWidth={1.75} /></span>
     <span className="min-w-0 flex-1"><span className="flex items-baseline justify-between gap-2"><h2 className="text-base leading-snug">Wat me opvalt</h2>{notes && <span className="text-sm text-fg-2">{notes.items.length} {notes.items.length === 1 ? "punt" : "punten"}</span>}</span><span className="block truncate text-sm text-fg-2">{notes ? noteOfDay(notes.items, today)!.title : "Komt na een paar trainingen"}</span></span>
     <ChevronRight aria-hidden className="-mr-1 size-4 shrink-0 text-fg-3" strokeWidth={1.75} />
   </Link>
